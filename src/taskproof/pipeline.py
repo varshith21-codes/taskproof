@@ -502,6 +502,7 @@ class Factory:
                                          "min_mutation_score": float(self.run_cfg.get("min_mutation_score", 0.8))}
         if weak:
             raise Rejected("tests are too weak: " + "; ".join(weak))
+        self._check_examples(cand)
         symbols = self.touched(cand)
         fp = diversity.fingerprint(cand, symbols)
         other, score = diversity.most_similar(fp, prints)
@@ -539,6 +540,22 @@ class Factory:
         cand.evidence["task_dir"] = str(tdir)
         prints.append(fp)
         report.write_task_evidence(self, cand, tdir)
+
+    def _check_examples(self, cand: Candidate) -> None:
+        """Run the instruction's code examples against the reference and remove those that fail,
+        so the agent is never shown an example that contradicts the graded behaviour."""
+        result = validate.check_examples(self, cand)
+        removed = result.get("failed", {})
+        if removed:
+            for req in cand.spec.get("requirements", []):
+                if req["id"] in removed:
+                    req["example"] = ""
+            if "example" in removed:
+                cand.spec["example"] = ""
+            cand.instruction = generate.render_instruction(self, cand.spec)
+            cand.note("examples-removed", examples=", ".join(sorted(removed)))
+        cand.evidence["examples"] = {"checked": result.get("checked", []), "error": result.get("error"),
+                                     "removed": {k: v[-400:] for k, v in sorted(removed.items())}}
 
     def _flaky_hidden(self, cand: Candidate, tdir: Path) -> set[str]:
         failing: set[str] = set()

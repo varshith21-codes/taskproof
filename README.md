@@ -42,6 +42,7 @@ The grader first resets Click's own tests and pytest configuration to the base c
 | Quality gate | The three checks above are acceptance requirements, not just measurements: a task with weaker tests is rejected, and the reason is kept with the rejected candidates. |
 | Variety | Similarity to already accepted tasks stays at or below 0.5 (0.5 × text cosine + 0.3 × overlap of changed functions + 0.2 × same behaviour axis). |
 | Leak check | The instruction must not contain lines of the solution or names of its private helpers. |
+| Example check | The instruction's code examples are run against the reference implementation. An example that fails is removed, so the agent is never shown code that contradicts the graded behaviour. |
 | Package replay | Using only the packaged files: unchanged code scores 0.0, the oracle scores 1.0 three times, and solution 2 scores 1.0. |
 | Harbor | `harbor run -a nop` gives 0.0 and `harbor run -a oracle` gives 1.0, the participant guide's commands. |
 

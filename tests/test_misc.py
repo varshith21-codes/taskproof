@@ -91,6 +91,23 @@ class QualityGateTests(unittest.TestCase):
         self.assertEqual(self.gate(weak), [])
 
 
+class ExampleCheckTests(unittest.TestCase):
+    def test_which_examples_are_code(self):
+        from taskproof.validate import _code_example
+        self.assertIsNone(_code_example('click.Regex("x").convert("abc") raises BadParameter', require_call=True))
+        self.assertIsNone(_code_example("IntRange(0, 10, step=2) accepts 4 and rejects 5", require_call=True))
+        self.assertIsNone(_code_example("x = 1", require_call=True))
+        self.assertEqual(_code_example("assert f(1) == 2", require_call=True), "assert f(1) == 2\n")
+        self.assertEqual(_code_example("```python\nimport click\n```", require_call=False), "import click\n")
+
+    def test_generated_example_test_compiles(self):
+        from taskproof.validate import EXAMPLE_TEST
+        code = EXAMPLE_TEST.format(snippets={"R1": ("assert {'a': 1} == {'a': 1}\n", "raises ValueError"),
+                                             "example": ("print('hi')\n", "")}, package="click")
+        compile(code, "test_tp_examples.py", "exec")
+        self.assertIn("'R1'", code)
+
+
 class PackageTests(unittest.TestCase):
     def test_task_toml_is_valid_and_records_the_commit(self):
         target = SimpleNamespace(name="click", base_commit="c" * 40, repo_url="https://github.com/pallets/click",

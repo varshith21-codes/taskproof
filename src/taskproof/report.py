@@ -115,6 +115,14 @@ def task_report(f, cand, rec: dict) -> str:
         out += ["", f"The second solution first scored {_fmt(sol2.get('reward_before_removal'))}. A judge attributed its "
                 f"failures to the tests rather than to the implementation, so these {len(removed)} feature tests were "
                 "removed and the task was checked and measured again: " + ", ".join(f"`{n}`" for n in removed) + "."]
+    examples = rec.get("examples") or {}
+    if examples.get("checked"):
+        removed = examples.get("removed") or {}
+        out += ["", f"Instruction examples run against the reference: {', '.join(examples['checked'])}."
+                + (f" Removed because they failed: {', '.join(sorted(removed))}." if removed else " All ran.")]
+        for name, failure in sorted(removed.items()):
+            last = [l for l in failure.strip().splitlines() if l.strip()][-1:] or [""]
+            out.append(f"- {name}: `{last[0].strip()[:160].replace('`', chr(39))}`")
     gate = rec.get("quality_gate", {})
     if gate:
         out += ["", "## Quality gate", "",

@@ -204,6 +204,103 @@ def run_ablation(f, cand, f2p: list[str], variant: str, rid: str) -> dict:
             "status": "detected" if detected else "undetected", "error": res.error}
 
 
+EXAMPLE_TEST = '''"""Runs the code examples of a task instruction against the reference implementation."""
+import importlib
+import io
+import sys
+
+import pytest
+
+SNIPPETS = {snippets!r}
+PACKAGE = {package!r}
+IGNORED = {{"Exception", "BaseException", "object"}}
+
+
+@pytest.mark.parametrize("name", sorted(SNIPPETS))
+def test_example(name, tmp_path, monkeypatch):
+    code, context = SNIPPETS[name]
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["example"])
+    monkeypatch.setattr(sys, "stdin", io.StringIO(""))
+    # Requirement examples are one-liners that assume the package is imported.
+    namespace = {{"__name__": "__example__", PACKAGE: importlib.import_module(PACKAGE)}}
+    try:
+        exec(compile(code, "<" + name + ">", "exec"), namespace)
+    except SystemExit:
+        pass  # an example that runs a command ends with its exit code
+    except NameError as exc:
+        # A requirement example that uses a name defined in the usage example is not a contradiction.
+        missing = getattr(exc, "name", None) or ""
+        if name == "example" or not missing or missing not in SNIPPETS.get("example", ("", ""))[0]:
+            raise
+        pytest.skip("refers to names from the usage example")
+    except Exception as exc:
+        # An example that stops because no interactive input is available cannot be judged.
+        cause, seen = exc, set()
+        while cause is not None and id(cause) not in seen:
+            if isinstance(cause, EOFError):
+                pytest.skip("needs interactive input")
+            seen.add(id(cause))
+            cause = cause.__context__
+        # An error the example or its requirement names (``raises ValueError``) is expected.
+        names = {{cls.__name__ for cls in type(exc).__mro__}} - IGNORED
+        if not any(n in code or n in context for n in names):
+            raise
+'''
+
+
+def _code_example(text: str, require_call: bool) -> str | None:
+    """The example as Python code, or None when it is prose."""
+    import ast
+    import re as _re
+    code = _re.sub(r"^```\w*\n|\n?```$", "", (text or "").strip()).strip()
+    if not code:
+        return None
+    try:
+        ast.parse(code)
+    except SyntaxError:
+        return None if require_call else code   # a python block that does not parse is broken
+    if require_call and "(" not in code:
+        return None
+    return code + "\n"
+
+
+def check_examples(f, cand) -> dict:
+    """Run the instruction's code examples with the reference applied (no model calls).
+
+    The usage example must run; requirement examples are run when they are Python code.
+    Returns {"checked": [...], "failed": {name: failure}, "error": ...}."""
+    snippets = {}
+    main = _code_example(cand.spec.get("example", ""), require_call=False)
+    if main:
+        snippets["example"] = (main, cand.spec.get("summary", ""))
+    for req in cand.spec.get("requirements", []):
+        code = _code_example(req.get("example", ""), require_call=True)
+        if code:
+            snippets[req["id"]] = (code, req.get("text", ""))
+    if not snippets:
+        return {"checked": [], "failed": {}}
+    name = "test_tp_examples.py"
+    d = write_tests_dir(f.stage_dir / f"{cand.slug}-examples", f.target, name,
+                        EXAMPLE_TEST.format(snippets=snippets, package=f.target.package), timeout=180)
+    try:
+        res = f.executor.grade(d, mode="collect-hidden", patches=[cand.patch], label=f"{cand.slug}-examples")
+    except PatchError as exc:
+        return {"checked": sorted(snippets), "failed": {}, "error": str(exc)[:300]}
+    if res.error:
+        return {"checked": sorted(snippets), "failed": {}, "error": res.error}
+    prefix = f"{f.target.test_dir}/{name}::test_example["
+    failed, skipped = {}, []
+    for snippet in sorted(snippets):
+        nodeid = f"{prefix}{snippet}]"
+        outcome = res.outcomes.get(nodeid)
+        if outcome == "skipped":
+            skipped.append(snippet)
+        elif outcome != "passed":
+            failed[snippet] = (res.failures.get(nodeid) or outcome or "did not run")[-600:]
+    return {"checked": [s for s in sorted(snippets) if s not in skipped], "failed": failed, "skipped": skipped}
+
+
 def grade_solution(f, cand, patch: str, f2p: list[str], p2p: list[str], label: str) -> dict:
     d = write_tests_dir(f.stage_dir / f"{cand.slug}-{label}", f.target, cand.test_name, cand.tests, f2p, p2p)
     try:
