@@ -127,5 +127,6 @@ None. Every task in `tasks/` was produced by the pipeline; nothing was edited by
 
 - The shared verifier means an agent running as root could in principle tamper with the Python installation in its container. The grader's restore step covers the repository and pytest configuration, not site-packages.
 - The quality of free models limits acceptance rates; rejected candidates and the reasons are reported rather than hidden.
+- Free tiers limit throughput. On 4 December 2026 each Gemini Flash model allowed 20 requests a day, the newest Flash models often answered 503, and NVIDIA's hosted models had no daily cap but often took several minutes per reply or timed out. A five-task run took about two hours on GitHub Actions. A run that stops for any of these reasons continues from the recorded replies the next time, and a Bedrock key removes most of these limits.
 - The local executor does not isolate generated code.
 - Only Python targets with pytest are supported. Adding Zod or jsoncpp would need a grader for vitest or ctest and a target file.
