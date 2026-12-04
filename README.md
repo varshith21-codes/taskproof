@@ -36,9 +36,10 @@ The grader first resets Click's own tests and pytest configuration to the base c
 | Fail on base | Every fail-to-pass test fails on the unchanged commit. |
 | Pass with the reference | Every hidden test passes with the reference patch and no existing test breaks. |
 | Requirement coverage | Each requirement keeps at least one fail-to-pass test. |
-| Left-out requirement | For each requirement, a model writes a version of the reference that leaves out only that requirement. It must score below 1.0 through that requirement's tests. |
-| Mutation testing | Mutants of the lines the reference adds (flipped comparisons, removed raises, changed constants and more) must score below 1.0. Survivors are classified by a judge as equivalent, unspecified or a test gap; gaps get new tests, and the task is measured again. |
-| Second solution | A different model implements the task from the instruction alone. It must score 1.0; when only feature tests fail, a judge decides whether the tests demand more than the instruction says. |
+| Left-out requirement | For each requirement, a model writes a version of the reference that leaves out only that requirement. Every such version must score below 1.0 through a failing test of that requirement, unless a judge finds it equivalent to the reference. |
+| Mutation testing | Mutants of the lines the reference adds (flipped comparisons, removed raises, changed constants and more) run against the grader. At least 80% of them must score below 1.0, not counting mutants a judge finds equivalent or outside the instruction. Survivors that are test gaps get new tests, for up to 2 rounds, and the task is measured again. |
+| Second solution | A model from a different family implements the task from the instruction alone. When it breaks no existing test but fails feature tests, a judge decides whether it or the tests are wrong. Tests the judge blames are rewritten; if a credible implementation (reward 0.75 or more) still fails them, they are removed and the task is checked and measured again. A second solution that scores 1.0 ships as `solution_2.patch`. |
+| Quality gate | The three checks above are acceptance requirements, not just measurements: a task with weaker tests is rejected, and the reason is kept with the rejected candidates. |
 | Variety | Similarity to already accepted tasks stays at or below 0.5 (0.5 × text cosine + 0.3 × overlap of changed functions + 0.2 × same behaviour axis). |
 | Leak check | The instruction must not contain lines of the solution or names of its private helpers. |
 | Package replay | Using only the packaged files: unchanged code scores 0.0, the oracle scores 1.0 three times, and solution 2 scores 1.0. |

@@ -99,13 +99,29 @@ def task_report(f, cand, rec: dict) -> str:
     if pv.get("oracle_solution_2"):
         out.append(f"| Second, independent solution (`SOLUTION=2`) | 1.0 | {_fmt(pv['oracle_solution_2'].get('reward'))} |")
     else:
+        verdict = (sol2.get("diagnosis") or {}).get("verdict")
+        why = {"solution": "a judge found the second solution wrong", "tests": "a judge blamed the tests",
+               "spec": "a judge found the instruction ambiguous"}.get(verdict, "")
         out.append(f"| Second, independent solution | 1.0 | not shipped ({sol2.get('status', 'n/a')}"
-                   f"{', reward ' + _fmt(sol2.get('reward')) if sol2.get('reward') is not None else ''}) |")
+                   f"{', reward ' + _fmt(sol2.get('reward')) if sol2.get('reward') is not None else ''}"
+                   f"{'; ' + why if why else ''}) |")
     for rid, a in abl.items():
         out.append(f"| Reference with {rid} left out | < 1.0 | {_ablation_text(a)} |")
     if mut:
         out.append(f"| {mut.get('total', 0)} mutants of the reference solution | < 1.0 | "
                    f"{mut.get('killed', 0)} killed; score {_fmt(mut.get('score'))} |")
+    if sol2.get("disputed_tests_removed"):
+        removed = sol2["disputed_tests_removed"]
+        out += ["", f"The second solution first scored {_fmt(sol2.get('reward_before_removal'))}. A judge attributed its "
+                f"failures to the tests rather than to the implementation, so these {len(removed)} feature tests were "
+                "removed and the task was checked and measured again: " + ", ".join(f"`{n}`" for n in removed) + "."]
+    gate = rec.get("quality_gate", {})
+    if gate:
+        out += ["", "## Quality gate", "",
+                f"Passed. Acceptance requires a mutation score of at least {_fmt(gate.get('min_mutation_score'))}, "
+                "a failing feature test for every requirement that is left out (unless a judge found the variant "
+                "equivalent), and no credible independent implementation that fails tests a judge attributed to the "
+                "tests or the instruction."]
     out += ["", "## Requirements and tests", "", "| ID | Requirement | Feature tests | Left-out check |", "|---|---|---|---|"]
     by_req = rec.get("tests_by_requirement", {})
     for req in rec["requirements"]:
@@ -176,6 +192,8 @@ def write_summary(f, accepted: list, rejected: list, prints: list, seconds: floa
                "model_mode": f"scripted ({f.fixture.as_posix()})" if f.fixture else f.model_mode,
                "seconds": round(seconds),
                "baseline": {k: v for k, v in f.baseline.items() if k not in ("stable_pass",)},
+               "acceptance": {k: f.run_cfg.get(k) for k in ("min_mutation_score", "require_ablation_detection",
+                                                            "second_solution_credible_reward", "similarity_threshold")},
                "accepted": rows, "similarity": {"tasks": ids, "matrix": sim},
                "rejected": [{"slug": c.slug, "title": c.proposal.get("title"), "stage": c.stage,
                              "area": c.area, "axis": c.axis, "reasons": c.reasons} for c in rejected],
@@ -214,7 +232,13 @@ def summary_markdown(s: dict) -> str:
            f"and model mode `{s['model_mode']}`, in {s['seconds'] // 60} min.", "",
            f"Baseline: {b.get('repeats')} runs of the existing suite; outcome counts {b.get('counts')}; "
            f"{len(b.get('flaky', []))} flaky and {len(b.get('preexisting_failures', []))} pre-existing failures excluded.", "",
-           f"## Accepted tasks ({len(s['accepted'])})", "",
+           f"## Accepted tasks ({len(s['accepted'])})", ""]
+    acc = s.get("acceptance") or {}
+    if acc.get("min_mutation_score") is not None:
+        out += [f"Every accepted task passed nop 0.0 and oracle 1.0 three times from its packaged files, a mutation "
+                f"score of at least {_fmt(acc['min_mutation_score'])}, a failing feature test for each left-out "
+                f"requirement, and a similarity of at most {_fmt(acc.get('similarity_threshold'))} to the other tasks.", ""]
+    out += [
            "| Task | Axis | Area | Reqs | F2P | nop | oracle | 2nd solution | Mutants killed | Score | Left-out reqs detected | Difficulty |",
            "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in s["accepted"]:

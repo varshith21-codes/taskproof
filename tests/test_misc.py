@@ -50,6 +50,47 @@ class DiversityTests(unittest.TestCase):
         self.assertLess(diversity.most_similar(c, [a])[1], 0.2)
 
 
+class QualityGateTests(unittest.TestCase):
+    CFG = {"min_mutation_score": 0.8, "require_ablation_detection": True, "second_solution_credible_reward": 0.75}
+
+    def gate(self, evidence):
+        from taskproof.pipeline import Factory
+        c = candidate("t", "value-parsing", "T", ["a", "b"])
+        c.evidence = evidence
+        return Factory.quality_gate(SimpleNamespace(run_cfg=self.CFG, _credible_reward=lambda: 0.75), c)
+
+    def test_strong_task_passes(self):
+        ev = {"mutation": {"score": 0.9, "mutants": []},
+              "ablation": [{"requirement": "R1", "status": "detected"}, {"requirement": "R2", "status": "no-variant"}],
+              "second_solution": {"status": "passed", "reward": 1.0}}
+        self.assertEqual(self.gate(ev), [])
+
+    def test_weak_mutation_score_fails(self):
+        ev = {"mutation": {"score": 0.5, "mutants": [{"id": "m1", "killed": False, "class": "gap"}]}, "ablation": []}
+        problems = self.gate(ev)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("m1", problems[0])
+
+    def test_undetected_requirement_fails_unless_judged_equivalent(self):
+        ev = {"mutation": {"score": 1.0}, "ablation": [{"requirement": "R1", "status": "undetected"},
+                                                      {"requirement": "R2", "status": "undetected"}],
+              "hardening_classes": {"ablation-R2": {"class": "equivalent"}}}
+        problems = self.gate(ev)
+        self.assertEqual(len(problems), 1)
+        self.assertTrue(problems[0].endswith("R1"))
+
+    def test_disputed_second_solution(self):
+        base = {"mutation": {"score": 1.0}, "ablation": []}
+        disputed = {**base, "second_solution": {"status": "failed", "reward": 0.9, "failing": ["t::test_r1_a"],
+                                                "diagnosis": {"verdict": "tests"}}}
+        self.assertEqual(len(self.gate(disputed)), 1)
+        wrong = {**base, "second_solution": {"status": "failed", "reward": 0.9, "failing": ["t::test_r1_a"],
+                                             "diagnosis": {"verdict": "solution"}}}
+        self.assertEqual(self.gate(wrong), [])
+        weak = {**base, "second_solution": {"status": "failed", "reward": 0.4, "diagnosis": {"verdict": "tests"}}}
+        self.assertEqual(self.gate(weak), [])
+
+
 class PackageTests(unittest.TestCase):
     def test_task_toml_is_valid_and_records_the_commit(self):
         target = SimpleNamespace(name="click", base_commit="c" * 40, repo_url="https://github.com/pallets/click",

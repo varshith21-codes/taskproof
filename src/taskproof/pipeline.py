@@ -285,30 +285,59 @@ class Factory:
         return mutants, ablations
 
     def strengthen(self, cand: Candidate) -> None:
+        """Measure the tests (mutants, left-out requirements), let a judge sort what they miss,
+        add tests for real gaps (up to `harden_rounds` times) and try a second solution."""
         variants = self._variants(cand)
         mutants, ablations = self.measure(cand, variants)
         texts = {r["id"]: r["text"] for r in cand.spec["requirements"]}
-        survivors = [m for m in mutants if not m["killed"]]
-        undetected = [a for a in ablations if a.get("status") == "undetected"]
         classes: dict = {}
-        if survivors or undetected:
+        for round_no in range(int(self.run_cfg.get("harden_rounds", 2))):
+            survivors = [m for m in mutants if not m["killed"]]
+            undetected = [a for a in ablations if a.get("status") == "undetected"]
             items = [{"id": m["id"], "description": m["description"], "diff": m["diff"]} for m in survivors]
             items += [{"id": f"ablation-{a['requirement']}", "diff": a["diff"],
                        "description": f"variant that leaves out {a['requirement']}: {texts[a['requirement']]}"}
                       for a in undetected]
-            classes = generate.classify_survivors(self, cand, items)
-            gaps = []
-            for it in items:
-                info = classes.get(it["id"], {})
-                if info.get("class") == "gap":
-                    gaps.append(f"{it['description']}. {info.get('reason', '')} Input that shows it: {info.get('input', '')}")
-            if gaps and self._harden(cand, gaps):
-                mutants, ablations = self.measure(cand, variants)
+            # Ask the judge only about survivors it has not classified yet.
+            new = [it for it in items if it["id"] not in classes]
+            if new:
+                classes.update(generate.classify_survivors(self, cand, new))
+            gaps = [f"{it['description']}. {classes[it['id']].get('reason', '')} "
+                    f"Input that shows it: {classes[it['id']].get('input', '')}"
+                    for it in items if classes.get(it["id"], {}).get("class") == "gap"]
+            if not gaps or not self._harden(cand, gaps):
+                break
+            mutants, ablations = self.measure(cand, variants)
         cand.evidence["hardening_classes"] = classes
         self._second_solution(cand)
         if cand.evidence.get("tests_changed_after_measure"):
             mutants, ablations = self.measure(cand, variants)
         self._record_strength(cand, mutants, ablations, classes)
+
+    def quality_gate(self, cand: Candidate) -> list[str]:
+        """Reasons the measured test strength is not good enough (empty when it is)."""
+        problems = []
+        mut = cand.evidence.get("mutation", {})
+        minimum = float(self.run_cfg.get("min_mutation_score", 0.8))
+        if mut.get("score") is not None and mut["score"] < minimum:
+            gaps = [m["id"] for m in mut.get("mutants", []) if not m.get("killed") and m.get("class") == "gap"]
+            problems.append(f"mutation score {mut['score']:.2f} is below {minimum:.2f}"
+                            + (f"; test gaps remain for {', '.join(gaps[:8])}" if gaps else ""))
+        if self.run_cfg.get("require_ablation_detection", True):
+            classes = cand.evidence.get("hardening_classes", {})
+            missed = [a["requirement"] for a in cand.evidence.get("ablation", [])
+                      if a.get("status") == "undetected"
+                      and classes.get(f"ablation-{a['requirement']}", {}).get("class") not in ("equivalent", "unspecified")]
+            if missed:
+                problems.append("no feature test fails when these requirements are left out: " + ", ".join(missed))
+        second = cand.evidence.get("second_solution", {})
+        verdict = (second.get("diagnosis") or {}).get("verdict")
+        if second.get("status") == "failed" and verdict in ("tests", "spec") \
+                and float(second.get("reward") or 0) >= self._credible_reward():
+            problems.append(f"an independent implementation fails {len(second.get('failing', []))} feature tests "
+                            f"that a judge attributed to the {verdict}, and they could not be rewritten or removed: "
+                            + ", ".join(n.split("::")[-1] for n in second.get("failing", [])[:6]))
+        return problems
 
     def _harden(self, cand: Candidate, gaps: list[str]) -> bool:
         backup = (cand.tests, list(cand.f2p))
@@ -354,11 +383,52 @@ class Factory:
                     raise
                 verdict = {"verdict": "unknown", "explanation": f"diagnosis failed: {str(exc)[:200]}", "fix": ""}
             result["diagnosis"] = verdict
-            if verdict["verdict"] == "tests":
+            # "solution": the second implementation is wrong, so the tests stay as they are.
+            # "tests" or "spec": the tests demand something the instruction does not pin down.
+            if verdict["verdict"] in ("tests", "spec"):
                 self._revise_for_second(cand, patch2, result, verdict)
+                if result["status"] == "failed" and not result.get("p2p_failed") \
+                        and result["reward"] >= self._credible_reward():
+                    self._drop_disputed(cand, patch2, result)
         if result["status"] == "passed":
             cand.patch2 = patch2
         self._record_second(cand, result)
+
+    def _credible_reward(self) -> float:
+        """A second implementation that breaks no existing test and passes at least this share
+        of the feature tests is treated as a serious, independent reading of the instruction."""
+        return float(self.run_cfg.get("second_solution_credible_reward", 0.75))
+
+    def _drop_disputed(self, cand: Candidate, patch2: str, result: dict) -> None:
+        """Remove the feature tests that a credible independent implementation fails.
+
+        When two implementations from different model families disagree on a test, the
+        behaviour it checks is usually not pinned down by the instruction, and keeping it
+        would fail correct agents. The suite that remains is checked and measured again,
+        and the quality gate decides whether it is still strong enough."""
+        disputed = sorted({n.split("::")[-1].split("[")[0] for n in result["failing"]})
+        backup = (cand.tests, list(cand.f2p))
+        cand.tests = testfile.drop_tests(cand.tests, set(disputed))
+        try:
+            chk = validate.check(self, cand)
+        except (Rejected, *RECOVERABLE) as exc:
+            if isinstance(exc, ReplayMiss):
+                raise
+            chk = validate.Check(problems=[f"{type(exc).__name__}: {str(exc)[:200]}"])
+        if not chk.ok:
+            cand.tests, cand.f2p = backup
+            result["disputed_tests"] = disputed
+            result["drop_failed"] = chk.problems[:3]
+            cand.note("disputed-tests-kept", tests=", ".join(disputed), reason="; ".join(chk.problems[:2])[:200])
+            return
+        cand.f2p = chk.f2p
+        cand.evidence["check"] = chk.summary()
+        cand.evidence["tests_changed_after_measure"] = True
+        again = validate.grade_solution(self, cand, patch2, cand.f2p, self.p2p, "sol2c")
+        first_reward = result["reward"]
+        result.update(again, status="passed" if again["reward"] == 1.0 else "failed",
+                      disputed_tests_removed=disputed, reward_before_removal=first_reward)
+        cand.note("disputed-tests-removed", tests=", ".join(disputed), second_solution_reward=again["reward"])
 
     def _revise_for_second(self, cand: Candidate, patch2: str, result: dict, verdict: dict) -> None:
         backup = (cand.tests, list(cand.f2p))
@@ -427,6 +497,11 @@ class Factory:
         return found
 
     def accept(self, cand: Candidate, prints: list) -> None:
+        weak = self.quality_gate(cand)
+        cand.evidence["quality_gate"] = {"passed": not weak, "problems": weak,
+                                         "min_mutation_score": float(self.run_cfg.get("min_mutation_score", 0.8))}
+        if weak:
+            raise Rejected("tests are too weak: " + "; ".join(weak))
         symbols = self.touched(cand)
         fp = diversity.fingerprint(cand, symbols)
         other, score = diversity.most_similar(fp, prints)

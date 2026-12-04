@@ -129,6 +129,7 @@ class LLM:
         self.budget = int(config.get("context_budget_tokens", 16000))
         self.timeout = float(config.get("timeout_sec", 600))              # whole reply
         self.read_timeout = float(config.get("read_timeout_sec", 180))   # silence between chunks
+        self.call_budget = float(config.get("call_budget_sec", 1500))    # all models together, per request
         self.stream = bool(config.get("stream", True))
         self.max_wait = float(config.get("max_wait_sec", 90))
         self.cache_dir = Path(cache_dir)
@@ -232,12 +233,16 @@ class LLM:
         """Try the role's models in order; when every model failed only for transient
         reasons (overload, timeouts), wait a minute and go through the chain once more."""
         errors: list[str] = []
+        started = time.time()
         for round_no in range(2):
             chain = self.chain(role, avoid)
             if not chain:
                 break
             transient_only = True
             for spec in chain:
+                if time.time() - started > self.call_budget:
+                    errors.append(f"gave up after {self.call_budget:.0f} s without a usable reply")
+                    raise LLMError(f"no model answered for role '{role}' in time: " + " | ".join(errors[-6:]))
                 result, transient = self._try_model(spec, system, prompt, build, temperature, max_tokens, errors)
                 if result is not None:
                     return result
