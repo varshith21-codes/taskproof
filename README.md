@@ -2,7 +2,28 @@
 
 taskproof is a task factory for the Innodata AI Hackathon, Track 1 (Coding Task Factory). It reads a repository pinned at a commit, invents realistic feature requests for it, and turns each one into a [Harbor](https://www.harborframework.com/) 0.25 task: an instruction for the coding agent, a reference patch, hidden tests and a Docker environment. A task is kept only after its own grader has been run against the unchanged code, the reference solution, a second independent solution, deliberately broken solutions and solutions that each leave out one requirement.
 
-Target repository: [pallets/click](https://github.com/pallets/click) release 8.5.1, commit `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`. Every task starts from that commit, where all 2,351 existing tests pass.
+Target repository: [pallets/click](https://github.com/pallets/click) release 8.5.1, commit `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`. Every task starts from that commit, where all 2,434 existing tests that run on Linux pass (24 more are skipped on this platform).
+
+## Results
+
+<!-- results:start -->
+
+Latest published run: 2026-12-04 18:43:45 UTC, 5 accepted and 2 rejected candidates, model mode `auto`, `docker` executor, 124 minutes. Full details: [evidence/click/summary.md](evidence/click/summary.md).
+
+| Task | Behaviour axis | Requirements | Feature tests | Mutants killed (score) | Left-out requirements detected | Second solution | Harbor nop | Harbor oracle |
+|---|---|---|---|---|---|---|---|---|
+| `click-add-regex-param-type` | value-parsing | 4 | 26 | 11/12 (0.92) | 4/4 | failed | 0.0 | 1.0 |
+| `click-add-max-retries-to-prompt` | stateful-interaction | 6 | 13 | 8/15 (0.53) | 2/6 | passed | 0.0 | 1.0 |
+| `click-group-command-aliases` | lookup-dispatch | 6 | 26 | 28/29 (0.97) | 6/6 | passed | 0.0 | 1.0 |
+| `click-context-default-map-chain` | configuration-precedence | 4 | 9 | 27/28 (1.0) | 3/4 | passed | 0.0 | 1.0 |
+| `click-parameter-validation-rules-introspection` | introspection | 6 | 21 | 18/18 (1.0) | 5/6 | failed | 0.0 | 1.0 |
+
+Rejected candidates:
+
+- `mutually-exclusive-option`: validation still failing after 3 repair rounds: the change breaks 2434 existing tests: tests/test_abort_interrupt.py::test_interrupt_while_exiting_after_success, tests/test_abort_interrupt.py::test_interrupt_while_report...
+- `parser-args-file-prefix`: validation still failing after 3 repair rounds: 4 hidden tests fail with the reference implementation
+
+<!-- results:end -->
 
 ## What a task looks like
 

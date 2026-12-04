@@ -72,6 +72,9 @@ jobs:
       - name: Official Harbor checks (nop must score 0.0, oracle 1.0)
         if: (success() || failure()) && hashFiles('tasks/click/*/task.toml') != ''
         run: taskproof harbor tasks/click --jobs jobs --evidence evidence/click/harbor.json
+      - name: Update the README results table
+        if: (success() || failure()) && hashFiles('evidence/click/summary.json') != ''
+        run: python scripts/update_readme.py evidence/click/summary.json README.md
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -85,7 +88,7 @@ jobs:
         run: |
           git config user.name "taskproof-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for d in tasks evidence cache; do if [ -e "$d" ]; then git add "$d"; fi; done
+          for d in tasks evidence cache README.md; do if [ -e "$d" ]; then git add "$d"; fi; done
           if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
           git commit -m "factory: tasks and evidence from run ${{ github.run_id }}"
           git pull --rebase --autostash
