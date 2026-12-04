@@ -37,10 +37,15 @@ def read_text(path: Path) -> str:
 
 
 def write_text(path: Path, text: str) -> Path:
+    """Write a file atomically (temporary file, then rename), so an interrupted run never
+    leaves a half-written cache entry or report behind."""
+    import os
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(text)
+    os.replace(tmp, path)
     return path
 
 
