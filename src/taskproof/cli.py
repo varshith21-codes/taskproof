@@ -112,7 +112,7 @@ def cmd_models(args) -> int:
         if found["removed"]:
             print("not available to these keys, skipped:", ", ".join(found["removed"]))
         for role, picks in found["added"].items():
-            print(f"added from the GitHub Models catalog for {role}: {', '.join(picks)}")
+            print(f"added from Gemini's model list for {role}: {', '.join(picks)}")
     for role, chain in llm.describe().items():
         print(f"  {role:12s} {' -> '.join(chain) or '(no model with a key)'}")
     if args.provider:

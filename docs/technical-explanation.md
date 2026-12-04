@@ -76,7 +76,7 @@ Gaps found by any of these become new tests (`harden`). The new tests go through
 | `python:3.13.14-slim-trixie` (pinned by digest) | Base image of every task. |
 | Git | Clone, worktrees, `git grep` for the novelty gate, `git apply` and `git diff`. |
 | Python standard library | Everything else: `ast` for the code map, mutants and test checks; `urllib` for model calls; `difflib`; `tomllib`. taskproof has no runtime dependencies. |
-| GitHub Actions | Docker, Harbor and GitHub Models for the real runs. |
+| GitHub Actions | Docker and Harbor for the real runs. |
 
 Ideas taken from public sources: SWE-bench's fail-to-pass and pass-to-pass lists; Harbor's guidance on reward hacking (separate solutions, canary strings, pinned images, no upstream history in the image); mutation testing in general. No code was copied from other hackathon submissions.
 
@@ -92,17 +92,19 @@ Difficulty is measured, not guessed: added lines / 40 + files touched + requirem
 
 ## 7. Model choices
 
-The submitted run uses free models only. Amazon Bedrock is supported for later runs: with a Bedrock API key in `AWS_BEARER_TOKEN_BEDROCK`, Bedrock models (Claude Sonnet and Haiku, Qwen3 Coder, gpt-oss, DeepSeek) come first in every role, called through the Converse API with the key as a bearer token, so no AWS SDK is needed. Each role tries an ordered list from `taskproof.toml`; models without a key are skipped, models out of quota are dropped for the rest of the run, and `HTTP 429` waits honour `Retry-After` up to 90 seconds. At startup the factory asks each provider which models the key can use and drops the others; a role left with no GitHub model is filled from the GitHub Models catalog.
+Every provider is optional and chosen by which keys are set. The free tiers of Gemini (Google AI Studio), Groq and OpenRouter cover all roles. Amazon Bedrock is supported through the Converse API: with a Bedrock API key in `AWS_BEARER_TOKEN_BEDROCK`, Bedrock models come first in every role, called with the key as a bearer token, so no AWS SDK is needed. GitHub Models, an earlier free option, was retired by GitHub on 30 July 2026 and is not used.
 
-| Role | First choice | Why |
-|---|---|---|
-| planner, proposer, spec writer | Gemini Flash, then GitHub Models GPT-4.1 | long context for the code map and source |
-| solver | Gemini Flash, then GPT-4.1 | strongest free coding models available |
-| test writer | DeepSeek-V3 or gpt-oss-120b before GPT-4.1 | a different family than the solver |
-| second solver | gpt-oss-120b, Llama 4, Mistral | independent of both |
-| judge, ablator | Flash-Lite, GPT-4.1-mini | short, frequent calls; higher free quotas |
+Each role tries an ordered list from `taskproof.toml`; models without a key are skipped, models out of quota are dropped for the rest of the run, and `HTTP 429` waits honour `Retry-After` up to 90 seconds. At startup the factory asks each provider which models the key can use and drops the others. Gemini model names change often, so a role left without a Gemini model while a Gemini key is set gets the newest Flash models from Gemini's own list.
 
-GitHub Models' free tier accepts about 8,000 input tokens per request, Groq's about 8,000 tokens per minute. Prompts are built by functions of a context budget: when a model's limit is smaller, the prompt is rebuilt with smaller source excerpts (`llm.py`, `context.py`). Source excerpts are exact: complete files when they fit, otherwise the import block plus the focal classes and functions, chosen with `ast`. The models that produced each task are recorded in its `task.toml` and evidence.
+| Role | Bedrock (when its key is set) | Free fallbacks | Why |
+|---|---|---|---|
+| planner, proposer, spec writer | Claude Sonnet | Gemini Flash, gpt-oss-120b (Groq), OpenRouter free models | long context for the code map and source |
+| solver | Claude Sonnet | Gemini Flash, Nemotron Ultra (OpenRouter), gpt-oss-120b | strongest coding models available |
+| test writer | Qwen3 Coder, gpt-oss | gpt-oss-120b, Gemma 4, then Gemini | a different family than the solver |
+| second solver | gpt-oss, DeepSeek | gpt-oss-120b, Gemma 4, Gemini Flash-Lite | independent of the solver |
+| judge, ablator | Claude Haiku | Gemini Flash-Lite, gpt-oss-120b | short, frequent calls; higher free quotas |
+
+Groq's free tier allows about 8,000 tokens per minute per model. Prompts are built by functions of a context budget: when a model's limit is smaller, the prompt is rebuilt with smaller source excerpts (`llm.py`, `context.py`). Source excerpts are exact: complete files when they fit, otherwise the import block plus the focal classes and functions, chosen with `ast`. The models that produced each task are recorded in its `task.toml` and evidence.
 
 ## 8. Security
 

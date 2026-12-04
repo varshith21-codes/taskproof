@@ -30,8 +30,8 @@ class ExtractTests(unittest.TestCase):
         self.assertEqual(extract_code("def f():\n    pass"), "def f():\n    pass\n")
 
 
-CONFIG = {"roles": {"default": ["groq:model-a", "github:model-b"]},
-          "provider_defaults": {"github": {"max_input_tokens": 300}}, "context_budget_tokens": 4000}
+CONFIG = {"roles": {"default": ["groq:model-a", "openrouter:model-b"]},
+          "provider_defaults": {"openrouter": {"max_input_tokens": 300}}, "context_budget_tokens": 4000}
 
 
 class CacheTests(unittest.TestCase):
@@ -60,7 +60,7 @@ class CacheTests(unittest.TestCase):
     def test_cache_key_ignores_the_shrunk_prompt(self):
         llm = LLM(CONFIG, self.cache, mode="auto")
         build = lambda budget: "x" * (budget * 3)
-        with mock.patch.object(llm, "_call_chain", return_value=("ok", "github:model-b", {}, "short")):
+        with mock.patch.object(llm, "_call_chain", return_value=("ok", "openrouter:model-b", {}, "short")):
             llm.complete("default", build)
         self.assertTrue(LLM(CONFIG, self.cache, mode="replay").complete("default", build).cached)
 
@@ -101,19 +101,26 @@ class BedrockTests(unittest.TestCase):
 
 
 class DiscoveryTests(unittest.TestCase):
-    def test_unlisted_models_are_dropped_and_github_is_filled(self):
-        config = {"roles": {"solver": ["groq:gone", "groq:here"], "judge": ["groq:here"]}}
+    def test_unlisted_models_are_dropped_and_gemini_is_filled(self):
+        config = {"roles": {"solver": ["groq:gone", "groq:here", "gemini:gemini-9-flash"], "judge": ["groq:here"]}}
         llm = LLM(config, Path(tempfile.gettempdir()), mode="auto")
         catalogs = {"groq": [{"id": "here"}],
-                    "github": [{"id": "openai/a", "tier": "low"}, {"id": "openai/b", "tier": "high"},
-                               {"id": "openai/embed-1", "tier": "embeddings"}]}
-        llm.roles["solver"].append("github:missing")
-        with mock.patch.dict("os.environ", {"GROQ_API_KEY": "k", "GITHUB_TOKEN": "t"}), \
+                    "gemini": [{"id": "gemini-3.5-flash-lite"}, {"id": "gemini-3.6-flash"}, {"id": "gemini-3.6-flash-lite"},
+                               {"id": "gemini-3.6-flash-image"}, {"id": "gemini-embedding-2"}, {"id": "gemini-3.1-pro"}]}
+        with mock.patch.dict("os.environ", {"GROQ_API_KEY": "k", "GEMINI_API_KEY": "g"}), \
                 mock.patch.object(llm, "catalog", side_effect=lambda p: catalogs[p]):
-            result = llm.discover(fill_github=2)
-            self.assertIn("groq:gone", result["removed"])
-            self.assertEqual(llm.roles["solver"], ["groq:here", "github:openai/b", "github:openai/a"])
-            self.assertEqual(llm.roles["judge"], ["groq:here", "github:openai/b", "github:openai/a"])
+            result = llm.discover(fill=2)
+            self.assertEqual(sorted(result["removed"]), ["gemini:gemini-9-flash", "groq:gone"])
+            expected = ["groq:here", "gemini:gemini-3.6-flash", "gemini:gemini-3.6-flash-lite"]
+            self.assertEqual(llm.roles["solver"], expected)
+            self.assertEqual(llm.roles["judge"], expected)
+
+    def test_a_provider_that_cannot_be_listed_keeps_its_models(self):
+        llm = LLM({"roles": {"solver": ["groq:a"]}}, Path(tempfile.gettempdir()), mode="auto")
+        with mock.patch.dict("os.environ", {"GROQ_API_KEY": "k"}), \
+                mock.patch.object(llm, "catalog", side_effect=OSError("offline")):
+            llm.discover()
+        self.assertEqual(llm.roles["solver"], ["groq:a"])
 
 
 if __name__ == "__main__":

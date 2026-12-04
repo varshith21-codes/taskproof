@@ -59,11 +59,11 @@ class PackageTests(unittest.TestCase):
         c = candidate("step", "value-parsing", 'Add "step" to IntRange', ["a", "b", "c"])
         c.patch = "+++ b/src/click/types.py\n+x = 1\n"
         c.f2p = ["t::test_r1_a"]
-        c.models = {"solver": "github:openai/gpt-4.1"}
+        c.models = {"solver": "gemini:gemini-3.6-flash"}
         data = tomllib.loads(package.task_toml(f, c, 2351))
         self.assertEqual(data["task"]["name"], "org/click-step")
         self.assertEqual(data["metadata"]["base_commit"], "c" * 40)
-        self.assertEqual(data["metadata"]["models"]["solver"], "github:openai/gpt-4.1")
+        self.assertEqual(data["metadata"]["models"]["solver"], "gemini:gemini-3.6-flash")
         self.assertEqual(data["metadata"]["harbor"]["lint"]["ignore"], ["shared-verifier"])
         self.assertNotIn("environment_mode", data["verifier"])
 

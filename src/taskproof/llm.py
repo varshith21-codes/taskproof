@@ -25,7 +25,6 @@ PROVIDERS = {
     "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY"),
     "groq": ("https://api.groq.com/openai/v1", "GROQ_API_KEY"),
     "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"),
-    "github": ("https://models.github.ai/inference", "GITHUB_TOKEN"),
     "cerebras": ("https://api.cerebras.ai/v1", "CEREBRAS_API_KEY"),
     "mistral": ("https://api.mistral.ai/v1", "MISTRAL_API_KEY"),
     "openai": ("https://api.openai.com/v1", "OPENAI_API_KEY"),
@@ -196,8 +195,8 @@ class LLM:
         errors: list[str] = []
         chain = self.chain(role)
         if not chain:
-            raise LLMError(f"no model with an API key is configured for role '{role}'. "
-                           "Set GEMINI_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY or GITHUB_TOKEN.")
+            raise LLMError(f"no model with an API key is configured for role '{role}'. Set GEMINI_API_KEY, "
+                           "GROQ_API_KEY, OPENROUTER_API_KEY or AWS_BEARER_TOKEN_BEDROCK.")
         for spec in chain:
             cfg = self.limits(spec)
             sent = self._fit(system, prompt, build, cfg.get("max_input_tokens"))
@@ -363,7 +362,7 @@ class LLM:
         if provider == "bedrock":
             return self._bedrock_catalog()
         base, key_env = PROVIDERS[provider]
-        url = "https://models.github.ai/catalog/models" if provider == "github" else f"{base}/models"
+        url = f"{base}/models"
         headers = {"Accept": "application/json", "User-Agent": "taskproof/0.1"}
         if key_env:
             headers["Authorization"] = f"Bearer {os.environ[key_env]}"
@@ -380,11 +379,11 @@ class LLM:
     def list_models(self, provider: str) -> list[str]:
         return sorted(item["id"] for item in self.catalog(provider))
 
-    def discover(self, fill_github: int = 3) -> dict:
+    def discover(self, fill: int = 2) -> dict:
         """Drop configured models that their provider does not list for this key.
 
-        GitHub Models is the zero-setup option (free with a GitHub token), so a role
-        left without any GitHub model is filled from the catalog."""
+        Model names change often, so a role left without any Gemini model while a Gemini
+        key is set gets the newest Flash models from Gemini's own list."""
         if self.scripted is not None or self.mode == "replay":
             return {}
         listed: dict[str, list[dict] | None] = {}
@@ -408,16 +407,14 @@ class LLM:
                 else:
                     removed.add(spec)
             self.roles[role] = keep
-        github = listed.get("github") or []
-        text_models = [m for m in github if (not m.get("output") or "text" in m["output"]) and "embed" not in m["id"]]
-        # Free-tier models are rated "high" or "low"; fall back to any text model if the tiers are renamed.
-        chat = [m for m in text_models if m.get("tier") in ("high", "low")] or text_models
-        chat.sort(key=lambda m: (m.get("tier") != "high", m["id"]))
+        flash = sorted((m["id"] for m in listed.get("gemini") or []
+                        if re.fullmatch(r"gemini-\d+(\.\d+)?-flash(-lite)?", m["id"])),
+                       key=lambda i: (tuple(int(p) for p in re.findall(r"\d+", i)), "lite" not in i), reverse=True)
         added: dict[str, list[str]] = {}
-        if chat:
+        if flash:
             for role, chain in self.roles.items():
-                if not any(s.startswith("github:") for s in chain):
-                    picks = [f"github:{m['id']}" for m in chat[:fill_github]]
+                if not any(s.startswith("gemini:") for s in chain):
+                    picks = [f"gemini:{m}" for m in flash[:fill]]
                     self.roles[role] = chain + picks
                     added[role] = picks
         result = {"listed": {p: len(v) if v is not None else None for p, v in listed.items()},
