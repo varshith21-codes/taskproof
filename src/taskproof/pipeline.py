@@ -104,14 +104,19 @@ class Factory:
         return sha
 
     # -- main loop --------------------------------------------------------------
-    def run(self, tasks: int | None = None) -> dict:
+    def run(self, tasks: int | None = None, max_minutes: float | None = None) -> dict:
+        """Generate until `tasks` are accepted. With `max_minutes`, no new candidate starts
+        after that time, so a time-limited job still writes its results."""
+        started = time.time()
         self.setup()
         want = int(tasks or self.run_cfg["tasks"])
         max_candidates = int(self.run_cfg["max_candidates"])
         accepted, rejected, prints, tried, queue = [], [], [], [], []
         plan_round = 0
-        started = time.time()
         while len(accepted) < want and len(accepted) + len(rejected) < max_candidates:
+            if max_minutes and (time.time() - started) / 60 > max_minutes:
+                self.events("time-limit", minutes=round((time.time() - started) / 60), accepted=len(accepted))
+                break
             if not queue:
                 if plan_round >= 3:
                     break
@@ -177,6 +182,14 @@ class Factory:
         return cand
 
     # -- solution, tests and the repair loop -------------------------------------
+    def _drop_offenders(self, cand: Candidate) -> list[str]:
+        """Remove tests that break a per-test rule; returns the remaining lint problems."""
+        bad = testfile.offending_tests(cand.tests, cand.requirement_ids)
+        if bad:
+            cand.tests = testfile.drop_tests(cand.tests, bad)
+            cand.note("tests-dropped", tests=", ".join(sorted(bad)), reason="broke a test-writing rule")
+        return generate.lint_tests(self, cand)
+
     def _tests_with_lint(self, cand: Candidate, feedback: str = "") -> None:
         generate.write_tests(self, cand, feedback)
         problems = generate.lint_tests(self, cand)
@@ -184,6 +197,8 @@ class Factory:
             cand.note("tests-lint", problems=problems[:10])
             generate.write_tests(self, cand, "\n".join(f"- {p}" for p in problems))
             problems = generate.lint_tests(self, cand)
+            if problems:
+                problems = self._drop_offenders(cand)
             if problems:
                 raise Rejected("hidden tests break the test-writing rules: " + "; ".join(problems[:4]))
 
@@ -193,6 +208,8 @@ class Factory:
         if lint:
             generate.fix_tests(self, cand, lint, round_no + 100)
             lint = generate.lint_tests(self, cand)
+            if lint:
+                lint = self._drop_offenders(cand)
             if lint:
                 raise Rejected("repaired tests break the test-writing rules: " + "; ".join(lint[:4]))
 

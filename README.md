@@ -69,7 +69,7 @@ This runs every stage on Click with scripted model replies (`fixtures/click-dry-
 Actions provides Docker and Harbor, so nothing has to be installed locally.
 
 1. Push this repository to GitHub.
-2. Add at least one model key as a repository secret (**Settings → Secrets and variables → Actions**). `GEMINI_API_KEY` (Google AI Studio), `GROQ_API_KEY` and `OPENROUTER_API_KEY` have free tiers; more than one gives the factory more daily quota and lets the tests come from a different model family than the solution. `AWS_BEARER_TOKEN_BEDROCK` adds Amazon Bedrock.
+2. Add model keys as repository secrets (**Settings → Secrets and variables → Actions**). `GEMINI_API_KEY` (Google AI Studio), `NVIDIA_API_KEY` (build.nvidia.com), `OPENROUTER_API_KEY` and `GROQ_API_KEY` have free tiers. Use at least two providers: the tests and the second solution should come from a different model family than the reference solution, and each provider adds daily quota. `AWS_BEARER_TOKEN_BEDROCK` adds Amazon Bedrock.
 3. Optional: run **Actions → models → Run workflow** to see which models the keys reach.
 4. Run **Actions → factory → Run workflow**. It generates the tasks, validates them in Docker, runs the official Harbor checks and commits `tasks/`, `evidence/` and `cache/` back to the branch.
 
@@ -78,7 +78,7 @@ The `ci` workflow runs the unit tests, the dry run in Docker and the Harbor chec
 ### Generate locally
 
 ```bash
-export GEMINI_API_KEY=...            # or GROQ_API_KEY, OPENROUTER_API_KEY, AWS_BEARER_TOKEN_BEDROCK
+export GEMINI_API_KEY=... NVIDIA_API_KEY=...   # also OPENROUTER_API_KEY, GROQ_API_KEY, AWS_BEARER_TOKEN_BEDROCK
 taskproof models                     # which models these keys can use
 taskproof run --tasks 5              # Docker executor when Docker is available
 taskproof run --tasks 5 --executor local   # git worktree and a virtualenv, no Docker
@@ -131,7 +131,7 @@ Each role (planner, proposer, spec writer, solver, test writer, second solver, j
 
 Amazon Bedrock is supported through the Converse API with a Bedrock API key. Add the key as the repository secret `AWS_BEARER_TOKEN_BEDROCK`, and optionally set the region as the repository variable `AWS_REGION` (default `us-east-1`). Bedrock models then come first for every role: Claude Sonnet for planning, specifications and the reference solution; Qwen3 Coder or gpt-oss for the hidden tests and the second solution; Claude Haiku for the judges. The models must be enabled in the AWS account. Run `taskproof models --provider bedrock` with the key set to see which model IDs it can use.
 
-Locally, set the same environment variables. The other free providers (Gemini, Groq, OpenRouter) work the same way. Models without a key are skipped, a model that is out of quota is dropped for the rest of the run, and prompts shrink their source context to fit small free-tier input limits. The test writer and the second solver prefer other model families than the solver. The models that produced each task are recorded in its `task.toml` and evidence.
+Locally, set the same environment variables. The free providers (Gemini, NVIDIA, OpenRouter, Groq) work the same way, through their OpenAI-compatible endpoints with streamed replies. Models without a key are skipped, a model that is out of quota is dropped for the rest of the run, and prompts shrink their source context to fit small free-tier input limits. The test writer and the second solver prefer other model families than the solver. The models that produced each task are recorded in its `task.toml` and evidence.
 
 ## Documentation
 

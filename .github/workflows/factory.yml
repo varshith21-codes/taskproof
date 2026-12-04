@@ -20,6 +20,9 @@ on:
         description: "Commit tasks, evidence and the model cache back to this branch"
         type: boolean
         default: true
+      max_minutes:
+        description: "Start no new candidate after this many minutes (leaves time for Harbor and the commit)"
+        default: "250"
 
 permissions:
   contents: write
@@ -49,7 +52,10 @@ jobs:
       - name: Models this run can use
         run: taskproof models
       - name: Generate, validate and package tasks
-        run: taskproof run --executor docker --models "${{ inputs.models }}" --tasks "${{ inputs.tasks }}" --run-name factory
+        timeout-minutes: 320
+        run: >
+          taskproof run --executor docker --models "${{ inputs.models }}" --tasks "${{ inputs.tasks }}"
+          --run-name factory --max-minutes "${{ inputs.max_minutes }}"
       - name: Official Harbor checks (nop must score 0.0, oracle 1.0)
         if: (success() || failure()) && hashFiles('tasks/click/*/task.toml') != ''
         run: taskproof harbor tasks/click --jobs jobs --evidence evidence/click/harbor.json
@@ -62,7 +68,7 @@ jobs:
             jobs/**/*.log
             jobs/**/lint.json
       - name: Commit results
-        if: (success() || failure()) && inputs.commit
+        if: always() && inputs.commit
         run: |
           git config user.name "taskproof-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

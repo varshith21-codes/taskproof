@@ -16,7 +16,7 @@ from taskproof.candidate import Candidate
 from taskproof.codemap import relpath_module
 from taskproof.context import changed_lines, file_texts_from_workspace, focal_symbols, source_context
 from taskproof.edits import apply_edits, parse_edits
-from taskproof.llm import extract_code, extract_json
+from taskproof.llm import extract_code, extract_json, family
 from taskproof.util import estimate_tokens, package_file, read_text, render, sha256, slugify
 
 SYSTEM = ("You are a senior software engineer who writes benchmark tasks for evaluating AI coding agents. "
@@ -264,7 +264,7 @@ def revise(f, cand, ws, role: str, problems: list[str], tag: str) -> list[str]:
     def build(budget):
         return render(prompt("fix_solution"), instruction=cand.instruction,
                       problems=_clip(listing, budget // 4), files=files(budget - min(budget // 4, estimate_tokens(listing))))
-    reply = f.llm.complete(role, build, system=SYSTEM, tag=tag)
+    reply = f.llm.complete(role, build, system=SYSTEM, tag=tag, avoid=_avoid(cand) if role != "solver" else None)
     return apply_reply(f, ws, reply)
 
 
@@ -277,7 +277,8 @@ def solve(f, cand, ws, role: str = "solver", note: str = "") -> str:
     def build(budget):
         return render(prompt("solve"), instruction=cand.instruction, files=files(budget), extra=note,
                       package_init=f"{t.source_root}/__init__.py", **_common(f))
-    reply = f.llm.complete(role, build, system=SYSTEM, tag=f"{cand.slug}:{role}")
+    reply = f.llm.complete(role, build, system=SYSTEM, tag=f"{cand.slug}:{role}",
+                           avoid=_avoid(cand) if role != "solver" else None)
     cand.models[role] = reply.model
     problems = apply_reply(f, ws, reply)
     for attempt in range(3):
@@ -311,6 +312,11 @@ def repair_solution(f, cand, ws, problems: list[str], round_no: int) -> str:
 
 # -- hidden tests ----------------------------------------------------------
 
+def _avoid(cand) -> set[str]:
+    """Model families to keep away from: the family that wrote the reference solution."""
+    return {family(cand.models["solver"])} if cand.models.get("solver") else set()
+
+
 def test_file_name(cand) -> str:
     return "test_tp_" + cand.slug.replace("-", "_")[:40] + ".py"
 
@@ -341,7 +347,7 @@ def write_tests(f, cand, feedback: str = "") -> None:
         return render(prompt("tests"), instruction=cand.instruction, outline=_clip(outline, budget // 2),
                       style=_style_excerpt(f), test_path=f"{t.test_dir}/{cand.test_name}",
                       runner_hint=t.test_hint, per_req=f.per_req, feedback=fb)
-    reply = f.llm.complete("test_writer", build, system=SYSTEM, tag=f"{cand.slug}:tests:{sha256(fb)[:8]}")
+    reply = f.llm.complete("test_writer", build, system=SYSTEM, avoid=_avoid(cand), tag=f"{cand.slug}:tests:{sha256(fb)[:8]}")
     cand.models["test_writer"] = reply.model
     cand.tests = testfile.salvage(extract_code(reply.text))
 
@@ -356,7 +362,7 @@ def fix_tests(f, cand, problems: list[str], round_no: int) -> None:
     def build(budget):
         return render(prompt("fix_tests"), instruction=cand.instruction, problems=_clip(listing, budget // 3),
                       tests=_clip(cand.tests, budget // 2), per_req=f.per_req, runner_hint=f.target.test_hint)
-    reply = f.llm.complete("test_writer", build, system=SYSTEM, tag=f"{cand.slug}:tests:fix{round_no}")
+    reply = f.llm.complete("test_writer", build, system=SYSTEM, avoid=_avoid(cand), tag=f"{cand.slug}:tests:fix{round_no}")
     cand.tests = testfile.salvage(extract_code(reply.text))
 
 
@@ -367,7 +373,7 @@ def harden(f, cand, gaps: list[str]) -> list[str]:
     def build(budget):
         return render(prompt("harden"), instruction=cand.instruction, tests=_clip(cand.tests, budget // 2),
                       gaps=_clip(listing, budget // 4))
-    reply = f.llm.complete("test_writer", build, system=SYSTEM, tag=f"{cand.slug}:harden:{sha256(listing)[:10]}")
+    reply = f.llm.complete("test_writer", build, system=SYSTEM, avoid=_avoid(cand), tag=f"{cand.slug}:harden:{sha256(listing)[:10]}")
     try:
         merged, added = testfile.merge_tests(cand.tests, testfile.salvage(extract_code(reply.text)))
     except SyntaxError as exc:

@@ -76,6 +76,24 @@ def lint(code: str, requirement_ids: list[str], package: str, exists_at_base, mi
     return problems
 
 
+def offending_tests(code: str, requirement_ids: list[str]) -> set[str]:
+    """Top-level tests that break a per-test rule: no requirement in the name, an unknown
+    requirement, or a nondeterministic call. Dropping them is a mechanical repair."""
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:
+        return set()
+    bad = set()
+    for fn in tree.body:
+        if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)) or not fn.name.startswith("test"):
+            continue
+        rid = requirement_of(fn.name)
+        calls = {_call_name(n) for n in ast.walk(fn) if isinstance(n, ast.Call)}
+        if rid is None or rid not in requirement_ids or calls & BANNED_CALLS:
+            bad.add(fn.name)
+    return bad
+
+
 def _span(node: ast.AST) -> tuple[int, int]:
     return min([node.lineno] + [d.lineno for d in getattr(node, "decorator_list", [])]), node.end_lineno
 

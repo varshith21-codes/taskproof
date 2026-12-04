@@ -37,6 +37,23 @@ class LLMError(RuntimeError):
     pass
 
 
+def family(spec: str | None) -> str:
+    """Model family, used to keep tests and the second solution away from the solver's
+    family: "gemini", "anthropic", "nvidia" (Nemotron), "moonshotai" (Kimi), "openai" ..."""
+    if not spec or ":" not in spec:
+        return spec or ""
+    provider, model = spec.split(":", 1)
+    if provider == "gemini":
+        return "gemini"
+    if provider == "bedrock":
+        parts = model.split(".")
+        return parts[1] if len(parts) > 2 and len(parts[0]) <= 4 else parts[0]   # us.anthropic.claude-...
+    model = model.removesuffix(":free")
+    if "nemotron" in model:
+        return "nvidia"
+    return model.split("/")[0] if "/" in model else provider
+
+
 class ReplayMiss(LLMError):
     pass
 
@@ -132,22 +149,26 @@ class LLM:
         key_env = PROVIDERS[provider][1]
         return key_env is None or bool(os.environ.get(key_env))
 
-    def chain(self, role: str) -> list[str]:
-        """Usable models for a role, in order. Models cooling down after failures go last."""
+    def chain(self, role: str, avoid: set[str] | None = None) -> list[str]:
+        """Usable models for a role, in order. Models cooling down after failures go last,
+        and models of an avoided family are used only when nothing else is left."""
         specs = self.roles.get(role) or self.roles.get("default", [])
         usable = [s for s in specs if s not in self.dead and self.has_key(s)]
         now = time.time()
         ready = [s for s in usable if self.cooldown.get(s, 0) <= now]
         cooling = sorted((s for s in usable if s not in ready), key=lambda s: self.cooldown[s])
-        return ready + cooling
+        ordered = ready + cooling
+        if avoid:
+            ordered = [s for s in ordered if family(s) not in avoid] + [s for s in ordered if family(s) in avoid]
+        return ordered
 
     def describe(self) -> dict:
         return {role: self.chain(role) for role in sorted(self.roles)}
 
 
     # -- calls ----------------------------------------------------------
-    def complete(self, role: str, prompt, *, system: str | None = None,
-                 temperature: float = 0.2, max_tokens: int | None = None, tag: str = "") -> Reply:
+    def complete(self, role: str, prompt, *, system: str | None = None, temperature: float = 0.2,
+                 max_tokens: int | None = None, tag: str = "", avoid: set[str] | None = None) -> Reply:
         """`prompt` is a string, or a function of a context budget (in tokens) that builds one.
 
         The cache key always uses the prompt built with the default budget, so a reply
@@ -168,7 +189,7 @@ class LLM:
         if self.scripted is not None:
             text, model, usage = self.scripted.next(role), "scripted", {}
         else:
-            text, model, usage, sent = self._call_chain(role, system, prompt, build, temperature, max_tokens)
+            text, model, usage, sent = self._call_chain(role, system, prompt, build, temperature, max_tokens, avoid)
             entry = {"role": role, "model": model, "tag": tag, "temperature": temperature,
                      "usage": usage, "system": system, "prompt": prompt, "text": text}
             if sent != prompt:
@@ -202,12 +223,12 @@ class LLM:
                 return prompt
         return None
 
-    def _call_chain(self, role, system, prompt, build, temperature, max_tokens):
+    def _call_chain(self, role, system, prompt, build, temperature, max_tokens, avoid=None):
         """Try the role's models in order; when every model failed only for transient
         reasons (overload, timeouts), wait a minute and go through the chain once more."""
         errors: list[str] = []
         for round_no in range(2):
-            chain = self.chain(role)
+            chain = self.chain(role, avoid)
             if not chain:
                 break
             transient_only = True
@@ -248,6 +269,7 @@ class LLM:
                 if exhausted or wait > self.max_wait or attempt == 3:
                     self.dead.add(spec)
                     errors.append(f"{spec}: out of quota or rate limited ({str(exc)[:160]})")
+                    self.events("llm-dropped", model=spec, reason=f"quota: {str(exc)[:160]}")
                     return None, False
                 self.events("llm-wait", model=spec, seconds=wait)
                 time.sleep(wait + 1)
@@ -264,6 +286,7 @@ class LLM:
             except _Fatal as exc:
                 self.dead.add(spec)
                 errors.append(f"{spec}: {str(exc)[:200]}")
+                self.events("llm-dropped", model=spec, reason=str(exc)[:160])
                 return None, False
         return None, True
 

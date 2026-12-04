@@ -36,7 +36,7 @@ def cmd_run(args) -> int:
     from taskproof.pipeline import Factory
     factory = Factory(project_root(args.root), args.target, model_mode=args.models, executor=args.executor,
                       fixture=args.fixture, publish=not args.no_publish, run_name=args.run_name, quiet=args.quiet)
-    summary = factory.run(args.tasks)
+    summary = factory.run(args.tasks, max_minutes=args.max_minutes)
     print(f"\naccepted {len(summary['accepted'])} task(s), rejected {len(summary['rejected'])}")
     for row in summary["accepted"]:
         print(f"  {row['task_id']}: nop {row['nop']}, oracle {row['oracle']}, mutants killed {row['mutants']}, "
@@ -133,7 +133,9 @@ def cmd_models(args) -> int:
                     continue
                 seen.add(spec)
                 try:
-                    text, usage = llm._post(spec, None, "Reply with the single word: ok", 0.0, 16, llm.limits(spec).get("extra", {}))
+                    # Reasoning models spend output tokens before answering, so allow a few thousand.
+                    text, usage = llm._post(spec, None, "Reply with the single word: ok", 0.0, 4096,
+                                            llm.limits(spec).get("extra", {}))
                     print(f"  {spec}: {text.strip()[:40]!r}")
                 except Exception as exc:  # report every failure and keep going
                     print(f"  {spec}: FAILED {type(exc).__name__}: {str(exc)[:160]}")
@@ -161,6 +163,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--no-publish", action="store_true",
                    help="keep results in runs/ only; by default a complete run replaces tasks/<target> and evidence/<target>")
     p.add_argument("--run-name", help="name for runs/<target>-<name> (default: a timestamp)")
+    p.add_argument("--max-minutes", type=float, help="start no new candidate after this many minutes")
     p.set_defaults(func=cmd_run)
 
     p = sub.add_parser("baseline", help="clone the target and run its test suite on the base commit")

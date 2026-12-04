@@ -60,6 +60,13 @@ class EditingTests(unittest.TestCase):
         self.assertIn("import re", merged)
         compile(merged, "t.py", "exec")
 
+    def test_offending_tests(self):
+        code = GOOD + "\n\ndef test_exported():\n    pass\n\n\ndef test_r9_unknown():\n    pass\n\n\n" \
+                      "def test_r1_sleepy():\n    import time\n    time.sleep(1)\n"
+        self.assertEqual(testfile.offending_tests(code, ["R1", "R2"]), {"test_exported", "test_r9_unknown", "test_r1_sleepy"})
+        cleaned = testfile.drop_tests(code, testfile.offending_tests(code, ["R1", "R2"]))
+        self.assertEqual(testfile.lint(cleaned, ["R1", "R2"], "click", exists), [])
+
     def test_drop_tests(self):
         dropped = testfile.drop_tests(GOOD, {"tests/t.py::test_r2_rejects[case]"})
         self.assertNotIn("test_r2_rejects", dropped)

@@ -96,15 +96,15 @@ Every provider is optional and chosen by which keys are set. The free tiers of G
 
 Each role tries an ordered list from `taskproof.toml`; models without a key are skipped, models out of quota are dropped for the rest of the run, and `HTTP 429` waits honour `Retry-After` up to 90 seconds. At startup the factory asks each provider which models the key can use and drops the others. Gemini model names change often, so a role left without a Gemini model while a Gemini key is set gets the newest Flash models from Gemini's own list.
 
-| Role | Bedrock (when its key is set) | Free fallbacks | Why |
+| Role | Bedrock (when its key is set) | Free models used | Why |
 |---|---|---|---|
-| planner, proposer, spec writer | Claude Sonnet | Gemini Flash, gpt-oss-120b (Groq), OpenRouter free models | long context for the code map and source |
-| solver | Claude Sonnet | Gemini Flash, Nemotron Ultra (OpenRouter), gpt-oss-120b | strongest coding models available |
-| test writer | Qwen3 Coder, gpt-oss | gpt-oss-120b, Gemma 4, then Gemini | a different family than the solver |
-| second solver | gpt-oss, DeepSeek | gpt-oss-120b, Gemma 4, Gemini Flash-Lite | independent of the solver |
-| judge, ablator | Claude Haiku | Gemini Flash-Lite, gpt-oss-120b | short, frequent calls; higher free quotas |
+| planner, proposer, spec writer | Claude Sonnet | Gemini 3.6 Flash, then 3.8 and 3.5 Flash, Kimi K3.1 Pro and Nemotron 3 Ultra (NVIDIA) | long context for the code map and source |
+| solver | Claude Sonnet | Gemini 3.6 Flash, then 3.7, 3.8 and 3.5 Flash, Kimi, Nemotron Ultra | strongest free coding models available |
+| test writer | Qwen3 Coder, gpt-oss | Nemotron 3 Ultra (NVIDIA, or through OpenRouter), Kimi, then Gemini | a different family than the solver |
+| second solver | gpt-oss, DeepSeek | Nemotron 3.5 Super, Kimi, Nemotron Ultra, then Gemini | independent of the solver |
+| judge, ablator | Claude Haiku | Gemini 3.5 Flash and Flash-Lite, Nemotron 3.5 Super | short, frequent calls; higher free quotas |
 
-Groq's free tier allows about 8,000 tokens per minute per model. Prompts are built by functions of a context budget: when a model's limit is smaller, the prompt is rebuilt with smaller source excerpts (`llm.py`, `context.py`). Source excerpts are exact: complete files when they fit, otherwise the import block plus the focal classes and functions, chosen with `ast`. The models that produced each task are recorded in its `task.toml` and evidence.
+The order comes from measurements on 4 December 2026: replies are streamed, and models that answered a 12-test request in under 100 seconds come first. Free endpoints are often overloaded; a model that returns 503 or stays silent is moved to the end of its list for 30 minutes, and a request that every model fails for such reasons waits a minute and tries the list once more. Reasoning models count hidden reasoning against the output limit, so Gemini is called with `reasoning_effort = "medium"` and a 32,768-token limit; a reply cut off by the limit is reported to the model as truncated instead of being applied in part. Prompts are built by functions of a context budget: when a model's limit is smaller, the prompt is rebuilt with smaller source excerpts (`llm.py`, `context.py`). Source excerpts are exact: complete files when they fit, otherwise the import block plus the focal classes and functions, chosen with `ast`. The models that produced each task are recorded in its `task.toml` and evidence.
 
 ## 8. Security
 

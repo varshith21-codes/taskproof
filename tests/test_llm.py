@@ -36,6 +36,24 @@ class ExtractTests(unittest.TestCase):
         self.assertEqual(strip_reasoning("<think>still thinking when the output limit hit"), "")
 
 
+class FamilyTests(unittest.TestCase):
+    def test_families(self):
+        f = llm_module.family
+        self.assertEqual(f("gemini:gemini-3.6-flash"), "gemini")
+        self.assertEqual(f("nvidia:nvidia/nemotron-3-ultra-550b-a55b"), "nvidia")
+        self.assertEqual(f("openrouter:nvidia/nemotron-3-ultra-550b-a55b:free"), "nvidia")
+        self.assertEqual(f("nvidia:moonshotai/kimi-k3.1-pro"), "moonshotai")
+        self.assertEqual(f("bedrock:us.anthropic.claude-sonnet-4-6"), "anthropic")
+        self.assertEqual(f("bedrock:openai.gpt-oss-120b-1:0"), "openai")
+
+    def test_avoided_family_goes_last(self):
+        llm = LLM({"roles": {"test_writer": ["nvidia:nvidia/a", "nvidia:moonshotai/b", "gemini:c"]}},
+                  Path(tempfile.gettempdir()), mode="live")
+        with mock.patch.dict("os.environ", {"NVIDIA_API_KEY": "k", "GEMINI_API_KEY": "g"}):
+            self.assertEqual(llm.chain("test_writer", avoid={"nvidia"}),
+                             ["nvidia:moonshotai/b", "gemini:c", "nvidia:nvidia/a"])
+
+
 class StreamTests(unittest.TestCase):
     def setUp(self):
         self.llm = LLM({"roles": {}}, Path(tempfile.gettempdir()), mode="live")
