@@ -106,6 +106,9 @@ def normalize(text):
     addresses and pytest's numbered temporary directories."""
     for path in {str(APP), str(APP).replace("\\", "/")}:
         text = text.replace(path, "/app")
+    # Windows tracebacks write repository paths with backslashes.
+    text = re.sub(r"\b((?:src|tests)(?:\\[\w.-]+)+)", lambda m: m.group(1).replace("\\", "/"), text)
+    text = re.sub(r"/app\\[\w.\\-]+", lambda m: m.group(0).replace("\\", "/"), text)
     text = re.sub(r"0x[0-9a-fA-F]{6,}", "0x?", text)
     return re.sub(r"pytest-of-[^/\\\s]+[/\\]pytest-\d+", "pytest-of-user/pytest-N", text)
 

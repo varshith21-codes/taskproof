@@ -3,7 +3,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from taskproof.llm import LLM, ReplayMiss, extract_code, extract_json
+from taskproof import llm as llm_module
+from taskproof.llm import LLM, ReplayMiss, extract_code, extract_json, strip_reasoning
 
 
 class ExtractTests(unittest.TestCase):
@@ -28,6 +29,66 @@ class ExtractTests(unittest.TestCase):
 
     def test_reply_without_fences(self):
         self.assertEqual(extract_code("def f():\n    pass"), "def f():\n    pass\n")
+
+    def test_reasoning_is_removed(self):
+        reply = "<think>Maybe ```python\ndraft = 1\n``` first.</think>\n```python\nfinal = 2\n```"
+        self.assertEqual(extract_code(strip_reasoning(reply)), "final = 2\n")
+        self.assertEqual(strip_reasoning("<think>still thinking when the output limit hit"), "")
+
+
+class StreamTests(unittest.TestCase):
+    def setUp(self):
+        self.llm = LLM({"roles": {}}, Path(tempfile.gettempdir()), mode="live")
+
+    def test_stream_is_assembled(self):
+        lines = [b'data: {"choices":[{"delta":{"content":"hel"}}]}\n', b"\n",
+                 b'data: {"choices":[{"delta":{"reasoning_content":"thinking"}}]}\n',
+                 b'data: {"choices":[{"delta":{"content":"lo"},"finish_reason":"stop"}]}\n',
+                 b'data: {"choices":[],"usage":{"prompt_tokens":5,"completion_tokens":2}}\n', b"data: [DONE]\n"]
+        text, usage = self.llm._read_stream(iter(lines))
+        self.assertEqual(text, "hello")
+        self.assertEqual(usage, {"prompt_tokens": 5, "completion_tokens": 2, "finish_reason": "stop"})
+
+    def test_error_inside_the_stream(self):
+        with self.assertRaises(llm_module._RateLimited):
+            self.llm._read_stream(iter([b'data: {"error":{"code":429,"message":"rate limit reached"}}\n']))
+        with self.assertRaises(llm_module._Transient):
+            self.llm._read_stream(iter([b'data: {"error":{"code":500,"message":"upstream failed"}}\n']))
+
+    def test_stream_over_the_time_limit(self):
+        self.llm.timeout = -1
+        with self.assertRaises(llm_module._Transient):
+            self.llm._read_stream(iter([b'data: {"choices":[{"delta":{"content":"x"}}]}\n']))
+
+
+class CooldownTests(unittest.TestCase):
+    def test_an_overloaded_model_moves_to_the_back(self):
+        llm = LLM({"roles": {"solver": ["groq:a", "groq:b"]}}, Path(tempfile.gettempdir()), mode="live")
+        calls = []
+
+        def post(spec, *args):
+            calls.append(spec)
+            if spec == "groq:a":
+                raise llm_module._Transient("HTTP 503: high demand")
+            return "ok", {}
+        with mock.patch.dict("os.environ", {"GROQ_API_KEY": "k"}), mock.patch.object(llm, "_post", side_effect=post), \
+                mock.patch("taskproof.llm.time.sleep"):
+            self.assertEqual(llm._call_chain("solver", None, "p", None, 0.2, 100)[1], "groq:b")
+            self.assertEqual(llm.chain("solver"), ["groq:b", "groq:a"])
+            calls.clear()
+            llm._call_chain("solver", None, "p", None, 0.2, 100)
+            self.assertEqual(calls, ["groq:b"])
+
+    def test_zero_free_quota_drops_the_model(self):
+        llm = LLM({"roles": {"solver": ["groq:a", "groq:b"]}}, Path(tempfile.gettempdir()), mode="live")
+
+        def post(spec, *args):
+            if spec == "groq:a":
+                raise llm_module._RateLimited(10, "You exceeded your current quota, please check your plan")
+            return "ok", {}
+        with mock.patch.dict("os.environ", {"GROQ_API_KEY": "k"}), mock.patch.object(llm, "_post", side_effect=post):
+            llm._call_chain("solver", None, "p", None, 0.2, 100)
+        self.assertIn("groq:a", llm.dead)
 
 
 CONFIG = {"roles": {"default": ["groq:model-a", "openrouter:model-b"]},

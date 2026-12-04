@@ -212,14 +212,25 @@ def _allowed(f):
     return lambda path: path.startswith(root) and path.endswith(".py") and ".." not in path.split("/")
 
 
-def apply_reply(f, ws, text: str, originals: dict | None = None) -> list[str]:
-    """Apply a reply's edit blocks to a workspace. `originals` collects each file's text before editing."""
+TRUNCATED = ("Your reply was cut off by the output limit before the edits were complete. "
+             "Reply again with only the edit blocks, no explanations, and keep each block small.")
+
+
+def apply_reply(f, ws, reply, originals: dict | None = None) -> list[str]:
+    """Apply a reply's edit blocks to a workspace. `originals` collects each file's text before editing.
+
+    A reply cut off by the output limit is reported as a problem even when its complete
+    blocks applied, because the last edits are missing."""
+    text = reply if isinstance(reply, str) else reply.text
+    truncated = not isinstance(reply, str) and reply.usage.get("finish_reason") == "length"
+
     def read(path):
         content = ws.read(path) if ws.exists(path) else None
         if originals is not None and path not in originals:
             originals[path] = content
         return content
-    return apply_edits(parse_edits(text), read, ws.write, _allowed(f))
+    problems = apply_edits(parse_edits(text), read, ws.write, _allowed(f))
+    return problems + [TRUNCATED] if truncated else problems
 
 
 def edit_diff(ws, originals: dict) -> str:
@@ -254,7 +265,7 @@ def revise(f, cand, ws, role: str, problems: list[str], tag: str) -> list[str]:
         return render(prompt("fix_solution"), instruction=cand.instruction,
                       problems=_clip(listing, budget // 4), files=files(budget - min(budget // 4, estimate_tokens(listing))))
     reply = f.llm.complete(role, build, system=SYSTEM, tag=tag)
-    return apply_reply(f, ws, reply.text)
+    return apply_reply(f, ws, reply)
 
 
 def solve(f, cand, ws, role: str = "solver", note: str = "") -> str:
@@ -268,7 +279,7 @@ def solve(f, cand, ws, role: str = "solver", note: str = "") -> str:
                       package_init=f"{t.source_root}/__init__.py", **_common(f))
     reply = f.llm.complete(role, build, system=SYSTEM, tag=f"{cand.slug}:{role}")
     cand.models[role] = reply.model
-    problems = apply_reply(f, ws, reply.text)
+    problems = apply_reply(f, ws, reply)
     for attempt in range(3):
         patch = ws.diff()
         problems = problems + syntax_problems(ws, patch)
@@ -278,7 +289,7 @@ def solve(f, cand, ws, role: str = "solver", note: str = "") -> str:
             return patch
         if attempt == 2:
             break
-        f.events("solve-repair", slug=cand.slug, role=role, problems=len(problems))
+        f.events("solve-repair", slug=cand.slug, role=role, problems=len(problems), first=problems[0][:160])
         problems = revise(f, cand, ws, role, problems, tag=f"{cand.slug}:{role}:apply{attempt}")
     raise GenerationError(f"{role}: no applicable patch after repairs: {'; '.join(problems)[:400]}")
 
@@ -410,7 +421,7 @@ def ablate(f, cand, ws, req: dict) -> tuple[str, str] | None:
     reply = f.llm.complete("ablator", build, system=SYSTEM, tag=f"{cand.slug}:ablate:{req['id']}")
     cand.models["ablator"] = reply.model
     originals: dict = {}
-    problems = apply_reply(f, ws, reply.text, originals)
+    problems = apply_reply(f, ws, reply, originals)
     patch = ws.diff()
     if problems or syntax_problems(ws, patch) or patch == cand.patch:
         return None

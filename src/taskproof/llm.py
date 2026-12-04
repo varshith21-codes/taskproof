@@ -25,6 +25,7 @@ PROVIDERS = {
     "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY"),
     "groq": ("https://api.groq.com/openai/v1", "GROQ_API_KEY"),
     "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"),
+    "nvidia": ("https://integrate.api.nvidia.com/v1", "NVIDIA_API_KEY"),
     "cerebras": ("https://api.cerebras.ai/v1", "CEREBRAS_API_KEY"),
     "mistral": ("https://api.mistral.ai/v1", "MISTRAL_API_KEY"),
     "openai": ("https://api.openai.com/v1", "OPENAI_API_KEY"),
@@ -109,13 +110,17 @@ class LLM:
         self.model_cfg: dict[str, dict] = config.get("models", {})
         self.provider_defaults: dict[str, dict] = config.get("provider_defaults", {})
         self.budget = int(config.get("context_budget_tokens", 16000))
-        self.timeout = float(config.get("timeout_sec", 240))
+        self.timeout = float(config.get("timeout_sec", 600))              # whole reply
+        self.read_timeout = float(config.get("read_timeout_sec", 180))   # silence between chunks
+        self.stream = bool(config.get("stream", True))
         self.max_wait = float(config.get("max_wait_sec", 90))
         self.cache_dir = Path(cache_dir)
         self.mode = mode
         self.events = events or EventLog(None, quiet=True)
         self.scripted = Scripted(scripted_dir) if scripted_dir else None
         self.dead: set[str] = set()
+        self.cooldown: dict[str, float] = {}      # model -> time until which it is skipped
+        self.cooldown_sec = float(config.get("cooldown_sec", 600))
         self.usage: list[dict] = []
 
     # -- configuration --------------------------------------------------
@@ -128,8 +133,13 @@ class LLM:
         return key_env is None or bool(os.environ.get(key_env))
 
     def chain(self, role: str) -> list[str]:
+        """Usable models for a role, in order. Models cooling down after failures go last."""
         specs = self.roles.get(role) or self.roles.get("default", [])
-        return [s for s in specs if s not in self.dead and self.has_key(s)]
+        usable = [s for s in specs if s not in self.dead and self.has_key(s)]
+        now = time.time()
+        ready = [s for s in usable if self.cooldown.get(s, 0) <= now]
+        cooling = sorted((s for s in usable if s not in ready), key=lambda s: self.cooldown[s])
+        return ready + cooling
 
     def describe(self) -> dict:
         return {role: self.chain(role) for role in sorted(self.roles)}
@@ -150,6 +160,7 @@ class LLM:
         if self.scripted is None and self.mode in ("auto", "replay") and path.exists():
             entry = read_json(path)
             self.usage.append({"role": role, "model": entry.get("model"), "cached": True})
+            self.events("llm-cached", role=role, model=entry.get("model"))
             return Reply(entry["text"], entry.get("model", "?"), True, key, entry.get("usage", {}))
         if self.mode == "replay" and self.scripted is None:
             raise ReplayMiss(f"no cached reply for role '{role}' (key {key[:12]})")
@@ -192,43 +203,69 @@ class LLM:
         return None
 
     def _call_chain(self, role, system, prompt, build, temperature, max_tokens):
+        """Try the role's models in order; when every model failed only for transient
+        reasons (overload, timeouts), wait a minute and go through the chain once more."""
         errors: list[str] = []
-        chain = self.chain(role)
-        if not chain:
+        for round_no in range(2):
+            chain = self.chain(role)
+            if not chain:
+                break
+            transient_only = True
+            for spec in chain:
+                result, transient = self._try_model(spec, system, prompt, build, temperature, max_tokens, errors)
+                if result is not None:
+                    return result
+                transient_only = transient_only and transient
+            if not transient_only or round_no == 1:
+                break
+            self.events("llm-retry-chain", role=role, seconds=60)
+            time.sleep(60)
+        if not errors:
             raise LLMError(f"no model with an API key is configured for role '{role}'. Set GEMINI_API_KEY, "
-                           "GROQ_API_KEY, OPENROUTER_API_KEY or AWS_BEARER_TOKEN_BEDROCK.")
-        for spec in chain:
-            cfg = self.limits(spec)
-            sent = self._fit(system, prompt, build, cfg.get("max_input_tokens"))
-            if sent is None:
-                errors.append(f"{spec}: prompt too large for its {cfg.get('max_input_tokens')}-token input limit")
-                continue
-            out_tokens = min(max_tokens or 8192, int(cfg.get("max_tokens", 8192)))
-            for attempt in range(4):
-                try:
-                    text, usage = self._post(spec, system, sent, temperature, out_tokens, cfg.get("extra", {}))
-                    return text, spec, usage, sent
-                except _RateLimited as exc:
-                    wait = 30.0 if exc.wait is None else exc.wait
-                    daily = re.search(r"per ?day|by ?day|daily|RPD|86400", str(exc), re.I)
-                    if daily or wait > self.max_wait or attempt == 3:
-                        self.dead.add(spec)
-                        errors.append(f"{spec}: rate limited ({str(exc)[:160]})")
-                        break
-                    self.events("llm-wait", model=spec, seconds=wait)
-                    time.sleep(wait + 1)
-                except _Transient as exc:
-                    errors.append(f"{spec}: {str(exc)[:160]}")
-                    time.sleep(min(60, 4 * 2 ** attempt))
-                except _TooLarge as exc:
-                    errors.append(f"{spec}: {str(exc)[:160]}")
-                    break
-                except _Fatal as exc:
-                    self.dead.add(spec)
-                    errors.append(f"{spec}: {str(exc)[:200]}")
-                    break
+                           "NVIDIA_API_KEY, OPENROUTER_API_KEY, GROQ_API_KEY or AWS_BEARER_TOKEN_BEDROCK.")
         raise LLMError(f"no model answered for role '{role}': " + " | ".join(errors[-6:]))
 
+    def _try_model(self, spec, system, prompt, build, temperature, max_tokens, errors):
+        """One model with bounded retries. Returns ((text, spec, usage, sent) or None, failed-transiently).
+
+        A model that is overloaded or slow twice in a row cools down (is tried last) for
+        `cooldown_sec`; one that is out of quota or rejects the request is dropped."""
+        cfg = self.limits(spec)
+        sent = self._fit(system, prompt, build, cfg.get("max_input_tokens"))
+        if sent is None:
+            errors.append(f"{spec}: prompt too large for its {cfg.get('max_input_tokens')}-token input limit")
+            return None, False
+        out_tokens = int(cfg.get("max_tokens", max_tokens or 8192))
+        for attempt in range(4):
+            try:
+                text, usage = self._post(spec, system, sent, temperature, out_tokens, cfg.get("extra", {}))
+                self.cooldown.pop(spec, None)
+                return (text, spec, usage, sent), False
+            except _RateLimited as exc:
+                wait = 30.0 if exc.wait is None else exc.wait
+                exhausted = re.search(r"per ?day|by ?day|daily|RPD|86400|exceeded your current quota|"
+                                      r"insufficient_quota|limit: 0|free-models-per-day", str(exc), re.I)
+                if exhausted or wait > self.max_wait or attempt == 3:
+                    self.dead.add(spec)
+                    errors.append(f"{spec}: out of quota or rate limited ({str(exc)[:160]})")
+                    return None, False
+                self.events("llm-wait", model=spec, seconds=wait)
+                time.sleep(wait + 1)
+            except _Transient as exc:
+                errors.append(f"{spec}: {str(exc)[:160]}")
+                if re.search(r"timed? ?out", str(exc), re.I) or attempt >= 1:
+                    self.cooldown[spec] = time.time() + self.cooldown_sec
+                    self.events("llm-cooldown", model=spec, reason=str(exc)[:120])
+                    return None, True
+                time.sleep(5)
+            except _TooLarge as exc:
+                errors.append(f"{spec}: {str(exc)[:160]}")
+                return None, False
+            except _Fatal as exc:
+                self.dead.add(spec)
+                errors.append(f"{spec}: {str(exc)[:200]}")
+                return None, False
+        return None, True
 
     def _post(self, spec, system, prompt, temperature, max_tokens, extra):
         provider, model = spec.split(":", 1)
@@ -238,20 +275,45 @@ class LLM:
         base = os.environ.get(f"TASKPROOF_{provider.upper()}_BASE_URL", base).rstrip("/")
         messages = ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": prompt}]
         body = {"model": model, "messages": messages, "temperature": temperature, "max_tokens": max_tokens, **extra}
+        if self.stream:
+            body["stream"] = True
+            body["stream_options"] = {"include_usage": True}
         headers = {"Content-Type": "application/json", "User-Agent": "taskproof/0.1"}
         if key_env:
             headers["Authorization"] = f"Bearer {os.environ[key_env]}"
-        for _ in range(2):
+        for _ in range(6):
             request = urllib.request.Request(f"{base}/chat/completions", data=json.dumps(body).encode("utf-8"),
                                              headers=headers, method="POST")
             try:
-                with urllib.request.urlopen(request, timeout=self.timeout) as resp:
-                    raw = resp.read().decode("utf-8", errors="replace")
+                with urllib.request.urlopen(request, timeout=self.read_timeout) as resp:
+                    if body.get("stream"):
+                        content, usage = self._read_stream(resp)
+                    else:
+                        content, usage = self._read_json(resp.read().decode("utf-8", errors="replace"))
                 break
             except urllib.error.HTTPError as exc:
                 detail = exc.read().decode("utf-8", errors="replace")[:1500]
+                # Adjust the request when a model rejects an optional setting, instead of dropping the model.
+                if exc.code == 400 and "stream_options" in detail and "stream_options" in body:
+                    body.pop("stream_options")
+                    continue
+                if exc.code == 400 and re.search(r"\bstream", detail, re.I) and body.get("stream"):
+                    body.pop("stream", None)
+                    body.pop("stream_options", None)
+                    continue
                 if exc.code == 400 and "max_completion_tokens" in detail and "max_tokens" in body:
                     body["max_completion_tokens"] = body.pop("max_tokens")
+                    continue
+                if exc.code == 400 and "temperature" in detail.lower() and "temperature" in body:
+                    body.pop("temperature")
+                    continue
+                if exc.code == 400 and "reasoning" in detail.lower() and "reasoning_effort" in body:
+                    body.pop("reasoning_effort")
+                    continue
+                key = "max_tokens" if "max_tokens" in body else "max_completion_tokens"
+                if exc.code == 400 and re.search(r"max_tokens|max_completion_tokens|maximum (number of )?(output )?tokens",
+                                                 detail, re.I) and body.get(key, 0) > 2048:
+                    body[key] //= 2
                     continue
                 too_large = re.search(r"too large|context length|tokens_limit|maximum context|reduce the length", detail, re.I)
                 if exc.code == 413 or (exc.code == 400 and too_large):
@@ -263,6 +325,19 @@ class LLM:
                 raise _Fatal(f"HTTP {exc.code}: {detail[:300]}")
             except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as exc:
                 raise _Transient(f"network error: {exc}")
+        else:
+            raise _Fatal(f"the request was rejected after adjusting its settings: {sorted(body)}")
+        content = strip_reasoning(content)
+        finish = usage.get("finish_reason")
+        if finish == "length" and estimate_tokens(content) < 0.1 * max_tokens:
+            # The model spent its output budget on hidden reasoning; another model may do better.
+            raise _TooLarge(f"output limit reached after {estimate_tokens(content)} visible tokens")
+        if not content.strip():
+            raise _Transient(f"empty reply (finish_reason={finish})")
+        return content, usage
+
+    @staticmethod
+    def _read_json(raw: str) -> tuple[str, dict]:
         try:
             data = json.loads(raw)
         except json.JSONDecodeError:
@@ -273,14 +348,52 @@ class LLM:
         content = (choices[0].get("message") or {}).get("content") or ""
         if isinstance(content, list):
             content = "".join(part.get("text", "") for part in content if isinstance(part, dict))
-        finish = choices[0].get("finish_reason")
-        if not content.strip():
-            raise _Transient(f"empty reply (finish_reason={finish})")
-        usage = dict(data.get("usage") or {})
-        usage = {k: v for k, v in usage.items() if isinstance(v, (int, float))}
+        usage = {k: v for k, v in (data.get("usage") or {}).items() if isinstance(v, (int, float))}
+        if choices[0].get("finish_reason"):
+            usage["finish_reason"] = choices[0]["finish_reason"]
+        return content, usage
+
+    def _read_stream(self, resp) -> tuple[str, dict]:
+        """Server-sent events from a streaming chat completion. Each read waits at most
+        read_timeout_sec; the whole reply must arrive within timeout_sec."""
+        deadline = time.time() + self.timeout
+        parts: list[str] = []
+        usage: dict = {}
+        finish = None
+        for raw in resp:
+            if time.time() > deadline:
+                raise _Transient(f"timed out: no complete reply within {self.timeout:.0f} s")
+            line = raw.decode("utf-8", errors="replace").strip()
+            if not line.startswith("data:"):
+                if line.startswith("{"):          # a provider that ignored "stream" and sent JSON
+                    content, usage = self._read_json(line + resp.read().decode("utf-8", errors="replace"))
+                    return content, usage
+                continue
+            data = line[5:].strip()
+            if data == "[DONE]":
+                break
+            try:
+                chunk = json.loads(data)
+            except json.JSONDecodeError:
+                continue
+            if chunk.get("error"):
+                message = json.dumps(chunk["error"])[:600]
+                if re.search(r"\b429\b|rate.?limit|quota", message, re.I):
+                    raise _RateLimited(_retry_after({}, message), message)
+                raise _Transient(f"stream error: {message[:200]}")
+            if chunk.get("usage"):
+                usage.update({k: v for k, v in chunk["usage"].items() if isinstance(v, (int, float))})
+            for choice in chunk.get("choices") or []:
+                piece = (choice.get("delta") or {}).get("content")
+                if isinstance(piece, str):
+                    parts.append(piece)
+                elif isinstance(piece, list):
+                    parts += [p.get("text", "") for p in piece if isinstance(p, dict)]
+                if choice.get("finish_reason"):
+                    finish = choice["finish_reason"]
         if finish:
             usage["finish_reason"] = finish
-        return content, usage
+        return "".join(parts), usage
 
     # -- Amazon Bedrock ---------------------------------------------------
     @staticmethod
@@ -421,6 +534,15 @@ class LLM:
                   "removed": sorted(removed), "added": added, "chains": self.describe()}
         self.events("models", removed=len(removed), added=sum(len(v) for v in added.values()))
         return result
+
+
+def strip_reasoning(text: str) -> str:
+    """Remove <think>...</think> sections that some reasoning models put in the answer
+    (an unclosed one at the start means the whole reply so far was reasoning)."""
+    text = re.sub(r"<think(?:ing)?>.*?</think(?:ing)?>", "", text, flags=re.S | re.I)
+    if re.match(r"\s*<think(?:ing)?>", text, re.I):
+        return ""
+    return text.strip() + "\n" if text.strip() else ""
 
 
 def extract_json(text: str):

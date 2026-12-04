@@ -72,6 +72,9 @@ class ScoringTests(unittest.TestCase):
         grader = load_grader(self.dir)
         text = "/work/app/src/m.py:3 <Obj at 0x7f3a2b1c9d40> /tmp/pytest-of-root/pytest-12/test_a0/f"
         self.assertEqual(grader.normalize(text), "/app/src/m.py:3 <Obj at 0x?> /tmp/pytest-of-user/pytest-N/test_a0/f")
+        windows = r"tests\test_tp_x.py:35: in test_r2_a" + "\n" + r"src\click\types.py:777: in convert"
+        self.assertEqual(grader.normalize(windows), "tests/test_tp_x.py:35: in test_r2_a\nsrc/click/types.py:777: in convert")
+        self.assertEqual(grader.normalize("'a\\nb' != 'c'"), "'a\\nb' != 'c'")
 
 
 if __name__ == "__main__":
