@@ -178,8 +178,13 @@ class LLM:
         prompt = build(self.budget) if build else prompt
         key = sha256(json.dumps([role, system, prompt, temperature, tag], ensure_ascii=False))
         path = self.cache_dir / key[:2] / f"{key}.json"
-        if self.scripted is None and self.mode in ("auto", "replay") and path.exists():
-            entry = read_json(path)
+        entry = read_json(path) if self.scripted is None and self.mode in ("auto", "replay") and path.exists() else None
+        # In auto mode a recorded reply that the output limit cut off is asked for again
+        # (and the recording replaced); replay mode always repeats the recording exactly.
+        if entry and self.mode == "auto" and (entry.get("usage") or {}).get("finish_reason") == "length":
+            self.events("llm-cache-retry", role=role, model=entry.get("model"), reason="recorded reply was cut off")
+            entry = None
+        if entry:
             self.usage.append({"role": role, "model": entry.get("model"), "cached": True})
             self.events("llm-cached", role=role, model=entry.get("model"))
             return Reply(entry["text"], entry.get("model", "?"), True, key, entry.get("usage", {}))

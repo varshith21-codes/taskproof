@@ -132,6 +132,16 @@ class CacheTests(unittest.TestCase):
         replay = LLM(CONFIG, self.cache, mode="replay").complete("default", "p")
         self.assertEqual((replay.text, replay.cached), ("hello", True))
 
+    def test_cut_off_reply_is_requested_again_in_auto_mode(self):
+        llm = LLM(CONFIG, self.cache, mode="auto")
+        with mock.patch.object(llm, "_call_chain", return_value=("half", "groq:model-a", {"finish_reason": "length"}, "p")):
+            llm.complete("default", "p")
+        self.assertEqual(LLM(CONFIG, self.cache, mode="replay").complete("default", "p").text, "half")
+        again = LLM(CONFIG, self.cache, mode="auto")
+        with mock.patch.object(again, "_call_chain", return_value=("whole", "groq:model-a", {"finish_reason": "stop"}, "p")):
+            self.assertEqual(again.complete("default", "p").text, "whole")
+        self.assertEqual(LLM(CONFIG, self.cache, mode="replay").complete("default", "p").text, "whole")
+
     def test_replay_miss(self):
         with self.assertRaises(ReplayMiss):
             LLM(CONFIG, self.cache, mode="replay").complete("default", "never asked")
