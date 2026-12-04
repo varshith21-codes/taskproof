@@ -65,6 +65,7 @@ Gaps found by any of these become new tests (`harden`). The new tests go through
 - Click's maintainers decline colour, theme and terminal-UI features (FAQ). The target guidance tells the models to avoid them so tasks stay realistic.
 - Unreleased changes on Click's `main` (8.6.0: `Parameter.spec`, `CliRunner.invoke(context_settings=...)`, hyphen-aware help wrapping) count as existing features. The novelty gate searches `main` as well as the base commit.
 - Tests run through `click.testing.CliRunner`, without a TTY and without network access.
+- The task image installs `less`. Without it, 24 of Click's `echo_via_pager` tests fail in a slim Python image; with it, all 2,434 tests that run on Linux pass at the base commit, as the participant guide requires.
 - Warnings are errors in Click's pytest configuration; the generated code and tests must not warn.
 
 ## 5. Reused components
