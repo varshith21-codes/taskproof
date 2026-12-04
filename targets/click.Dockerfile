@@ -1,8 +1,9 @@
 # Environment for {{task_id}}: pallets/click at {{base_commit}} ({{release}}).
 FROM {{python_image}}
 
+# less: Click's echo_via_pager tests run it, so the full suite passes at the base commit.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends git ca-certificates \
+ && apt-get install -y --no-install-recommends git ca-certificates less \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
