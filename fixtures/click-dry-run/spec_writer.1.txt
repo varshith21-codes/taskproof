@@ -1,0 +1,16 @@
+```json
+{
+  "title": "Add a step option to IntRange",
+  "background": "click.IntRange restricts an integer option or argument to a range. It supports min, max, min_open, max_open and clamp, but it cannot restrict values to a regular grid such as multiples of 5.",
+  "summary": "Add a step parameter to click.IntRange. When step is set, only values that differ from the origin by a whole multiple of step are accepted. The origin is min when min is given, otherwise 0.",
+  "interface": ["`click.IntRange(min=None, max=None, min_open=False, max_open=False, clamp=False, step=None)` in `src/click/types.py`; `step` is a new keyword argument with default `None`."],
+  "requirements": [
+    {"id": "R1", "text": "When step is set, a value whose difference from the origin is a whole multiple of step is accepted and returned unchanged. The origin is min when min is not None, otherwise 0.", "example": "IntRange(0, 100, step=5) accepts 15; IntRange(3, 30, step=4) accepts 7."},
+    {"id": "R2", "text": "When step is set, a value whose difference from the origin is not a whole multiple of step fails as an invalid value: the command exits with code 2 and the output contains the message `{value} is not a multiple of {step} from {origin}.`", "example": "IntRange(0, 100, step=5) given 12 fails with: 12 is not a multiple of 5 from 0."},
+    {"id": "R3", "text": "Creating an IntRange with a step that is not an int, or is less than 1, raises ValueError. A bool is not accepted as a step.", "example": "IntRange(step=0) raises ValueError."}
+  ],
+  "messages": ["{value} is not a multiple of {step} from {origin}."],
+  "constraints": ["With step=None, IntRange behaves exactly as before.", "The existing range check (min, max, min_open, max_open, clamp) runs before the step check."],
+  "example": "@click.command()\n@click.option(\"--port\", type=click.IntRange(8000, 9000, step=10))\ndef serve(port):\n    click.echo(port)"
+}
+```

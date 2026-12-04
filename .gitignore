@@ -1,0 +1,12 @@
+# Runtime work area: clones, worktrees, virtualenvs, grading logs
+.work/
+# Per-run logs and stage directories (complete runs are published to tasks/ and evidence/)
+runs/
+# Harbor job output (results are copied to evidence/<target>/harbor/)
+jobs/
+__pycache__/
+*.egg-info/
+.venv/
+.env
+build/
+dist/

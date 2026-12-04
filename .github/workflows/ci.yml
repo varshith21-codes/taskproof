@@ -1,0 +1,47 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - run: python -m unittest discover -s tests -v
+
+  # The whole pipeline with scripted model replies (no API keys), graded in Docker,
+  # then the official Harbor nop/oracle checks on the task it produces.
+  dry-run:
+    needs: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[harbor]"
+      - name: Dry run (scripted replies, Docker executor)
+        run: taskproof run --fixture fixtures/click-dry-run --tasks 1 --executor docker --run-name ci
+      - name: Official Harbor checks on the dry-run task
+        run: taskproof harbor runs/click-ci/tasks --jobs jobs --evidence runs/click-ci/evidence/harbor.json
+      - name: Replay the packaged checks from the task files alone
+        run: taskproof validate runs/click-ci/tasks --executor docker --repeats 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dry-run
+          path: |
+            runs/click-ci/
+            jobs/**/*.log
+            jobs/**/lint.json

@@ -1,0 +1,39 @@
+# Target adapter for pallets/click. Everything repository-specific lives here
+# and in click.Dockerfile; the pipeline code reads only these fields.
+name = "click"
+display_name = "pallets/click"
+repo_url = "https://github.com/pallets/click"
+base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"   # release 8.5.1
+release = "8.5.1"
+license = "BSD-3-Clause"
+license_file = "LICENSE.txt"
+language = "python"
+test_runner = "pytest"
+package = "click"
+source_root = "src/click"
+test_dir = "tests"
+docs_dir = "docs"
+changelog = "CHANGES.md"
+upstream_ref = "origin/main"
+python_image = "python:3.13.14-slim-trixie@sha256:9662417aace5ae7b8e2609cce472b72a8958e134ba372808abe9cc1a0c0125e6"
+pytest_version = "9.0.2"        # the version pinned in Click's own uv.lock
+dockerfile = "click.Dockerfile"
+style_test = "tests/test_command_decorators.py"
+# Files the verifier resets to the base commit before grading, so an agent
+# cannot weaken the existing tests or the pytest configuration.
+restore_paths = ["tests", "pyproject.toml"]
+# Internal or platform-specific modules that make poor task areas.
+exclude_modules = ["__init__.py", "_compat.py", "_termui_impl.py", "_textwrap.py", "_utils.py", "_winconsole.py", "globals.py", "py.typed"]
+# Modules larger than this are split into one area per large class.
+split_module_bytes = 60000
+workdir = "/app"
+test_hint = "Invoke commands with `click.testing.CliRunner().invoke(...)` and check `result.exit_code`, `result.output` and `result.exception`. A usage error exits with code 2 and prints `Error: ...` to the output."
+
+guidance = """
+- Click's FAQ says the maintainers decline colour, theme and other terminal-UI features. Do not propose them.
+- The unreleased Click 8.6.0 on the main branch already adds Parameter.spec, a context_settings argument to CliRunner.invoke, and help text that no longer breaks hyphenated words. These count as existing features.
+- Tests run through click.testing.CliRunner: output is captured, there is no TTY, and prompts read the `input=` string.
+- The test configuration turns warnings into errors (filterwarnings = error), so new code must not emit warnings in normal use.
+- Code must run on Python 3.10+ and follow the existing style: type hints, `from __future__ import annotations`, user-facing strings wrapped in `_()` from gettext.
+- Names meant for users are exported from src/click/__init__.py with the pattern `from .types import IntRange as IntRange`.
+"""

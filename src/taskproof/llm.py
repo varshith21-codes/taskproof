@@ -1,0 +1,373 @@
+"""Model client: OpenAI-compatible chat completions, provider fallback and a replay cache.
+
+Replies are cached by a hash of (role, system prompt, prompt, temperature, tag),
+not by model, so a finished run can be replayed exactly with no API keys.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import time
+import urllib.error
+import urllib.request
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from taskproof.util import EventLog, estimate_tokens, read_json, read_text, sha256, write_json
+
+PROVIDERS = {
+    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY"),
+    "groq": ("https://api.groq.com/openai/v1", "GROQ_API_KEY"),
+    "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"),
+    "github": ("https://models.github.ai/inference", "GITHUB_TOKEN"),
+    "cerebras": ("https://api.cerebras.ai/v1", "CEREBRAS_API_KEY"),
+    "mistral": ("https://api.mistral.ai/v1", "MISTRAL_API_KEY"),
+    "openai": ("https://api.openai.com/v1", "OPENAI_API_KEY"),
+    "ollama": ("http://localhost:11434/v1", None),
+}
+
+
+class LLMError(RuntimeError):
+    pass
+
+
+class ReplayMiss(LLMError):
+    pass
+
+
+class _RateLimited(Exception):
+    def __init__(self, wait: float | None, detail: str):
+        super().__init__(detail)
+        self.wait = wait
+
+
+class _Transient(Exception):
+    pass
+
+
+class _Fatal(Exception):
+    pass
+
+
+class _TooLarge(Exception):
+    """The request is too large for this model; try the next model without dropping this one."""
+
+
+@dataclass
+class Reply:
+    text: str
+    model: str
+    cached: bool
+    key: str
+    usage: dict = field(default_factory=dict)
+
+
+def _retry_after(headers, detail: str) -> float | None:
+    value = headers.get("retry-after") if headers else None
+    if value:
+        try:
+            return float(value)
+        except ValueError:
+            pass
+    match = re.search(r'retryDelay"?\s*[:=]\s*"?(\d+(?:\.\d+)?)s', detail) or \
+        re.search(r"wait (\d+) seconds", detail) or \
+        re.search(r"try again in\s+(?:(\d+)m)?(\d+(?:\.\d+)?)s", detail)
+    if not match:
+        return None
+    if match.lastindex == 2:
+        return float(match.group(1) or 0) * 60 + float(match.group(2))
+    return float(match.group(1))
+
+
+class Scripted:
+    """Canned replies for dry runs: fixtures/<name>/<role>.<n>.txt, served in order per role."""
+
+    def __init__(self, directory: Path):
+        self.queues: dict[str, list[Path]] = {}
+        for path in sorted(Path(directory).glob("*.txt")):
+            role = path.name.split(".", 1)[0]
+            self.queues.setdefault(role, []).append(path)
+
+    def next(self, role: str) -> str:
+        queue = self.queues.get(role) or []
+        if not queue:
+            raise LLMError(f"scripted fixture has no reply left for role '{role}'")
+        return read_text(queue.pop(0))
+
+
+class LLM:
+    def __init__(self, config: dict, cache_dir: Path, mode: str = "auto",
+                 events: EventLog | None = None, scripted_dir: Path | None = None):
+        if mode not in ("auto", "replay", "live"):
+            raise ValueError(f"unknown model mode {mode}")
+        self.roles: dict[str, list[str]] = config.get("roles", {})
+        self.model_cfg: dict[str, dict] = config.get("models", {})
+        self.provider_defaults: dict[str, dict] = config.get("provider_defaults", {})
+        self.budget = int(config.get("context_budget_tokens", 16000))
+        self.timeout = float(config.get("timeout_sec", 240))
+        self.max_wait = float(config.get("max_wait_sec", 90))
+        self.cache_dir = Path(cache_dir)
+        self.mode = mode
+        self.events = events or EventLog(None, quiet=True)
+        self.scripted = Scripted(scripted_dir) if scripted_dir else None
+        self.dead: set[str] = set()
+        self.usage: list[dict] = []
+
+    # -- configuration --------------------------------------------------
+    @staticmethod
+    def has_key(spec: str) -> bool:
+        provider = spec.split(":", 1)[0]
+        if provider not in PROVIDERS:
+            return False
+        key_env = PROVIDERS[provider][1]
+        return key_env is None or bool(os.environ.get(key_env))
+
+    def chain(self, role: str) -> list[str]:
+        specs = self.roles.get(role) or self.roles.get("default", [])
+        return [s for s in specs if s not in self.dead and self.has_key(s)]
+
+    def describe(self) -> dict:
+        return {role: self.chain(role) for role in sorted(self.roles)}
+
+
+    # -- calls ----------------------------------------------------------
+    def complete(self, role: str, prompt, *, system: str | None = None,
+                 temperature: float = 0.2, max_tokens: int | None = None, tag: str = "") -> Reply:
+        """`prompt` is a string, or a function of a context budget (in tokens) that builds one.
+
+        The cache key always uses the prompt built with the default budget, so a reply
+        from a small-context model that saw a shortened prompt replays the same way.
+        """
+        build = prompt if callable(prompt) else None
+        prompt = build(self.budget) if build else prompt
+        key = sha256(json.dumps([role, system, prompt, temperature, tag], ensure_ascii=False))
+        path = self.cache_dir / key[:2] / f"{key}.json"
+        if self.scripted is None and self.mode in ("auto", "replay") and path.exists():
+            entry = read_json(path)
+            self.usage.append({"role": role, "model": entry.get("model"), "cached": True})
+            return Reply(entry["text"], entry.get("model", "?"), True, key, entry.get("usage", {}))
+        if self.mode == "replay" and self.scripted is None:
+            raise ReplayMiss(f"no cached reply for role '{role}' (key {key[:12]})")
+        started = time.time()
+        if self.scripted is not None:
+            text, model, usage = self.scripted.next(role), "scripted", {}
+        else:
+            text, model, usage, sent = self._call_chain(role, system, prompt, build, temperature, max_tokens)
+            entry = {"role": role, "model": model, "tag": tag, "temperature": temperature,
+                     "usage": usage, "system": system, "prompt": prompt, "text": text}
+            if sent != prompt:
+                entry["sent_prompt"] = sent
+            write_json(path, entry)
+        seconds = round(time.time() - started, 1)
+        self.usage.append({"role": role, "model": model, "cached": False, "seconds": seconds, **usage})
+        self.events("llm", role=role, model=model, seconds=seconds,
+                    prompt_tokens=usage.get("prompt_tokens"), completion_tokens=usage.get("completion_tokens"))
+        return Reply(text, model, False, key, usage)
+
+    def limits(self, spec: str) -> dict:
+        provider = spec.split(":", 1)[0]
+        return {**self.provider_defaults.get(provider, {}), **self.model_cfg.get(spec, {})}
+
+    def _fit(self, system, prompt, build, limit):
+        """The prompt, rebuilt with a smaller context budget if the model's input limit needs it."""
+        size = estimate_tokens((system or "") + prompt)
+        if not limit or size <= limit:
+            return prompt
+        budget = self.budget
+        for _ in range(4):
+            if build is None:
+                return None
+            budget = int(budget * limit / size * 0.9)
+            if budget < 1200:
+                return None
+            prompt = build(budget)
+            size = estimate_tokens((system or "") + prompt)
+            if size <= limit:
+                return prompt
+        return None
+
+    def _call_chain(self, role, system, prompt, build, temperature, max_tokens):
+        errors: list[str] = []
+        chain = self.chain(role)
+        if not chain:
+            raise LLMError(f"no model with an API key is configured for role '{role}'. "
+                           "Set GEMINI_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY or GITHUB_TOKEN.")
+        for spec in chain:
+            cfg = self.limits(spec)
+            sent = self._fit(system, prompt, build, cfg.get("max_input_tokens"))
+            if sent is None:
+                errors.append(f"{spec}: prompt too large for its {cfg.get('max_input_tokens')}-token input limit")
+                continue
+            out_tokens = min(max_tokens or 8192, int(cfg.get("max_tokens", 8192)))
+            for attempt in range(4):
+                try:
+                    text, usage = self._post(spec, system, sent, temperature, out_tokens, cfg.get("extra", {}))
+                    return text, spec, usage, sent
+                except _RateLimited as exc:
+                    wait = 30.0 if exc.wait is None else exc.wait
+                    daily = re.search(r"per ?day|by ?day|daily|RPD|86400", str(exc), re.I)
+                    if daily or wait > self.max_wait or attempt == 3:
+                        self.dead.add(spec)
+                        errors.append(f"{spec}: rate limited ({str(exc)[:160]})")
+                        break
+                    self.events("llm-wait", model=spec, seconds=wait)
+                    time.sleep(wait + 1)
+                except _Transient as exc:
+                    errors.append(f"{spec}: {str(exc)[:160]}")
+                    time.sleep(min(60, 4 * 2 ** attempt))
+                except _TooLarge as exc:
+                    errors.append(f"{spec}: {str(exc)[:160]}")
+                    break
+                except _Fatal as exc:
+                    self.dead.add(spec)
+                    errors.append(f"{spec}: {str(exc)[:200]}")
+                    break
+        raise LLMError(f"no model answered for role '{role}': " + " | ".join(errors[-6:]))
+
+
+    def _post(self, spec, system, prompt, temperature, max_tokens, extra):
+        provider, model = spec.split(":", 1)
+        base, key_env = PROVIDERS[provider]
+        base = os.environ.get(f"TASKPROOF_{provider.upper()}_BASE_URL", base).rstrip("/")
+        messages = ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": prompt}]
+        body = {"model": model, "messages": messages, "temperature": temperature, "max_tokens": max_tokens, **extra}
+        headers = {"Content-Type": "application/json", "User-Agent": "taskproof/0.1"}
+        if key_env:
+            headers["Authorization"] = f"Bearer {os.environ[key_env]}"
+        for _ in range(2):
+            request = urllib.request.Request(f"{base}/chat/completions", data=json.dumps(body).encode("utf-8"),
+                                             headers=headers, method="POST")
+            try:
+                with urllib.request.urlopen(request, timeout=self.timeout) as resp:
+                    raw = resp.read().decode("utf-8", errors="replace")
+                break
+            except urllib.error.HTTPError as exc:
+                detail = exc.read().decode("utf-8", errors="replace")[:1500]
+                if exc.code == 400 and "max_completion_tokens" in detail and "max_tokens" in body:
+                    body["max_completion_tokens"] = body.pop("max_tokens")
+                    continue
+                too_large = re.search(r"too large|context length|tokens_limit|maximum context|reduce the length", detail, re.I)
+                if exc.code == 413 or (exc.code == 400 and too_large):
+                    raise _TooLarge(f"HTTP {exc.code}: {detail[:200]}")
+                if exc.code == 429:
+                    raise _RateLimited(_retry_after(exc.headers, detail), detail)
+                if exc.code in (408, 500, 502, 503, 504, 529):
+                    raise _Transient(f"HTTP {exc.code}: {detail[:200]}")
+                raise _Fatal(f"HTTP {exc.code}: {detail[:300]}")
+            except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as exc:
+                raise _Transient(f"network error: {exc}")
+        try:
+            data = json.loads(raw)
+        except json.JSONDecodeError:
+            raise _Transient(f"non-JSON reply: {raw[:200]}")
+        choices = data.get("choices") or []
+        if not choices:
+            raise _Transient(f"reply without choices: {raw[:200]}")
+        content = (choices[0].get("message") or {}).get("content") or ""
+        if isinstance(content, list):
+            content = "".join(part.get("text", "") for part in content if isinstance(part, dict))
+        finish = choices[0].get("finish_reason")
+        if not content.strip():
+            raise _Transient(f"empty reply (finish_reason={finish})")
+        usage = dict(data.get("usage") or {})
+        usage = {k: v for k, v in usage.items() if isinstance(v, (int, float))}
+        if finish:
+            usage["finish_reason"] = finish
+        return content, usage
+
+    # -- model discovery ------------------------------------------------
+    def catalog(self, provider: str) -> list[dict]:
+        """Models a provider lists for this key: [{'id': ..., 'tier': ...}]."""
+        base, key_env = PROVIDERS[provider]
+        url = "https://models.github.ai/catalog/models" if provider == "github" else f"{base}/models"
+        headers = {"Accept": "application/json", "User-Agent": "taskproof/0.1"}
+        if key_env:
+            headers["Authorization"] = f"Bearer {os.environ[key_env]}"
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        items = data if isinstance(data, list) else data.get("data", data.get("models", []))
+        out = []
+        for item in items if isinstance(items, list) else []:
+            if isinstance(item, dict) and item.get("id"):
+                out.append({"id": str(item["id"]).removeprefix("models/"), "tier": item.get("rate_limit_tier"),
+                            "output": item.get("supported_output_modalities")})
+        return out
+
+    def list_models(self, provider: str) -> list[str]:
+        return sorted(item["id"] for item in self.catalog(provider))
+
+    def discover(self, fill_github: int = 3) -> dict:
+        """Drop configured models that their provider does not list for this key.
+
+        GitHub Models is the zero-setup option (free with a GitHub token), so a role
+        left without any GitHub model is filled from the catalog."""
+        if self.scripted is not None or self.mode == "replay":
+            return {}
+        listed: dict[str, list[dict] | None] = {}
+        for spec in sorted({s for chain in self.roles.values() for s in chain}):
+            provider = spec.split(":", 1)[0]
+            if provider in listed or provider == "ollama" or not self.has_key(spec):
+                continue
+            try:
+                listed[provider] = self.catalog(provider)
+            except Exception as exc:  # an unlisted provider keeps its configured models
+                listed[provider] = None
+                self.events("models-unlisted", provider=provider, error=str(exc)[:200])
+        removed: set[str] = set()
+        for role, chain in self.roles.items():
+            keep = []
+            for spec in chain:
+                provider, model = spec.split(":", 1)
+                ids = listed.get(provider)
+                if ids is None or provider not in listed or any(m["id"] == model for m in ids):
+                    keep.append(spec)
+                else:
+                    removed.add(spec)
+            self.roles[role] = keep
+        github = listed.get("github") or []
+        chat = [m for m in github if m.get("tier") in ("high", "low")
+                and (not m.get("output") or "text" in m["output"]) and "embed" not in m["id"]]
+        chat.sort(key=lambda m: (m.get("tier") != "high", m["id"]))
+        added: dict[str, list[str]] = {}
+        if chat:
+            for role, chain in self.roles.items():
+                if not any(s.startswith("github:") for s in chain):
+                    picks = [f"github:{m['id']}" for m in chat[:fill_github]]
+                    self.roles[role] = chain + picks
+                    added[role] = picks
+        result = {"listed": {p: len(v) if v is not None else None for p, v in listed.items()},
+                  "removed": sorted(removed), "added": added, "chains": self.describe()}
+        self.events("models", removed=len(removed), added=sum(len(v) for v in added.values()))
+        return result
+
+
+def extract_json(text: str):
+    """First JSON object or array in a reply, preferring fenced ```json blocks."""
+    decoder = json.JSONDecoder()
+    fenced = re.findall(r"```(?:json)?\s*\n(.*?)```", text, re.S)
+    for chunk in fenced + [text]:
+        for match in re.finditer(r"[\{\[]", chunk):
+            try:
+                obj, _ = decoder.raw_decode(chunk[match.start():])
+                return obj
+            except json.JSONDecodeError:
+                continue
+    raise ValueError(f"no JSON found in reply: {text[:300]!r}")
+
+
+def extract_code(text: str, lang: str = "python") -> str:
+    """Largest fenced code block (any language tag), or the whole reply if there is none.
+
+    A reply cut off by the output limit has an opening fence and no closing one; the
+    text after the opening fence is used, and callers trim the incomplete tail."""
+    blocks = re.findall(r"```[a-zA-Z0-9_+-]*[ \t]*\n(.*?)```", text, re.S)
+    if text.count("```") % 2 == 1:  # the last fence opens a block that never closes
+        rest = text[text.rfind("```") + 3:]
+        newline = rest.find("\n")
+        if newline >= 0 and rest[newline + 1:].strip():
+            blocks.append(rest[newline + 1:])
+    if not blocks:
+        return text.strip() + "\n"
+    return max(blocks, key=len).rstrip() + "\n"

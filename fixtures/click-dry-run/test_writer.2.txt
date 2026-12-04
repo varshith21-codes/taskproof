@@ -1,0 +1,6 @@
+```python
+def test_r3_accepts_step_of_one(runner):
+    result = runner.invoke(_cli(min=0, max=10, step=1), ["--n", "7"])
+    assert result.exit_code == 0, result.output
+    assert result.output == "7\n"
+```

@@ -1,0 +1,30 @@
+FILE: src/click/types.py
+<<<<<<< SEARCH
+    name = "integer range"
+=======
+    name = "integer range"
+
+    def __init__(self, *args: t.Any, step: int | None = None, **kwargs: t.Any) -> None:
+        if step is not None and (type(step) is not int or step <= 0):
+            raise ValueError("step must be a positive integer")
+        super().__init__(*args, **kwargs)
+        self.step = step
+
+    def convert(
+        self, value: t.Any, param: Parameter | None, ctx: Context | None
+    ) -> int:
+        rv = super().convert(value, param, ctx)
+        if self.step is None:
+            return rv
+        origin = 0 if self.min is None else self.min
+        quotient, remainder = divmod(rv - origin, self.step)
+        if remainder != 0:
+            self.fail(
+                _("{value} is not a multiple of {step} from {origin}.").format(
+                    value=rv, step=self.step, origin=origin
+                ),
+                param,
+                ctx,
+            )
+        return rv
+>>>>>>> REPLACE

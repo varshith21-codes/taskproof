@@ -1,0 +1,62 @@
+```python
+import pytest
+
+import click
+
+
+def _cli(**kwargs):
+    @click.command()
+    @click.option("--n", type=click.IntRange(**kwargs))
+    def cli(n):
+        click.echo(repr(n))
+
+    return cli
+
+
+def test_r1_accepts_multiple_of_step_from_zero(runner):
+    result = runner.invoke(_cli(step=7), ["--n", "21"])
+    assert result.exit_code == 0, result.output
+    assert result.output == "21\n"
+
+
+def test_r1_origin_is_min(runner):
+    result = runner.invoke(_cli(min=3, max=30, step=4), ["--n", "11"])
+    assert result.exit_code == 0, result.output
+    assert result.output == "11\n"
+
+
+def test_r1_negative_value_on_grid(runner):
+    result = runner.invoke(_cli(step=6), ["--n=-18"])
+    assert result.exit_code == 0, result.output
+    assert result.output == "-18\n"
+
+
+def test_r2_rejects_value_off_grid(runner):
+    result = runner.invoke(_cli(min=0, max=100, step=5), ["--n", "12"])
+    assert result.exit_code == 2
+    assert "12 is not a multiple of 5 from 0." in result.output
+
+
+def test_r2_message_uses_min_as_origin(runner):
+    result = runner.invoke(_cli(min=10, step=3), ["--n", "15"])
+    assert result.exit_code == 2
+    assert "15 is not a multiple of 3 from 10." in result.output
+
+
+def test_r2_convert_raises_bad_parameter():
+    param_type = click.IntRange(0, 50, step=10)
+    with pytest.raises(click.BadParameter):
+        param_type.convert("25", None, None)
+
+
+@pytest.mark.parametrize("step", [0, -3])
+def test_r3_rejects_step_below_one(step):
+    with pytest.raises(ValueError):
+        click.IntRange(0, 10, step=step)
+
+
+@pytest.mark.parametrize("step", [2.5, "2", True])
+def test_r3_rejects_non_int_step(step):
+    with pytest.raises(ValueError):
+        click.IntRange(step=step)
+```

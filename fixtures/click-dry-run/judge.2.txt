@@ -1,0 +1,6 @@
+```json
+{"mutants": [
+  {"id": "m9", "class": "gap", "reason": "R3 allows step=1, but this mutant rejects it, and no hidden test creates an IntRange with step=1.", "input": "IntRange(0, 10, step=1) must accept 7"},
+  {"id": "m20", "class": "gap", "reason": "Like m9, this mutant rejects step=1, which R3 allows.", "input": "IntRange(0, 10, step=1) must accept 7"}
+]}
+```

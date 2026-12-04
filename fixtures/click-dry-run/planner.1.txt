@@ -1,0 +1,3 @@
+```json
+{"plan": [{"area": "types.py", "axis": "value-parsing", "idea": "Let IntRange accept only values on a fixed step grid, such as multiples of 5 from the lower bound."}]}
+```

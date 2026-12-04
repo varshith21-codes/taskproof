@@ -1,0 +1,13 @@
+{
+  "title": "Add a step option to IntRange",
+  "slug": "intrange-step",
+  "summary": "IntRange gains a step parameter so a command can accept only values on a grid, such as multiples of 5 from the lower bound. Values off the grid fail with a usage error.",
+  "public_api": ["click.IntRange(min=None, max=None, min_open=False, max_open=False, clamp=False, step=None)"],
+  "touched_symbols": ["IntRange", "_NumberRangeBase.convert"],
+  "novelty_probes": ["self.step", "is not a multiple of", "step must"],
+  "requirements": [
+    "Values a whole number of steps from the origin are accepted.",
+    "Values off the grid fail with a usage error.",
+    "Invalid step values raise ValueError when the type is created."
+  ]
+}

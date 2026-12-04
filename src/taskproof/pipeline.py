@@ -1,0 +1,470 @@
+"""The factory: plan, propose, check novelty, specify, solve, test, validate, strengthen, package."""
+
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import time
+import tomllib
+from collections import Counter
+from pathlib import Path
+
+from taskproof import diversity, generate, package, report, testfile, validate
+from taskproof.candidate import Candidate
+from taskproof.codemap import CodeMap
+from taskproof.context import changed_lines, symbol_index, upstream_summary
+from taskproof.executor import make_executor
+from taskproof.llm import LLM, LLMError, ReplayMiss
+from taskproof.repo import PatchError, Repo, Workspace
+from taskproof.target import Target
+from taskproof.util import EventLog, read_json, read_text, slugify, work_dir, write_json, write_text
+
+RECOVERABLE = (generate.GenerationError, LLMError, PatchError, ValueError, KeyError)
+
+
+class Rejected(Exception):
+    pass
+
+
+def _clip(text: str, n: int = 700) -> str:
+    return text if len(text) <= n else text[:200] + "\n...\n" + text[-(n - 200):]
+
+
+class Factory:
+    def __init__(self, root: Path, target: str = "click", *, model_mode: str = "auto", executor: str = "auto",
+                 fixture: Path | None = None, publish: bool | None = None,
+                 run_name: str | None = None, quiet: bool = False):
+        self.root = Path(root).resolve()
+        self.cfg = tomllib.loads(read_text(self.root / "taskproof.toml"))
+        self.run_cfg, self.axes = self.cfg["run"], self.cfg["axes"]
+        self.target = Target.load(target, self.root / "targets")
+        self.work_dir = work_dir(self.root)
+        self.repo = Repo(self.target, self.work_dir)
+        self.run_dir = self.root / "runs" / f"{self.target.name}-{run_name or time.strftime('%Y%m%d-%H%M%S')}"
+        self.stage_dir = self.run_dir / "stage"
+        self.fixture = Path(fixture) if fixture else None
+        # Each run writes its own tasks and evidence; a complete run is then published
+        # to tasks/<target> and evidence/<target>. Dry runs are never published.
+        self.out_dir = self.run_dir / "tasks"
+        self.evidence_dir = self.run_dir / "evidence"
+        self.publish = (not self.fixture) if publish is None else (publish and not self.fixture)
+        self.published_tasks = self.root / "tasks" / self.target.name
+        self.published_evidence = self.root / "evidence" / self.target.name
+        self.events = EventLog(self.run_dir / "events.jsonl", quiet=quiet)
+        self.cache_dir = self.root / "cache" / self.target.name
+        self.llm = LLM(self.cfg["llm"], self.cache_dir, mode=model_mode, events=self.events, scripted_dir=fixture)
+        self.budget = int(self.cfg["llm"].get("context_budget_tokens", 16000))
+        self.per_req = int(self.run_cfg["tests_per_requirement"])
+        self.executor_kind = executor
+        self.model_mode = model_mode
+        self._ws: dict[str, Workspace] = {}
+        self._regression_kills: dict[str, dict] = {}
+        self.slugs: set[str] = set()
+
+    def workspace(self, name: str) -> Workspace:
+        if name not in self._ws:
+            self._ws[name] = Workspace(self.repo, name)
+        return self._ws[name]
+
+    # -- setup ----------------------------------------------------------------
+    def setup(self) -> None:
+        t = self.target
+        self.events("setup", target=t.name, commit=t.base_commit, models=self.model_mode, executor=self.executor_kind)
+        write_json(self.run_dir / "models.json", self.llm.discover())
+        self.repo.ensure()
+        t.upstream_ref = self._pin_upstream()
+        self.codemap = CodeMap(self.repo, t).build()
+        write_json(self.run_dir / "codemap.json", self.codemap.to_json())
+        self.upstream = upstream_summary(self.repo, t)
+        self.executor = make_executor(self.executor_kind, self.repo, t, package.dockerfile(t, "taskproof-executor"))
+        self.executor.prepare()
+        self.baseline = validate.baseline(self)
+        flaky = set(self.baseline["flaky"])
+        self.p2p = [n for n in self.baseline["stable_pass"] if n not in flaky]
+        write_json(self.run_dir / "baseline.json", {k: v for k, v in self.baseline.items() if k != "stable_pass"}
+                   | {"stable_pass_count": len(self.p2p)})
+        self.events("baseline-ready", passing=len(self.p2p), flaky=len(flaky),
+                    preexisting_failures=len(self.baseline["preexisting_failures"]))
+
+    def _pin_upstream(self) -> str:
+        """Resolve the upstream ref to a commit once and reuse it, so replays see the same history."""
+        manifest_path = self.cache_dir / "manifest.json"
+        manifest = read_json(manifest_path, default={}) or {}
+        pinned = manifest.get("upstream_commit")
+        if pinned and self.repo.has_ref(f"{pinned}^{{commit}}"):
+            return pinned
+        ref = self.target.upstream_ref
+        if not self.repo.has_ref(ref):
+            return self.target.base_commit
+        sha = self.repo.git("rev-parse", ref).stdout.strip()
+        if not self.fixture:
+            write_json(manifest_path, {**manifest, "upstream_ref": ref, "upstream_commit": sha,
+                                       "base_commit": self.target.base_commit})
+        return sha
+
+    # -- main loop --------------------------------------------------------------
+    def run(self, tasks: int | None = None) -> dict:
+        self.setup()
+        want = int(tasks or self.run_cfg["tasks"])
+        max_candidates = int(self.run_cfg["max_candidates"])
+        accepted, rejected, prints, tried, queue = [], [], [], [], []
+        plan_round = 0
+        started = time.time()
+        while len(accepted) < want and len(accepted) + len(rejected) < max_candidates:
+            if not queue:
+                if plan_round >= 3:
+                    break
+                plan_round += 1
+                try:
+                    queue = generate.plan(self, int(self.run_cfg["plan_size"]), tried)
+                except RECOVERABLE as exc:
+                    if isinstance(exc, ReplayMiss):
+                        raise
+                    self.events("plan-failed", error=str(exc)[:300])
+                    break
+                self.events("plan", round=plan_round, items=len(queue))
+            item = queue.pop(0)
+            tried.append((item["area"], item["axis"]))
+            cand = self.process(item, accepted, rejected, prints)
+            (accepted if cand.status == "accepted" else rejected).append(cand)
+        return self.finish(accepted, rejected, prints, time.time() - started, want)
+
+    def _unique_slug(self, slug: str) -> str:
+        base, n = slugify(slug, 40), 2
+        slug = base
+        while slug in self.slugs:
+            slug, n = f"{base}-{n}", n + 1
+        self.slugs.add(slug)
+        return slug
+
+    def process(self, item: dict, accepted: list, rejected: list, prints: list) -> Candidate:
+        cand = Candidate(slug=slugify(f"plan-{item['area']}-{item['axis']}", 60), area=item["area"],
+                         axis=item["axis"], idea=item["idea"])
+        started = time.time()
+        try:
+            taken = [c.proposal.get("title", "") for c in accepted + rejected if c.proposal]
+            cand = generate.propose(self, item, taken)
+            cand.slug = self._unique_slug(cand.slug)
+            self.events("candidate", slug=cand.slug, area=cand.area, axis=cand.axis, title=cand.proposal["title"])
+            other, score = diversity.most_similar(diversity.fingerprint(cand, []), prints)
+            if score > float(self.run_cfg["similarity_threshold"]):
+                raise Rejected(f"proposal is too similar to accepted task {other} (similarity {score:.2f})")
+            ok, why = generate.novelty(self, cand)
+            cand.note("novelty", ok=ok, reason=why)
+            if not ok:
+                raise Rejected(why)
+            generate.write_spec(self, cand)
+            cand.stage = "spec"
+            self.build(cand)
+            cand.stage = "validated"
+            self.strengthen(cand)
+            self.accept(cand, prints)
+        except Rejected as exc:
+            cand.reject(str(exc))
+        except RECOVERABLE as exc:
+            if isinstance(exc, ReplayMiss):
+                raise
+            cand.reject(f"{type(exc).__name__}: {str(exc)[:500]}")
+        finally:
+            cand.evidence["seconds"] = round(time.time() - started, 1)
+            cand.save(self.run_dir / "candidates" / cand.slug)
+        self.events("result", slug=cand.slug, status=cand.status, reason=(cand.reasons or [""])[-1][:200])
+        return cand
+
+    # -- solution, tests and the repair loop -------------------------------------
+    def _tests_with_lint(self, cand: Candidate, feedback: str = "") -> None:
+        generate.write_tests(self, cand, feedback)
+        problems = generate.lint_tests(self, cand)
+        if problems:
+            cand.note("tests-lint", problems=problems[:10])
+            generate.write_tests(self, cand, "\n".join(f"- {p}" for p in problems))
+            problems = generate.lint_tests(self, cand)
+            if problems:
+                raise Rejected("hidden tests break the test-writing rules: " + "; ".join(problems[:4]))
+
+    def _fix_tests(self, cand: Candidate, problems: list[str], round_no: int) -> None:
+        generate.fix_tests(self, cand, problems, round_no)
+        lint = generate.lint_tests(self, cand)
+        if lint:
+            generate.fix_tests(self, cand, lint, round_no + 100)
+            lint = generate.lint_tests(self, cand)
+            if lint:
+                raise Rejected("repaired tests break the test-writing rules: " + "; ".join(lint[:4]))
+
+    def build(self, cand: Candidate) -> validate.Check:
+        ws = self.workspace("solve")
+        cand.patch = generate.solve(self, cand, ws)
+        cand.note("solution", model=cand.models.get("solver"), patch_lines=cand.patch.count("\n"))
+        self._tests_with_lint(cand)
+        rounds = int(self.run_cfg["repair_rounds"])
+        spec_rewrites = 0
+        chk = None
+        for round_no in range(rounds + 1):
+            chk = validate.check(self, cand)
+            cand.note("check", round=round_no, **chk.summary())
+            self.events("check", slug=cand.slug, round=round_no, ok=chk.ok, kind=chk.kind)
+            if chk.ok:
+                cand.f2p = chk.f2p
+                cand.evidence["check"] = chk.summary()
+                return chk
+            if round_no == rounds:
+                break
+            details = chk.problems + [f"{n}:\n{_clip(txt)}" for n, txt in list(chk.failures.items())[:8]]
+            kind = chk.kind
+            if kind == "diagnose":
+                verdict = generate.diagnose(self, cand, chk.failures, cand.patch)
+                cand.note("diagnosis", round=round_no, **verdict)
+                details += [f"Diagnosis: {verdict['explanation']}", f"Suggested fix: {verdict['fix']}"]
+                kind = verdict["verdict"]
+                if kind == "spec" and spec_rewrites >= 1:
+                    kind = "tests"
+            if kind in ("solution", "patch"):
+                cand.patch = generate.repair_solution(self, cand, ws, details, round_no)
+            elif kind in ("tests", "coverage"):
+                self._fix_tests(cand, details, round_no)
+            elif kind == "spec":
+                spec_rewrites += 1
+                generate.write_spec(self, cand, feedback="\n".join(details[-2:]))
+                cand.patch = generate.solve(self, cand, ws, note="- The specification was revised; implement it as written.")
+                self._tests_with_lint(cand)
+        raise Rejected(f"validation still failing after {rounds} repair rounds: " + "; ".join(chk.problems[:2]))
+
+    # -- test strength: ablation, mutation, hardening, a second solution ------------
+    def _variants(self, cand: Candidate) -> dict[str, tuple[str, str]]:
+        variants = {}
+        cdir = self.run_dir / "candidates" / cand.slug
+        for req in cand.spec["requirements"]:
+            try:
+                got = generate.ablate(self, cand, self.workspace("ablate"), req)
+            except RECOVERABLE as exc:
+                if isinstance(exc, ReplayMiss):
+                    raise
+                self.events("ablation-failed", slug=cand.slug, requirement=req["id"], error=str(exc)[:200])
+                got = None
+            if got:
+                variants[req["id"]] = got
+                write_text(cdir / f"ablation-{req['id']}.patch", got[0])
+        return variants
+
+    def measure(self, cand: Candidate, variants: dict) -> tuple[list[dict], list[dict]]:
+        kills = self._regression_kills.setdefault(cand.slug, {})
+        mutants = validate.run_mutants(self, cand, cand.f2p, self.p2p, kills)
+        ablations = []
+        for req in cand.spec["requirements"]:
+            rid = req["id"]
+            if rid not in variants:
+                ablations.append({"requirement": rid, "status": "no-variant"})
+                continue
+            entry = validate.run_ablation(self, cand, cand.f2p, variants[rid][0], rid)
+            entry["diff"] = variants[rid][1]
+            ablations.append(entry)
+        self.events("measured", slug=cand.slug, mutants=len(mutants), killed=sum(m["killed"] for m in mutants),
+                    ablations_detected=sum(a.get("status") == "detected" for a in ablations))
+        return mutants, ablations
+
+    def strengthen(self, cand: Candidate) -> None:
+        variants = self._variants(cand)
+        mutants, ablations = self.measure(cand, variants)
+        texts = {r["id"]: r["text"] for r in cand.spec["requirements"]}
+        survivors = [m for m in mutants if not m["killed"]]
+        undetected = [a for a in ablations if a.get("status") == "undetected"]
+        classes: dict = {}
+        if survivors or undetected:
+            items = [{"id": m["id"], "description": m["description"], "diff": m["diff"]} for m in survivors]
+            items += [{"id": f"ablation-{a['requirement']}", "diff": a["diff"],
+                       "description": f"variant that leaves out {a['requirement']}: {texts[a['requirement']]}"}
+                      for a in undetected]
+            classes = generate.classify_survivors(self, cand, items)
+            gaps = []
+            for it in items:
+                info = classes.get(it["id"], {})
+                if info.get("class") == "gap":
+                    gaps.append(f"{it['description']}. {info.get('reason', '')} Input that shows it: {info.get('input', '')}")
+            if gaps and self._harden(cand, gaps):
+                mutants, ablations = self.measure(cand, variants)
+        cand.evidence["hardening_classes"] = classes
+        self._second_solution(cand)
+        if cand.evidence.get("tests_changed_after_measure"):
+            mutants, ablations = self.measure(cand, variants)
+        self._record_strength(cand, mutants, ablations, classes)
+
+    def _harden(self, cand: Candidate, gaps: list[str]) -> bool:
+        backup = (cand.tests, list(cand.f2p))
+        added = generate.harden(self, cand, gaps)
+        if not added or generate.lint_tests(self, cand):
+            cand.tests, cand.f2p = backup
+            cand.note("harden", gaps=len(gaps), tests_added="", reason="no usable tests were added")
+            return False
+        chk = validate.check(self, cand)
+        if not chk.ok:
+            bad = {n.split("::")[-1].split("[")[0] for n, o in chk.oracle.items() if o != "passed"}
+            if bad and bad <= set(added):
+                cand.tests = testfile.drop_tests(cand.tests, bad)
+                chk = validate.check(self, cand)
+        if not chk.ok:
+            cand.tests, cand.f2p = backup
+            cand.note("harden", added=added, reason="reverted: " + "; ".join(chk.problems[:2]))
+            return False
+        cand.f2p = chk.f2p
+        cand.evidence["check"] = chk.summary()
+        kept = [n for n in cand.f2p if n.split("::")[-1].split("[")[0] in set(added)]
+        cand.note("harden", gaps=len(gaps), tests_added=", ".join(added), kept=len(kept))
+        return bool(kept)
+
+    def _second_solution(self, cand: Candidate) -> None:
+        """An independent implementation from another model. If it fails only feature tests, a
+        judge decides whether the tests check more than the specification asks for."""
+        note = "- Write your own implementation; do not assume any particular design beyond the specification."
+        try:
+            patch2 = generate.solve(self, cand, self.workspace("solve2"), role="solver_alt", note=note)
+        except RECOVERABLE as exc:
+            if isinstance(exc, ReplayMiss):
+                raise
+            self._record_second(cand, {"status": "not-generated", "error": str(exc)[:300]})
+            return
+        result = validate.grade_solution(self, cand, patch2, cand.f2p, self.p2p, "sol2")
+        result["status"] = "passed" if result["reward"] == 1.0 else "failed"
+        if result["status"] == "failed" and result["failing"] and not result["p2p_failed"]:
+            try:
+                verdict = generate.diagnose(self, cand, result["failures"], patch2)
+            except RECOVERABLE as exc:
+                if isinstance(exc, ReplayMiss):
+                    raise
+                verdict = {"verdict": "unknown", "explanation": f"diagnosis failed: {str(exc)[:200]}", "fix": ""}
+            result["diagnosis"] = verdict
+            if verdict["verdict"] == "tests":
+                self._revise_for_second(cand, patch2, result, verdict)
+        if result["status"] == "passed":
+            cand.patch2 = patch2
+        self._record_second(cand, result)
+
+    def _revise_for_second(self, cand: Candidate, patch2: str, result: dict, verdict: dict) -> None:
+        backup = (cand.tests, list(cand.f2p))
+        problems = [f"These tests fail on a second, independent implementation: {', '.join(result['failing'][:8])}",
+                    f"Diagnosis: {verdict['explanation']}", f"Suggested fix: {verdict['fix']}"]
+        try:
+            self._fix_tests(cand, problems, 50)
+            chk = validate.check(self, cand)
+        except (Rejected, *RECOVERABLE) as exc:
+            if isinstance(exc, ReplayMiss):
+                raise
+            cand.tests, cand.f2p = backup
+            result["revision_error"] = str(exc)[:200]
+            return
+        if not chk.ok:
+            cand.tests, cand.f2p = backup
+            return
+        cand.f2p = chk.f2p
+        cand.evidence["check"] = chk.summary()
+        cand.evidence["tests_changed_after_measure"] = True
+        again = validate.grade_solution(self, cand, patch2, cand.f2p, self.p2p, "sol2b")
+        result.update(again, status="passed" if again["reward"] == 1.0 else "failed", tests_revised=True)
+
+    def _record_second(self, cand: Candidate, result: dict) -> None:
+        result.pop("failures", None)
+        result["model"] = cand.models.get("solver_alt")
+        cand.evidence["second_solution"] = result
+        cand.note("second-solution", status=result["status"], reward=result.get("reward"),
+                  failing=len(result.get("failing", [])), verdict=(result.get("diagnosis") or {}).get("verdict", ""))
+
+    def _record_strength(self, cand: Candidate, mutants: list, ablations: list, classes: dict) -> None:
+        for m in mutants:
+            m["class"] = "killed" if m["killed"] else classes.get(m["id"], {}).get("class", "unclassified")
+            m["reason"] = "" if m["killed"] else classes.get(m["id"], {}).get("reason", "")
+        excluded = sum(1 for m in mutants if m["class"] in ("equivalent", "unspecified"))
+        killed = sum(1 for m in mutants if m["killed"])
+        scored = len(mutants) - excluded
+        cand.evidence["mutation"] = {
+            "total": len(mutants), "killed": killed, "equivalent_or_unspecified": excluded,
+            "score": round(killed / scored, 3) if scored else None,
+            "raw_score": round(killed / len(mutants), 3) if mutants else None,
+            "mutants": [{k: v for k, v in m.items() if k != "diff"} for m in mutants]}
+        cand.evidence["ablation"] = [{k: v for k, v in a.items() if k != "diff"} for a in ablations]
+
+    # -- acceptance ----------------------------------------------------------------
+    def touched(self, cand: Candidate) -> list[str]:
+        """'path:Qualname' of the innermost function or class around every changed line."""
+        ws = self.workspace("inspect").reset()
+        ws.apply(cand.patch, label=f"{cand.slug}-ref")
+        out = set()
+        for path, lines in changed_lines(cand.patch).items():
+            index = symbol_index(ws.read(path)) if path.endswith(".py") and ws.exists(path) else {}
+            for line in lines:
+                around = [(q, s) for q, s in index.items() if s[0] <= line <= s[1]]
+                out.add(f"{path}:{min(around, key=lambda x: x[1][1] - x[1][0])[0]}" if around else f"{path}:<module>")
+        return sorted(out)
+
+    @staticmethod
+    def leaks(instruction: str, patch: str) -> list[str]:
+        """Solution code that appears in the instruction."""
+        added = [l[1:].strip() for l in patch.splitlines() if l.startswith("+") and not l.startswith("+++")]
+        code = [l for l in added if len(l) >= 40 and re.search(r"[=(:]", l) and not l.startswith(("#", '"', "'"))]
+        found = [l for l in code if l in instruction]
+        private = {m for l in added for m in re.findall(r"\bdef (_[a-z]\w+)", l)}
+        found += [f"private helper {name}" for name in private if re.search(rf"\b{re.escape(name)}\b", instruction)]
+        return found
+
+    def accept(self, cand: Candidate, prints: list) -> None:
+        symbols = self.touched(cand)
+        fp = diversity.fingerprint(cand, symbols)
+        other, score = diversity.most_similar(fp, prints)
+        cand.evidence["similarity"] = {"closest": other, "score": score, "symbols": symbols}
+        if score > float(self.run_cfg["similarity_threshold"]):
+            raise Rejected(f"too similar to accepted task {other} (similarity {score:.2f})")
+        leaks = self.leaks(cand.instruction, cand.patch)
+        if len(leaks) >= 3:
+            raise Rejected(f"the instruction reveals the solution: {leaks[:3]}")
+        literals = testfile.literals_by_requirement(cand.tests)
+        cand.evidence["hardcoding_check"] = {
+            rid: sorted(v for v in literals.get(rid, set()) if v not in cand.instruction)[:12]
+            for rid in cand.requirement_ids}
+        cand.evidence["leaks"] = leaks
+        tdir = package.write_package(self, cand, self.p2p, self.out_dir)
+        repeats = int(self.run_cfg["oracle_repeats"])
+        pv = validate.validate_package(self.executor, tdir, repeats)
+        if not pv["ok"]:
+            flaky = self._flaky_hidden(cand, tdir)
+            if flaky and set(cand.f2p) - flaky:
+                cand.f2p = [n for n in cand.f2p if n not in flaky]
+                cand.note("flaky-tests-removed", tests=sorted(flaky))
+                tdir = package.write_package(self, cand, self.p2p, self.out_dir)
+                pv = validate.validate_package(self.executor, tdir, repeats)
+        cand.evidence["package_validation"] = pv
+        if not pv["ok"]:
+            shutil.rmtree(tdir, ignore_errors=True)
+            raise Rejected(f"package validation failed: nop={pv['nop']['reward']}, "
+                           f"oracle={[r['reward'] for r in pv['oracle']]}")
+        uncovered = [r for r in cand.requirement_ids if not any(cand.requirement_of(n) == r for n in cand.f2p)]
+        if uncovered:
+            shutil.rmtree(tdir, ignore_errors=True)
+            raise Rejected(f"requirements without feature tests: {uncovered}")
+        cand.status, cand.stage = "accepted", "accepted"
+        cand.evidence["task_dir"] = str(tdir)
+        prints.append(fp)
+        report.write_task_evidence(self, cand, tdir)
+
+    def _flaky_hidden(self, cand: Candidate, tdir: Path) -> set[str]:
+        failing: set[str] = set()
+        for i in range(3):
+            res = self.executor.grade(tdir / "tests", mode="feature", solution_dir=tdir / "solution",
+                                      label=f"{cand.slug}-flaky{i}")
+            failing |= {n for n in cand.f2p if res.outcomes.get(n) != "passed"}
+        return failing
+
+    def finish(self, accepted: list, rejected: list, prints: list, seconds: float, want: int) -> dict:
+        summary = report.write_summary(self, accepted, rejected, prints, seconds)
+        report.write_rejected(self, rejected)
+        published = False
+        if self.publish and accepted:
+            existing = self.published_tasks.exists() and any(self.published_tasks.glob("*/task.toml"))
+            # A short run never replaces a complete published set.
+            if len(accepted) >= want or not existing:
+                for src, dest in ((self.out_dir, self.published_tasks), (self.evidence_dir, self.published_evidence)):
+                    if dest.exists():
+                        shutil.rmtree(dest)
+                    shutil.copytree(src, dest)
+                published = True
+        summary["published"] = published
+        self.events("done", accepted=len(accepted), rejected=len(rejected), seconds=round(seconds), published=published)
+        return summary

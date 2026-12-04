@@ -1,0 +1,1 @@
+{"exists": false, "bug_fix": false, "reason": "IntRange has min, max, min_open, max_open and clamp, but no way to restrict values to a step grid, at the base commit or upstream."}

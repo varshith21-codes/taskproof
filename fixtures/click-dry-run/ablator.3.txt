@@ -1,0 +1,8 @@
+FILE: src/click/types.py
+<<<<<<< SEARCH
+        if step is not None and (
+            isinstance(step, bool) or not isinstance(step, int) or step < 1
+        ):
+            raise ValueError("'step' must be an integer greater than or equal to 1.")
+=======
+>>>>>>> REPLACE

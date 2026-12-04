@@ -1,0 +1,70 @@
+name: factory
+
+# Generates the benchmark tasks with free models, validates them in Docker, runs the
+# official Harbor checks and commits tasks/, evidence/ and the model cache back.
+# GitHub Models is free with the workflow's own token; optional free keys from
+# Google AI Studio, Groq or OpenRouter can be added as repository secrets.
+on:
+  workflow_dispatch:
+    inputs:
+      tasks:
+        description: "Accepted tasks to produce"
+        default: "5"
+      models:
+        description: "auto: cached replies first, then live calls | replay: cache only | live: ignore the cache"
+        default: "auto"
+        type: choice
+        options: [auto, replay, live]
+      commit:
+        description: "Commit tasks, evidence and the model cache back to this branch"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  models: read
+
+concurrency:
+  group: factory-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  factory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[harbor]"
+      - name: Models this run can use
+        run: taskproof models
+      - name: Generate, validate and package tasks
+        run: taskproof run --executor docker --models "${{ inputs.models }}" --tasks "${{ inputs.tasks }}" --run-name factory
+      - name: Official Harbor checks (nop must score 0.0, oracle 1.0)
+        if: (success() || failure()) && hashFiles('tasks/click/*/task.toml') != ''
+        run: taskproof harbor tasks/click --jobs jobs --evidence evidence/click/harbor.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: factory-run
+          path: |
+            runs/click-factory/
+            jobs/**/*.log
+            jobs/**/lint.json
+      - name: Commit results
+        if: (success() || failure()) && inputs.commit
+        run: |
+          git config user.name "taskproof-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tasks evidence cache
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "factory: tasks and evidence from run ${{ github.run_id }}"
+          git pull --rebase --autostash
+          git push

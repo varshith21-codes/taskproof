@@ -1,0 +1,6 @@
+FILE: src/click/types.py
+<<<<<<< SEARCH
+            origin = self.min if self.min is not None else 0
+=======
+            origin = 0
+>>>>>>> REPLACE

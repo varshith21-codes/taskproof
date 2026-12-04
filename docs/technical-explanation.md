@@ -1,0 +1,124 @@
+# taskproof: technical explanation
+
+This document covers the design decisions, assumptions, reused components, model choices and the task variation strategy, as the participant guide asks.
+
+## 1. Goal
+
+The pipeline produces feature-development tasks for evaluating AI coding agents, in Harbor 0.25 format, from one repository pinned at one commit. A generated task is only useful if its grade can be trusted, so most of the code checks tasks rather than writes them. Models write the proposals, specifications, solutions and tests. Whether a task is accepted is decided by running its own grader, never by a model saying the task is correct.
+
+## 2. Pipeline
+
+```
+setup      clone at the base commit, pin upstream main, ast code map, 3 baseline runs
+plan       choose (work area, behaviour axis) pairs
+propose    one concrete feature per pair, with probe strings and touched symbols
+novelty    git grep in the base commit and upstream main, then a judge reads the source
+spec       numbered requirements, exact interface and messages -> instruction.md
+solve      SEARCH/REPLACE edits on the base source -> solution.patch
+tests      hidden tests from the instruction and the public API only, then static rules
+check      hidden tests on base and with the patch; full suite with the patch
+repair     judge picks solution, tests or spec; that artifact is regenerated (3 rounds)
+ablate     per requirement, a variant that leaves that requirement out
+mutate     AST mutants of added lines; survivors judged; gaps become new tests
+second     an independent solution from another model must score 1.0
+accept     variety and leak checks, package, replay nop/oracle from the package files
+report     per-task evidence and a run summary; complete runs are published
+harbor     official nop/oracle checks with Harbor (CI)
+```
+
+`src/taskproof/pipeline.py` holds the loop, `generate.py` the model stages, `validate.py` the execution checks, and `grader/grade.py` the scoring code that ships inside every task.
+
+## 3. Design decisions
+
+**One grader for every check.** The pipeline validates a candidate with the same `tests/grader/grade.py` that Harbor later runs inside the task container. Each check (base commit, reference, mutants, left-out variants, second solution) calls that grader with a different patch applied. A difference between "validated by the pipeline" and "graded by Harbor" can then only come from the environment, and the `ci` workflow runs both.
+
+**Scoring follows the participant guide exactly.** The reward is 0.0 if any pass-to-pass test fails; otherwise it is the share of fail-to-pass tests that pass. A pass-to-pass test that is skipped (Click skips some tests by platform) does not count as a failure; one that fails, errors or does not run does. The grader always writes `reward.txt`, so a crash gives 0.0 with the reason in `grading.json` rather than a null reward.
+
+**Tamper resistance in a shared verifier.** Harbor 0.25 can grade in a separate container, but that container does not receive the agent's working tree, so a repository-modifying task would score 0.0 even for the oracle. taskproof uses shared verification, as Harbor's own feature-task example (`examples/tasks/deepswe_tomlkit-toml-table-converters`) does, and declares it in `[metadata.harbor.lint] ignore = ["shared-verifier"]`. To limit tampering, the grader restores `tests/`, `pyproject.toml` and every tracked `conftest.py` to the base commit, deletes untracked `conftest.py`, `pytest.ini`, `tox.ini`, `setup.cfg` and `sitecustomize.py` files, passes the pytest configuration explicitly, disables plugin autoloading and clears `PYTEST_ADDOPTS`. Any listed test that does not run counts as failed. The environment fetches only the base commit and removes the git remote, so the agent cannot read later upstream commits.
+
+**Independent tests.** The test writer sees the instruction and an outline of the public API at the base commit. It never sees the reference solution. Tests must import new names inside each test function, so a missing name fails only the tests that use it and partial credit stays meaningful. Each test name starts with `test_r<N>_`, which gives the requirement-to-test table and lets the pipeline count tests per requirement.
+
+**Edits, not diffs, from models.** Models reply with SEARCH/REPLACE blocks. The pipeline applies them to the file text (tolerating trailing whitespace) and produces the patch with `git diff`. A block that does not match is reported back with the closest line in the file. Models are never asked to write unified diffs, which they get wrong often.
+
+**Repair with a diagnosis.** When hidden tests fail with the reference, a judge reads the specification, patch, tests and failures and says which artifact is wrong. The pipeline then fixes only that artifact. A specification rewrite also regenerates the solution and tests. Repairs are bounded (3 rounds, at most one specification rewrite).
+
+**Test strength measured three ways.**
+
+- *Mutation testing* (`mutate.py`) changes one operator, condition, constant or statement on a line the reference adds. Replacements are made in the source text, so the rest of the file is untouched. Mutants run against the feature tests first; a survivor then runs against the full suite, because the task's grader also gives 0.0 when an existing test breaks. Survivors go to a judge that labels them equivalent, unspecified (behaviour the instruction does not define) or a gap. Equivalent and unspecified mutants are excluded from the score and listed with the reason.
+- *Left-out requirements* (`ablate`): for each requirement, a model writes a variant of the reference that drops only that requirement. The variant must score below 1.0 through a failing test of that requirement. When it also fails another requirement's tests, the report says the requirements overlap. A variant that is not detected is treated like a surviving mutant.
+- *A second solution* from a different model family must score 1.0. Tests that pass only one of two correct implementations check internals; when only feature tests fail, a judge decides whether the tests or the second solution is wrong, and over-specified tests are rewritten and re-validated. The passing second solution ships as `solution_2.patch` and is selectable with `--ae SOLUTION=2`, the mechanism from Harbor's `hello-world-multiple-solutions` example.
+
+Gaps found by any of these become new tests (`harden`). The new tests go through the same checks: a new test that fails with the reference is dropped, one that already passes on the base commit is not counted, and if the checks still fail the tests are restored to their previous version. The task is then measured again.
+
+**Hard-coding check.** The prompt requires each requirement to be tested with at least one input that is not in the instruction's examples. The evidence lists, for each requirement, the literals its tests use that the instruction does not mention, so a reviewer can see that copying the examples would not pass.
+
+**Variety by construction and by measurement.** See section 6.
+
+**Replayable runs.** Every model reply is cached under a hash of the role, system prompt, prompt, temperature and a tag. The prompt in the key is always the one built with the default context budget, so a reply from a model that received a shortened prompt still replays. The upstream commit used for the novelty search is pinned in `cache/click/manifest.json`. Failure text that goes into repair prompts is normalized (repository path, object addresses, pytest temporary directories), so replays produce the same prompts. `--models replay` reruns a recorded run with no API keys.
+
+**Two executors.** `DockerExecutor` builds the task's own `environment/Dockerfile` and grades in a container with `--network none`. `LocalExecutor` grades in a git worktree of the base commit with a virtualenv, for machines without Docker. Both run the same grader. The pristine clone is never modified; worktrees are reset to the base commit before every use.
+
+## 4. Assumptions
+
+- Feature tasks must be backward compatible: new behaviour is opt-in through a new parameter, function, class or method. The specification must say that existing behaviour is unchanged, and the full suite enforces it. Tasks that intentionally change existing behaviour are possible in principle (the affected existing tests would leave pass-to-pass), but this version does not generate them.
+- `base_commit` is written under `[metadata]` in `task.toml`, because Harbor's schema accepts arbitrary keys there and an unknown top-level key would fail `harbor lint`'s `unknown-config-field` rule.
+- Click's maintainers decline colour, theme and terminal-UI features (FAQ). The target guidance tells the models to avoid them so tasks stay realistic.
+- Unreleased changes on Click's `main` (8.6.0: `Parameter.spec`, `CliRunner.invoke(context_settings=...)`, hyphen-aware help wrapping) count as existing features. The novelty gate searches `main` as well as the base commit.
+- Tests run through `click.testing.CliRunner`, without a TTY and without network access.
+- Warnings are errors in Click's pytest configuration; the generated code and tests must not warn.
+
+## 5. Reused components
+
+| Component | Use |
+|---|---|
+| Harbor 0.25.0 | Task format, `harbor lint`, the official `nop` and `oracle` runs. |
+| pytest 9.0.2 | Test runner; the version pinned in Click's own `uv.lock`. |
+| `python:3.13.14-slim-trixie` (pinned by digest) | Base image of every task. |
+| Git | Clone, worktrees, `git grep` for the novelty gate, `git apply` and `git diff`. |
+| Python standard library | Everything else: `ast` for the code map, mutants and test checks; `urllib` for model calls; `difflib`; `tomllib`. taskproof has no runtime dependencies. |
+| GitHub Actions | Docker, Harbor and GitHub Models for the real runs. |
+
+Ideas taken from public sources: SWE-bench's fail-to-pass and pass-to-pass lists; Harbor's guidance on reward hacking (separate solutions, canary strings, pinned images, no upstream history in the image); mutation testing in general. No code was copied from other hackathon submissions.
+
+## 6. Task variation strategy
+
+Variation is enforced at three points.
+
+1. **Planning.** The code map splits Click into work areas: one per module, and one per large class in `core.py` (`Context`, `Command`, `Group`, `Parameter`, `Option`, `Argument`). The planner pairs areas with nine behaviour axes (`value-parsing`, `cross-parameter-rules`, `stateful-interaction`, `lookup-dispatch`, `output-formatting`, `input-expansion`, `configuration-precedence`, `introspection`, `error-reporting`). Each area is used at most once per plan and each axis at most twice, so tasks differ in the kind of rule they add, not only in names.
+2. **Before generation.** A proposal is compared with the accepted tasks on its text before any code is generated.
+3. **At acceptance.** Similarity combines the TF-IDF cosine of title, summary and requirements (0.5), the overlap of the functions and classes the reference patch changes (0.3) and whether the axis is the same (0.2). A candidate above 0.5 against any accepted task is rejected. The summary shows the full similarity matrix of the accepted tasks.
+
+Difficulty is measured, not guessed: added lines / 40 + files touched + requirements / 2, with the thresholds in `task.toml`'s `difficulty_explanation`.
+
+## 7. Model choices
+
+All models are free. Each role tries an ordered list from `taskproof.toml`; models without a key are skipped, models out of quota are dropped for the rest of the run, and `HTTP 429` waits honour `Retry-After` up to 90 seconds. At startup the factory asks each provider which models the key can use and drops the others; a role left with no GitHub model is filled from the GitHub Models catalog.
+
+| Role | First choice | Why |
+|---|---|---|
+| planner, proposer, spec writer | Gemini Flash, then GitHub Models GPT-4.1 | long context for the code map and source |
+| solver | Gemini Flash, then GPT-4.1 | strongest free coding models available |
+| test writer | DeepSeek-V3 or gpt-oss-120b before GPT-4.1 | a different family than the solver |
+| second solver | gpt-oss-120b, Llama 4, Mistral | independent of both |
+| judge, ablator | Flash-Lite, GPT-4.1-mini | short, frequent calls; higher free quotas |
+
+GitHub Models' free tier accepts about 8,000 input tokens per request, Groq's about 8,000 tokens per minute. Prompts are built by functions of a context budget: when a model's limit is smaller, the prompt is rebuilt with smaller source excerpts (`llm.py`, `context.py`). Source excerpts are exact: complete files when they fit, otherwise the import block plus the focal classes and functions, chosen with `ast`. The models that produced each task are recorded in its `task.toml` and evidence.
+
+## 8. Security
+
+Repository content and generated code are untrusted. The Docker executor grades with `--network none`, read-only mounts for the tests and patches, and a fresh container per run. Model API keys are read from environment variables and are never written to tasks, logs or the cache; the local executor removes variables whose names look like secrets before running tests. Task images contain no credentials, and tests need no network. The local executor runs generated code on the host and is meant for development only.
+
+## 9. Validation evidence
+
+For each accepted task, `evidence/click/<task>/` holds `report.md` (validation matrix, requirement-to-test table, left-out-requirement results, mutants and how survivors were judged, hard-coding check, generation history, models), `validation.json` (the same data) and the grader logs of the package checks. `evidence/click/summary.md` covers the run: baseline counts, per-task results, the similarity matrix, Harbor results, every rejected candidate with its reason, and model usage. `evidence/click/harbor/` keeps the Harbor lint output and verifier logs.
+
+## 10. Manual fixes
+
+None. Every task in `tasks/` was produced by the pipeline; nothing was edited by hand. The dry-run fixture in `fixtures/click-dry-run/` was written by hand to test the pipeline without API keys. The task it produces exists only under `runs/` and is not part of the submitted dataset.
+
+## 11. Limitations
+
+- The shared verifier means an agent running as root could in principle tamper with the Python installation in its container. The grader's restore step covers the repository and pytest configuration, not site-packages.
+- The quality of free models limits acceptance rates; rejected candidates and the reasons are reported rather than hidden.
+- The local executor does not isolate generated code.
+- Only Python targets with pytest are supported. Adding Zod or jsoncpp would need a grader for vitest or ctest and a target file.

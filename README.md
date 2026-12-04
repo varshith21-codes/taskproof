@@ -1,0 +1,138 @@
+# taskproof
+
+taskproof is a task factory for the Innodata AI Hackathon, Track 1 (Coding Task Factory). It reads a repository pinned at a commit, invents realistic feature requests for it, and turns each one into a [Harbor](https://www.harborframework.com/) 0.25 task: an instruction for the coding agent, a reference patch, hidden tests and a Docker environment. A task is kept only after its own grader has been run against the unchanged code, the reference solution, a second independent solution, deliberately broken solutions and solutions that each leave out one requirement.
+
+Target repository: [pallets/click](https://github.com/pallets/click) release 8.5.1, commit `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`. Every task starts from that commit, where all 2,351 existing tests pass.
+
+## What a task looks like
+
+```
+tasks/click/click-<feature>/
+├── instruction.md            the only file the evaluated agent sees
+├── task.toml                 metadata; [metadata] base_commit is the full 40-character hash
+├── environment/Dockerfile    Click checked out at base_commit, upstream history removed
+├── solution/
+│   ├── solve.sh              applies solution.patch (SOLUTION=2 applies solution_2.patch)
+│   ├── solution.patch        reference implementation
+│   └── solution_2.patch      second implementation from a different model, when one passed
+└── tests/
+    ├── test.sh               Harbor's verifier entry point
+    ├── test_tp_<feature>.py  hidden feature tests, one requirement per test
+    ├── fail_to_pass.json     feature tests: fail on base_commit, pass with the feature
+    ├── pass_to_pass.json     existing tests that must keep passing
+    ├── config.json           grader settings
+    └── grader/               scoring code (standard library only)
+```
+
+The grader first resets Click's own tests and pytest configuration to the base commit, so an agent cannot weaken them. It then adds the hidden tests, runs pytest and applies the participant guide's rule: the reward is 0.0 if any pass-to-pass test fails, otherwise the share of fail-to-pass tests that pass.
+
+## How a task is checked
+
+| Check | Requirement for acceptance |
+|---|---|
+| Baseline | The existing suite runs 3 times on the base commit. Tests that change outcome are marked flaky and left out. |
+| Novelty | The proposal's probe strings are searched with `git grep` in the base commit and in upstream `main`, then a judge model reads the related source. Features that exist, even under another name, and bug fixes are rejected. |
+| Test rules | Static checks on the hidden tests: every test names the requirement it checks, new names are imported inside the tests, only the public API is used, no sleeping, network or randomness. |
+| Fail on base | Every fail-to-pass test fails on the unchanged commit. |
+| Pass with the reference | Every hidden test passes with the reference patch and no existing test breaks. |
+| Requirement coverage | Each requirement keeps at least one fail-to-pass test. |
+| Left-out requirement | For each requirement, a model writes a version of the reference that leaves out only that requirement. It must score below 1.0 through that requirement's tests. |
+| Mutation testing | Mutants of the lines the reference adds (flipped comparisons, removed raises, changed constants and more) must score below 1.0. Survivors are classified by a judge as equivalent, unspecified or a test gap; gaps get new tests, and the task is measured again. |
+| Second solution | A different model implements the task from the instruction alone. It must score 1.0; when only feature tests fail, a judge decides whether the tests demand more than the instruction says. |
+| Variety | Similarity to already accepted tasks stays at or below 0.5 (0.5 × text cosine + 0.3 × overlap of changed functions + 0.2 × same behaviour axis). |
+| Leak check | The instruction must not contain lines of the solution or names of its private helpers. |
+| Package replay | Using only the packaged files: unchanged code scores 0.0, the oracle scores 1.0 three times, and solution 2 scores 1.0. |
+| Harbor | `harbor run -a nop` gives 0.0 and `harbor run -a oracle` gives 1.0, the participant guide's commands. |
+
+Failures go to a repair loop with at most 3 rounds. A judge decides whether the solution, the tests or the specification is wrong, and that artifact is regenerated with the evidence. Candidates that still fail are rejected and kept in `evidence/click/rejected/`.
+
+## Quick start
+
+Requirements: Python 3.11 or newer and Git. Docker is optional. Harbor is needed only for the official checks.
+
+```bash
+git clone <this repository> && cd taskproof
+pip install -e .
+python -m unittest discover -s tests        # unit tests, no Docker or keys
+```
+
+### Dry run, no keys and no Docker
+
+```bash
+taskproof run --fixture fixtures/click-dry-run --tasks 1 --executor local
+```
+
+This runs every stage on Click with scripted model replies (`fixtures/click-dry-run/`). The replies are deliberately imperfect, so the repair paths run: two mutants survive the first tests, the judge marks them as test gaps, and hardening adds the missing test. Results land in `runs/click-<timestamp>/`. Dry runs are never published to `tasks/`. It takes about 5 minutes on a laptop.
+
+### Generate the tasks on GitHub Actions (recommended)
+
+Actions provides Docker, Harbor and free models through GitHub Models, so nothing has to be installed locally.
+
+1. Push this repository to GitHub.
+2. Optional: add free API keys as repository secrets (`GEMINI_API_KEY` from Google AI Studio, `GROQ_API_KEY`, `OPENROUTER_API_KEY`). Without them the run uses GitHub Models with the workflow's own token.
+3. Run **Actions → factory → Run workflow**. It generates the tasks, validates them in Docker, runs the official Harbor checks and commits `tasks/`, `evidence/` and `cache/` back to the branch.
+
+The `ci` workflow runs the unit tests, the dry run in Docker and the Harbor checks on the dry-run task for every push.
+
+### Generate locally
+
+```bash
+export GEMINI_API_KEY=...            # or GROQ_API_KEY, OPENROUTER_API_KEY, GITHUB_TOKEN
+taskproof models                     # which models these keys can use
+taskproof run --tasks 5              # Docker executor when Docker is available
+taskproof run --tasks 5 --executor local   # git worktree and a virtualenv, no Docker
+```
+
+The local executor grades in a git worktree with a virtualenv. It does not isolate generated code; it only removes variables that look like secrets from the environment. Use Docker for untrusted runs. On a machine with OneDrive or a similar sync tool, set `TASKPROOF_WORK_DIR` to a folder outside it.
+
+### Official Harbor checks
+
+```bash
+pip install "harbor==0.25.*"         # needs Docker running
+taskproof harbor tasks/click --evidence evidence/click/harbor.json
+# the same commands by hand:
+harbor run -p tasks/click/<task> -a nop    -k 1 -o jobs/nop    --no-delete -y
+harbor run -p tasks/click/<task> -a oracle -k 1 -o jobs/oracle --no-delete -y
+```
+
+### Replay a recorded run
+
+Every model reply is stored in `cache/click/`, keyed by a hash of the role and the prompt. `taskproof run --models replay --executor docker` repeats a recorded run without API keys and produces the same tasks. Replays are exact when they use the same executor kind as the recording; the factory workflow records with Docker.
+
+To check packaged tasks again without Harbor: `taskproof validate tasks/click`.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `taskproof run` | Generate, validate and package tasks. `--tasks N`, `--models auto\|replay\|live`, `--executor auto\|docker\|local`, `--fixture DIR`, `--no-publish`. |
+| `taskproof baseline` | Clone the target and run its suite on the base commit. |
+| `taskproof validate PATH...` | Replay the nop and oracle checks from packaged files. |
+| `taskproof harbor PATH...` | Run `harbor lint` and the official nop and oracle checks, and merge the results into the evidence. |
+| `taskproof models` | Show which API keys are set and which model each role will use. |
+
+## Configuration
+
+- `taskproof.toml`: run limits, model chains per role, free-tier request limits and the behaviour axes.
+- `targets/click.toml` and `targets/click.Dockerfile`: everything specific to Click (commit, image, pytest version, paths, guidance for the models). Another Python repository needs only a new pair of files.
+
+## Outputs
+
+- `tasks/click/`: the accepted task packages.
+- `evidence/click/summary.md`: validation matrix for every task, similarity matrix, Harbor results, rejected candidates and model usage. `summary.json` holds the same data.
+- `evidence/click/<task>/report.md` and `validation.json`: requirement-to-test table, left-out-requirement results, every mutant and how it was judged, the generation history and logs of the package checks.
+- `evidence/click/harbor/`: Harbor lint output and verifier logs.
+- `cache/click/`: recorded model replies for replay.
+
+## Models
+
+Each role (planner, proposer, spec writer, solver, test writer, second solver, judge, ablator) has an ordered list of free models in `taskproof.toml`. Models without a key are skipped, a model that is out of quota is dropped for the rest of the run, and prompts shrink their source context to fit small free-tier input limits. The test writer and the second solver prefer other model families than the solver. The models that produced each task are recorded in its `task.toml` and evidence.
+
+## Documentation
+
+- [docs/technical-explanation.md](docs/technical-explanation.md): design decisions, assumptions, reused components, model choices and the variation strategy.
+- [docs/demo-script.md](docs/demo-script.md): outline for the walkthrough video.
+
+## Licence
+
+MIT. Generated tasks contain patches to Click, which is BSD-3-Clause.

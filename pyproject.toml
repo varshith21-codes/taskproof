@@ -1,0 +1,25 @@
+[project]
+name = "taskproof"
+version = "0.1.0"
+description = "Turns a repository pinned at a commit into validated Harbor feature-development tasks."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+# Harbor is only needed for the official nop/oracle checks (needs Docker).
+harbor = ["harbor==0.25.0"]
+
+[project.scripts]
+taskproof = "taskproof.cli:main"
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+taskproof = ["prompts/*.md", "grader/*.py", "grader/*.sh"]
