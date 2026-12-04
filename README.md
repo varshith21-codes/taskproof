@@ -135,6 +135,18 @@ Amazon Bedrock is supported through the Converse API with a Bedrock API key. Add
 
 Locally, set the same environment variables. The free providers (Gemini, NVIDIA, OpenRouter, Groq) work the same way, through their OpenAI-compatible endpoints with streamed replies. Models without a key are skipped, a model that is out of quota is dropped for the rest of the run, and prompts shrink their source context to fit small free-tier input limits. The test writer and the second solver prefer other model families than the solver. The models that produced each task are recorded in its `task.toml` and evidence.
 
+## Submission contents
+
+| Deliverable (participant guide) | Where |
+|---|---|
+| Runnable source code with setup and execution instructions | `src/taskproof/`, this README, `.github/workflows/` |
+| Sample outputs: task packages tied to the starting commit | `tasks/click/` (each `task.toml` records `base_commit`) |
+| Validation evidence: logs, metrics, failure cases, manual fixes | `evidence/click/summary.md`, `evidence/click/<task>/`, `evidence/click/harbor/`, `evidence/click/rejected/`; no manual fixes were made |
+| Mutation testing | `evidence/click/<task>/report.md`, section "Mutation testing" |
+| Technical explanation | [docs/technical-explanation.md](docs/technical-explanation.md) |
+| Walkthrough demo | outline in [docs/demo-script.md](docs/demo-script.md) |
+| Declared models and tools | `taskproof.toml`, each task's `task.toml` (`[metadata] models`), technical explanation section 7 |
+
 ## Documentation
 
 - [docs/technical-explanation.md](docs/technical-explanation.md): design decisions, assumptions, reused components, model choices and the variation strategy.
