@@ -13,7 +13,7 @@ Open `tasks/click/<task>/`:
 - `instruction.md`: numbered requirements, the exact interface, the messages.
 - `solution/solution.patch` and `solution_2.patch`: two implementations from different models.
 - `tests/test_tp_<feature>.py`: test names start with the requirement they check.
-- `tests/fail_to_pass.json` and `pass_to_pass.json`: the new tests and the 2,351 existing ones.
+- `tests/fail_to_pass.json` and `pass_to_pass.json`: the new tests and the 2,434 existing ones that pass in the task image.
 - `task.toml`: `base_commit`, licence, the models that produced the task.
 
 ## 3. The pipeline running (90 s)
@@ -32,7 +32,9 @@ If time allows, show the start of a real run in the GitHub Actions log of the `f
 
 Open `evidence/click/summary.md`: the table of accepted tasks (nop, oracle, second solution, mutants killed, left-out requirements detected), the similarity matrix, the Harbor results and the rejected candidates with reasons.
 
-Open one `evidence/click/<task>/report.md`: the validation matrix, the requirement-to-test table, a surviving mutant and how it was judged, the generation history.
+Open one `evidence/click/<task>/report.md`: the validation matrix, the requirement-to-test table, a surviving mutant and how it was judged, the quality gate, the generation history.
+
+Open `evidence/click/rejected/`: a candidate the quality gate turned down, with its mutation score and the requirements no test noticed. This shows the factory rejecting its own weak output.
 
 ## 5. Official checks (40 s)
 
