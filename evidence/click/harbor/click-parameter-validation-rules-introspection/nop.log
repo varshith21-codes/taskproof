@@ -1,4 +1,4 @@
-  1/1 Mean: 0.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:00:19 0:00:00
+  1/1 Mean: 0.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:00:21 0:00:00
 adhoc • nop
 ┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┓
 ┃ Trials ┃ Exceptions ┃  Mean ┃
@@ -13,15 +13,15 @@ adhoc • nop
 └────────┴───────┘
 
 Job Info
-Total runtime: 19s
+Total runtime: 21s
 Results written to 
 /home/runner/work/taskproof/taskproof/jobs/click-parameter-validation-rules-intr
-ospection/nop/2026-12-04__18-48-25/result.json
+ospection/nop/2026-12-04__23-21-32/result.json
 Inspect results by running `harbor view 
 /home/runner/work/taskproof/taskproof/jobs/click-parameter-validation-rules-intr
 ospection/nop`
 Share results by running `harbor upload 
 /home/runner/work/taskproof/taskproof/jobs/click-parameter-validation-rules-intr
-ospection/nop/2026-12-04__18-48-25`
+ospection/nop/2026-12-04__23-21-32`
 
 

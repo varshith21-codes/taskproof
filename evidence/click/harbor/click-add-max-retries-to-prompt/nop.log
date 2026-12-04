@@ -1,7 +1,7 @@
 Tip: There are many benchmarks available in Harbor's registry.
 Run `harbor datasets list` to see all available datasets.
 
-  1/1 Mean: 0.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:00:20 0:00:00
+  1/1 Mean: 0.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:00:22 0:00:00
 adhoc • nop
 ┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┓
 ┃ Trials ┃ Exceptions ┃  Mean ┃
@@ -16,14 +16,14 @@ adhoc • nop
 └────────┴───────┘
 
 Job Info
-Total runtime: 20s
+Total runtime: 22s
 Results written to 
 /home/runner/work/taskproof/taskproof/jobs/click-add-max-retries-to-prompt/nop/2
-026-12-04__18-43-54/result.json
+026-12-04__23-16-28/result.json
 Inspect results by running `harbor view 
 /home/runner/work/taskproof/taskproof/jobs/click-add-max-retries-to-prompt/nop`
 Share results by running `harbor upload 
 /home/runner/work/taskproof/taskproof/jobs/click-add-max-retries-to-prompt/nop/2
-026-12-04__18-43-54`
+026-12-04__23-16-28`
 
 

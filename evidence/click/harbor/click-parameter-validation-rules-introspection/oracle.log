@@ -1,4 +1,4 @@
-  1/1 Mean: 1.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:00:19 0:00:00
+  1/1 Mean: 1.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:00:21 0:00:00
 adhoc • oracle
 ┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┓
 ┃ Trials ┃ Exceptions ┃  Mean ┃
@@ -13,15 +13,15 @@ adhoc • oracle
 └────────┴───────┘
 
 Job Info
-Total runtime: 19s
+Total runtime: 21s
 Results written to 
 /home/runner/work/taskproof/taskproof/jobs/click-parameter-validation-rules-intr
-ospection/oracle/2026-12-04__18-48-49/result.json
+ospection/oracle/2026-12-04__23-21-59/result.json
 Inspect results by running `harbor view 
 /home/runner/work/taskproof/taskproof/jobs/click-parameter-validation-rules-intr
 ospection/oracle`
 Share results by running `harbor upload 
 /home/runner/work/taskproof/taskproof/jobs/click-parameter-validation-rules-intr
-ospection/oracle/2026-12-04__18-48-49`
+ospection/oracle/2026-12-04__23-21-59`
 
 

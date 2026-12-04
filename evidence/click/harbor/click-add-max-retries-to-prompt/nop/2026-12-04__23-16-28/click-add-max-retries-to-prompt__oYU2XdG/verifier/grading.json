@@ -1,0 +1,61 @@
+{
+ "mode": "full",
+ "reward": 0.0,
+ "error": null,
+ "pytest_exit": 1,
+ "seconds": 9.03,
+ "fail_to_pass": {
+  "total": 13,
+  "passed": 0,
+  "failing": [
+   "tests/test_tp_add_max_retries_to_prompt.py::test_r1_explicit_none_allows_unlimited_retries_confirmation",
+   "tests/test_tp_add_max_retries_to_prompt.py::test_r1_explicit_none_allows_unlimited_retries_type_error",
+   "tests/test_tp_add_max_retries_to_prompt.py::test_r2_positive_retries_allows_n_retries_then_abort",
+   "tests/test_tp_add_max_retries_to_prompt.py::test_r2_positive_retries_succeeds_on_last_retry",
+   "tests/test_tp_add_max_retries_to_prompt.py::test_r3_zero_retries_aborts_on_first_invalid_confirmation",
+   "tests/test_tp_add_max_retries_to_prompt.py::test_r3_zero_retries_aborts_on_first_invalid_type_error",
+   "tests/test_tp_add_max_retries_to_prompt.py::test_r4_retry_limit_applies_to_confirmation_mismatch",
+   "tests/test_tp_add_max_retries_to_prompt.py::test_r4_retry_limit_applies_to_type_errors",
+   "tests/test_tp_add_max_retries_to_prompt.py::test_r5_successful_attempt_does_not_consume_retry",
+   "tests/test_tp_add_max_retries_to_prompt.py::test_r5_valid_input_succeeds_after_retries",
+   "tests/test_tp_add_max_retries_to_prompt.py::test_r5_valid_input_succeeds_on_first_attempt",
+   "tests/test_tp_add_max_retries_to_prompt.py::test_r6_abort_caught_by_caller",
+   "tests/test_tp_add_max_retries_to_prompt.py::test_r6_abort_uncaught_exits_nonzero"
+  ]
+ },
+ "pass_to_pass": {
+  "total": 2434,
+  "failed": 0,
+  "failing": []
+ },
+ "failures": {
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r1_explicit_none_allows_unlimited_retries_type_error": "tests/test_tp_add_max_retries_to_prompt.py:16: in test_r1_explicit_none_allows_unlimited_retries_type_error\n    assert result.exit_code == 0\nE   assert 1 == 0\nE    +  where 1 = <Result TypeError(\"prompt() got an unexpected keyword argument 'max_retries'\")>.exit_code",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r1_explicit_none_allows_unlimited_retries_confirmation": "tests/test_tp_add_max_retries_to_prompt.py:30: in test_r1_explicit_none_allows_unlimited_retries_confirmation\n    assert result.exit_code == 0\nE   assert 1 == 0\nE    +  where 1 = <Result TypeError(\"prompt() got an unexpected keyword argument 'max_retries'\")>.exit_code",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r2_positive_retries_allows_n_retries_then_abort": "tests/test_tp_add_max_retries_to_prompt.py:45: in test_r2_positive_retries_allows_n_retries_then_abort\n    assert isinstance(result.exception, SystemExit)\nE   assert False\nE    +  where False = isinstance(TypeError(\"prompt() got an unexpected keyword argument 'max_retries'\"), SystemExit)\nE    +    where TypeError(\"prompt() got an unexpected keyword argument 'max_retries'\") = <Result TypeError(\"prompt() got an unexpected keyword argument 'max_retries'\")>.exception",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r2_positive_retries_succeeds_on_last_retry": "tests/test_tp_add_max_retries_to_prompt.py:58: in test_r2_positive_retries_succeeds_on_last_retry\n    assert result.exit_code == 0\nE   assert 1 == 0\nE    +  where 1 = <Result TypeError(\"prompt() got an unexpected keyword argument 'max_retries'\")>.exit_code",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r3_zero_retries_aborts_on_first_invalid_type_error": "tests/test_tp_add_max_retries_to_prompt.py:72: in test_r3_zero_retries_aborts_on_first_invalid_type_error\n    assert isinstance(result.exception, SystemExit)\nE   assert False\nE    +  where False = isinstance(TypeError(\"prompt() got an unexpected keyword argument 'max_retries'\"), SystemExit)\nE    +    where TypeError(\"prompt() got an unexpected keyword argument 'max_retries'\") = <Result TypeError(\"prompt() got an unexpected keyword argument 'max_retries'\")>.exception",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r3_zero_retries_aborts_on_first_invalid_confirmation": "tests/test_tp_add_max_retries_to_prompt.py:86: in test_r3_zero_retries_aborts_on_first_invalid_confirmation\n    assert isinstance(result.exception, SystemExit)\nE   assert False\nE    +  where False = isinstance(TypeError(\"prompt() got an unexpected keyword argument 'max_retries'\"), SystemExit)\nE    +    where TypeError(\"prompt() got an unexpected keyword argument 'max_retries'\") = <Result TypeError(\"prompt() got an unexpected keyword argument 'max_retries'\")>.exception",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r4_retry_limit_applies_to_type_errors": "tests/test_tp_add_max_retries_to_prompt.py:100: in test_r4_retry_limit_applies_to_type_errors\n    assert isinstance(result.exception, SystemExit)\nE   assert False\nE    +  where False = isinstance(TypeError(\"prompt() got an unexpected keyword argument 'max_retries'\"), SystemExit)\nE    +    where TypeError(\"prompt() got an unexpected keyword argument 'max_retries'\") = <Result TypeError(\"prompt() got an unexpected keyword argument 'max_retries'\")>.exception",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r4_retry_limit_applies_to_confirmation_mismatch": "tests/test_tp_add_max_retries_to_prompt.py:114: in test_r4_retry_limit_applies_to_confirmation_mismatch\n    assert isinstance(result.exception, SystemExit)\nE   assert False\nE    +  where False = isinstance(TypeError(\"prompt() got an unexpected keyword argument 'max_retries'\"), SystemExit)\nE    +    where TypeError(\"prompt() got an unexpected keyword argument 'max_retries'\") = <Result TypeError(\"prompt() got an unexpected keyword argument 'max_retries'\")>.exception",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r5_valid_input_succeeds_on_first_attempt": "tests/test_tp_add_max_retries_to_prompt.py:126: in test_r5_valid_input_succeeds_on_first_attempt\n    assert result.exit_code == 0\nE   assert 1 == 0\nE    +  where 1 = <Result TypeError(\"prompt() got an unexpected keyword argument 'max_retries'\")>.exit_code",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r5_valid_input_succeeds_after_retries": "tests/test_tp_add_max_retries_to_prompt.py:139: in test_r5_valid_input_succeeds_after_retries\n    assert result.exit_code == 0\nE   assert 1 == 0\nE    +  where 1 = <Result TypeError(\"prompt() got an unexpected keyword argument 'max_retries'\")>.exit_code",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r6_abort_caught_by_caller": "tests/test_tp_add_max_retries_to_prompt.py:154: in test_r6_abort_caught_by_caller\n    assert result.exit_code == 0\nE   assert 1 == 0\nE    +  where 1 = <Result TypeError(\"prompt() got an unexpected keyword argument 'max_retries'\")>.exit_code",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r6_abort_uncaught_exits_nonzero": "tests/test_tp_add_max_retries_to_prompt.py:167: in test_r6_abort_uncaught_exits_nonzero\n    assert isinstance(result.exception, SystemExit)\nE   assert False\nE    +  where False = isinstance(TypeError(\"prompt() got an unexpected keyword argument 'max_retries'\"), SystemExit)\nE    +    where TypeError(\"prompt() got an unexpected keyword argument 'max_retries'\") = <Result TypeError(\"prompt() got an unexpected keyword argument 'max_retries'\")>.exception",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r5_successful_attempt_does_not_consume_retry": "tests/test_tp_add_max_retries_to_prompt.py:185: in test_r5_successful_attempt_does_not_consume_retry\n    assert result.exit_code == 0\nE   assert 1 == 0\nE    +  where 1 = <Result TypeError(\"prompt() got an unexpected keyword argument 'max_retries'\")>.exit_code"
+ },
+ "outcomes": {
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r1_explicit_none_allows_unlimited_retries_confirmation": "failed",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r1_explicit_none_allows_unlimited_retries_type_error": "failed",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r2_positive_retries_allows_n_retries_then_abort": "failed",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r2_positive_retries_succeeds_on_last_retry": "failed",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r3_zero_retries_aborts_on_first_invalid_confirmation": "failed",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r3_zero_retries_aborts_on_first_invalid_type_error": "failed",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r4_retry_limit_applies_to_confirmation_mismatch": "failed",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r4_retry_limit_applies_to_type_errors": "failed",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r5_successful_attempt_does_not_consume_retry": "failed",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r5_valid_input_succeeds_after_retries": "failed",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r5_valid_input_succeeds_on_first_attempt": "failed",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r6_abort_caught_by_caller": "failed",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r6_abort_uncaught_exits_nonzero": "failed"
+ }
+}

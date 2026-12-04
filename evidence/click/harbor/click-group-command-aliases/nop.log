@@ -1,4 +1,4 @@
-  1/1 Mean: 0.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:00:20 0:00:00
+  1/1 Mean: 0.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:00:21 0:00:00
 adhoc • nop
 ┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┓
 ┃ Trials ┃ Exceptions ┃  Mean ┃
@@ -13,14 +13,14 @@ adhoc • nop
 └────────┴───────┘
 
 Job Info
-Total runtime: 20s
+Total runtime: 21s
 Results written to 
 /home/runner/work/taskproof/taskproof/jobs/click-group-command-aliases/nop/2026-
-12-04__18-47-12/result.json
+12-04__23-20-12/result.json
 Inspect results by running `harbor view 
 /home/runner/work/taskproof/taskproof/jobs/click-group-command-aliases/nop`
 Share results by running `harbor upload 
 /home/runner/work/taskproof/taskproof/jobs/click-group-command-aliases/nop/2026-
-12-04__18-47-12`
+12-04__23-20-12`
 
 
