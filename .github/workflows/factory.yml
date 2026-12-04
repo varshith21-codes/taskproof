@@ -53,9 +53,18 @@ jobs:
         run: taskproof models
       - name: Generate, validate and package tasks
         timeout-minutes: 320
-        run: >
-          taskproof run --executor docker --models "${{ inputs.models }}" --tasks "${{ inputs.tasks }}"
-          --run-name factory --max-minutes "${{ inputs.max_minutes }}"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        # Every 5 minutes the event log and candidate records are pushed to the
+        # factory-progress branch, so the run can be followed while it works.
+        run: |
+          ( while sleep 300; do bash scripts/push-progress.sh runs/click-factory || true; done ) &
+          set +e
+          taskproof run --executor docker --models "${{ inputs.models }}" --tasks "${{ inputs.tasks }}" \
+            --run-name factory --max-minutes "${{ inputs.max_minutes }}"
+          status=$?
+          bash scripts/push-progress.sh runs/click-factory || true
+          exit $status
       - name: Official Harbor checks (nop must score 0.0, oracle 1.0)
         if: (success() || failure()) && hashFiles('tasks/click/*/task.toml') != ''
         run: taskproof harbor tasks/click --jobs jobs --evidence evidence/click/harbor.json

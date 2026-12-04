@@ -98,7 +98,7 @@ harbor run -p tasks/click/<task> -a oracle -k 1 -o jobs/oracle --no-delete -y
 
 ### Replay a recorded run
 
-Every model reply is stored in `cache/click/`, keyed by a hash of the role and the prompt. `taskproof run --models replay --executor docker` repeats a recorded run without API keys and produces the same tasks. Replays are exact when they use the same executor kind as the recording; the factory workflow records with Docker.
+Every model reply is stored in `cache/click/`, keyed by a hash of the role and the prompt. `taskproof run --models replay --executor docker` repeats a recorded run without API keys and produces the same tasks; it stops with `ReplayMiss` at the first prompt the recording does not contain. With `--models auto` (the default) a run reuses every recorded reply and calls a model only for new prompts, so a run that stopped (quota, time limit, network) continues where it left off. Replays are exact when they use the same executor kind as the recording; the factory workflow records with Docker.
 
 To check packaged tasks again without Harbor: `taskproof validate tasks/click`.
 
@@ -106,7 +106,7 @@ To check packaged tasks again without Harbor: `taskproof validate tasks/click`.
 
 | Command | What it does |
 |---|---|
-| `taskproof run` | Generate, validate and package tasks. `--tasks N`, `--models auto\|replay\|live`, `--executor auto\|docker\|local`, `--fixture DIR`, `--no-publish`. |
+| `taskproof run` | Generate, validate and package tasks. `--tasks N`, `--models auto\|replay\|live`, `--executor auto\|docker\|local`, `--fixture DIR`, `--no-publish`, `--max-minutes M` (start no new candidate after M minutes). |
 | `taskproof baseline` | Clone the target and run its suite on the base commit. |
 | `taskproof validate PATH...` | Replay the nop and oracle checks from packaged files. |
 | `taskproof harbor PATH...` | Run `harbor lint` and the official nop and oracle checks, and merge the results into the evidence. |
