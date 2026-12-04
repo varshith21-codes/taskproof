@@ -327,8 +327,9 @@ class LLM:
                     removed.add(spec)
             self.roles[role] = keep
         github = listed.get("github") or []
-        chat = [m for m in github if m.get("tier") in ("high", "low")
-                and (not m.get("output") or "text" in m["output"]) and "embed" not in m["id"]]
+        text_models = [m for m in github if (not m.get("output") or "text" in m["output"]) and "embed" not in m["id"]]
+        # Free-tier models are rated "high" or "low"; fall back to any text model if the tiers are renamed.
+        chat = [m for m in text_models if m.get("tier") in ("high", "low")] or text_models
         chat.sort(key=lambda m: (m.get("tier") != "high", m["id"]))
         added: dict[str, list[str]] = {}
         if chat:
