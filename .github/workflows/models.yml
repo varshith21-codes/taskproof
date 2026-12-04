@@ -1,0 +1,33 @@
+name: models
+
+# Quick check of which models this repository's keys can reach: lists each provider's
+# catalog and sends a one-word request to every configured model.
+on:
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: "Also list every model of this provider (github, bedrock, gemini, groq, openrouter)"
+        default: "github"
+
+permissions:
+  contents: read
+  models: read
+
+jobs:
+  models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      AWS_BEARER_TOKEN_BEDROCK: ${{ secrets.AWS_BEARER_TOKEN_BEDROCK }}
+      AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - run: taskproof models --ping --provider "${{ inputs.provider }}"

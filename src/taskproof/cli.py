@@ -116,8 +116,15 @@ def cmd_models(args) -> int:
     for role, chain in llm.describe().items():
         print(f"  {role:12s} {' -> '.join(chain) or '(no model with a key)'}")
     if args.provider:
-        for model in llm.list_models(args.provider):
-            print(f"  {args.provider}:{model}")
+        key_env = PROVIDERS.get(args.provider, (None, None))[1]
+        if key_env and not os.environ.get(key_env):
+            print(f"{args.provider}: {key_env} is not set, so its catalog cannot be listed")
+        else:
+            try:
+                for item in llm.catalog(args.provider):
+                    print(f"  {args.provider}:{item['id']}  ({item.get('tier') or 'no tier'})")
+            except Exception as exc:  # listing is informational
+                print(f"{args.provider}: could not list models: {type(exc).__name__}: {str(exc)[:200]}")
     if args.ping:
         seen = set()
         for chain in llm.describe().values():
