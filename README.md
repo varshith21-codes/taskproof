@@ -126,7 +126,11 @@ To check packaged tasks again without Harbor: `taskproof validate tasks/click`.
 
 ## Models
 
-Each role (planner, proposer, spec writer, solver, test writer, second solver, judge, ablator) has an ordered list of free models in `taskproof.toml`. Models without a key are skipped, a model that is out of quota is dropped for the rest of the run, and prompts shrink their source context to fit small free-tier input limits. The test writer and the second solver prefer other model families than the solver. The models that produced each task are recorded in its `task.toml` and evidence.
+Each role (planner, proposer, spec writer, solver, test writer, second solver, judge, ablator) has an ordered list of models in `taskproof.toml`. Without any keys the factory workflow uses the free GitHub Models tier.
+
+Amazon Bedrock is supported through the Converse API with a Bedrock API key. Add the key as the repository secret `AWS_BEARER_TOKEN_BEDROCK`, and optionally set the region as the repository variable `AWS_REGION` (default `us-east-1`). Bedrock models then come first for every role: Claude Sonnet for planning, specifications and the reference solution; Qwen3 Coder or gpt-oss for the hidden tests and the second solution; Claude Haiku for the judges. The models must be enabled in the AWS account. Run `taskproof models --provider bedrock` with the key set to see which model IDs it can use.
+
+Locally, set the same environment variables. The other free providers (Gemini, Groq, OpenRouter) work the same way. Models without a key are skipped, a model that is out of quota is dropped for the rest of the run, and prompts shrink their source context to fit small free-tier input limits. The test writer and the second solver prefer other model families than the solver. The models that produced each task are recorded in its `task.toml` and evidence.
 
 ## Documentation
 

@@ -92,7 +92,7 @@ Difficulty is measured, not guessed: added lines / 40 + files touched + requirem
 
 ## 7. Model choices
 
-All models are free. Each role tries an ordered list from `taskproof.toml`; models without a key are skipped, models out of quota are dropped for the rest of the run, and `HTTP 429` waits honour `Retry-After` up to 90 seconds. At startup the factory asks each provider which models the key can use and drops the others; a role left with no GitHub model is filled from the GitHub Models catalog.
+The submitted run uses free models only. Amazon Bedrock is supported for later runs: with a Bedrock API key in `AWS_BEARER_TOKEN_BEDROCK`, Bedrock models (Claude Sonnet and Haiku, Qwen3 Coder, gpt-oss, DeepSeek) come first in every role, called through the Converse API with the key as a bearer token, so no AWS SDK is needed. Each role tries an ordered list from `taskproof.toml`; models without a key are skipped, models out of quota are dropped for the rest of the run, and `HTTP 429` waits honour `Retry-After` up to 90 seconds. At startup the factory asks each provider which models the key can use and drops the others; a role left with no GitHub model is filled from the GitHub Models catalog.
 
 | Role | First choice | Why |
 |---|---|---|

@@ -74,6 +74,32 @@ class CacheTests(unittest.TestCase):
         self.assertIsNone(llm._fit(None, build(4000), build, 300))     # would leave under 1,200 tokens of context
 
 
+class BedrockTests(unittest.TestCase):
+    def test_converse_request_and_reply(self):
+        llm = LLM({"roles": {}}, Path(tempfile.gettempdir()), mode="live")
+        reply = {"output": {"message": {"role": "assistant", "content": [{"text": "hel"}, {"text": "lo"}]}},
+                 "stopReason": "max_tokens", "usage": {"inputTokens": 12, "outputTokens": 3}}
+        with mock.patch.dict("os.environ", {"AWS_BEARER_TOKEN_BEDROCK": "k", "AWS_REGION": "eu-west-1"}), \
+                mock.patch.object(llm, "_bedrock_request", return_value=reply) as request:
+            text, usage = llm._post("bedrock:us.anthropic.claude-sonnet-4-6", "sys", "hi", 0.2, 1000, {})
+        method, url, body = request.call_args.args
+        self.assertEqual(method, "POST")
+        self.assertEqual(url, "https://bedrock-runtime.eu-west-1.amazonaws.com/model/us.anthropic.claude-sonnet-4-6/converse")
+        self.assertEqual(body["system"], [{"text": "sys"}])
+        self.assertEqual(body["messages"], [{"role": "user", "content": [{"text": "hi"}]}])
+        self.assertEqual(body["inferenceConfig"], {"maxTokens": 1000, "temperature": 0.2})
+        self.assertEqual(text, "hello")
+        self.assertEqual(usage, {"prompt_tokens": 12, "completion_tokens": 3, "finish_reason": "length"})
+
+    def test_model_ids_with_colons_are_quoted(self):
+        llm = LLM({"roles": {}}, Path(tempfile.gettempdir()), mode="live")
+        reply = {"output": {"message": {"content": [{"text": "ok"}]}}}
+        with mock.patch.dict("os.environ", {"AWS_BEARER_TOKEN_BEDROCK": "k", "AWS_REGION": "us-east-1"}), \
+                mock.patch.object(llm, "_bedrock_request", return_value=reply) as request:
+            llm._post("bedrock:openai.gpt-oss-120b-1:0", None, "hi", 0.0, 10, {})
+        self.assertTrue(request.call_args.args[1].endswith("/model/openai.gpt-oss-120b-1%3A0/converse"))
+
+
 class DiscoveryTests(unittest.TestCase):
     def test_unlisted_models_are_dropped_and_github_is_filled(self):
         config = {"roles": {"solver": ["groq:gone", "groq:here"], "judge": ["groq:here"]}}

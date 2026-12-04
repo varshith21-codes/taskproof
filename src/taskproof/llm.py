@@ -11,6 +11,7 @@ import os
 import re
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -18,6 +19,9 @@ from pathlib import Path
 from taskproof.util import EventLog, estimate_tokens, read_json, read_text, sha256, write_json
 
 PROVIDERS = {
+    # Amazon Bedrock through its Converse API, authenticated with a Bedrock API key
+    # (bearer token); the region comes from AWS_REGION. See _post_bedrock.
+    "bedrock": ("https://bedrock-runtime.{region}.amazonaws.com", "AWS_BEARER_TOKEN_BEDROCK"),
     "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY"),
     "groq": ("https://api.groq.com/openai/v1", "GROQ_API_KEY"),
     "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"),
@@ -229,6 +233,8 @@ class LLM:
 
     def _post(self, spec, system, prompt, temperature, max_tokens, extra):
         provider, model = spec.split(":", 1)
+        if provider == "bedrock":
+            return self._post_bedrock(model, system, prompt, temperature, max_tokens)
         base, key_env = PROVIDERS[provider]
         base = os.environ.get(f"TASKPROOF_{provider.upper()}_BASE_URL", base).rstrip("/")
         messages = ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": prompt}]
@@ -277,9 +283,85 @@ class LLM:
             usage["finish_reason"] = finish
         return content, usage
 
+    # -- Amazon Bedrock ---------------------------------------------------
+    @staticmethod
+    def bedrock_region() -> str:
+        return os.environ.get("AWS_REGION") or os.environ.get("AWS_DEFAULT_REGION") or "us-east-1"
+
+    def _bedrock_request(self, method: str, url: str, body: dict | None = None) -> dict:
+        headers = {"Authorization": f"Bearer {os.environ['AWS_BEARER_TOKEN_BEDROCK']}",
+                   "Content-Type": "application/json", "Accept": "application/json"}
+        data = json.dumps(body).encode("utf-8") if body is not None else None
+        request = urllib.request.Request(url, data=data, headers=headers, method=method)
+        with urllib.request.urlopen(request, timeout=self.timeout) as resp:
+            return json.loads(resp.read().decode("utf-8", errors="replace"))
+
+    def _post_bedrock(self, model, system, prompt, temperature, max_tokens):
+        """One Converse call: POST /model/{modelId}/converse with a bearer token."""
+        region = self.bedrock_region()
+        url = f"https://bedrock-runtime.{region}.amazonaws.com/model/{urllib.parse.quote(model, safe='')}/converse"
+        body = {"messages": [{"role": "user", "content": [{"text": prompt}]}],
+                "inferenceConfig": {"maxTokens": int(max_tokens), "temperature": temperature}}
+        if system:
+            body["system"] = [{"text": system}]
+        for _ in range(2):
+            try:
+                data = self._bedrock_request("POST", url, body)
+                break
+            except urllib.error.HTTPError as exc:
+                detail = exc.read().decode("utf-8", errors="replace")[:1500]
+                if exc.code == 400 and re.search(r"max(imum)?[ _]?tokens|maxTokens", detail, re.I) \
+                        and body["inferenceConfig"]["maxTokens"] > 2048:
+                    body["inferenceConfig"]["maxTokens"] //= 2   # the model allows fewer output tokens
+                    continue
+                if exc.code == 400 and re.search(r"too long|too large|context|input length", detail, re.I):
+                    raise _TooLarge(f"HTTP 400: {detail[:200]}")
+                if exc.code == 429:
+                    raise _RateLimited(_retry_after(exc.headers, detail), detail)
+                if exc.code in (408, 500, 502, 503, 504):
+                    raise _Transient(f"HTTP {exc.code}: {detail[:200]}")
+                raise _Fatal(f"HTTP {exc.code}: {detail[:300]}")
+            except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as exc:
+                raise _Transient(f"network error: {exc}")
+            except json.JSONDecodeError as exc:
+                raise _Transient(f"non-JSON reply: {exc}")
+        else:
+            raise _Fatal("the model rejected every output-token limit")
+        blocks = ((data.get("output") or {}).get("message") or {}).get("content") or []
+        text = "".join(b.get("text", "") for b in blocks if isinstance(b, dict))
+        stop = data.get("stopReason")
+        if not text.strip():
+            raise _Transient(f"empty reply (stopReason={stop})")
+        raw = data.get("usage") or {}
+        usage = {"prompt_tokens": raw.get("inputTokens", 0), "completion_tokens": raw.get("outputTokens", 0)}
+        if stop:
+            usage["finish_reason"] = "length" if stop == "max_tokens" else stop
+        return text, usage
+
+    def _bedrock_catalog(self) -> list[dict]:
+        """On-demand text models and inference profiles that this key can see in the region."""
+        base = f"https://bedrock.{self.bedrock_region()}.amazonaws.com"
+        out = []
+        data = self._bedrock_request("GET", f"{base}/foundation-models?byOutputModality=TEXT")
+        for m in data.get("modelSummaries", []):
+            if "ON_DEMAND" in (m.get("inferenceTypesSupported") or []):
+                out.append({"id": m["modelId"], "tier": "on-demand", "output": ["text"]})
+        token = None
+        for _ in range(20):
+            query = "maxResults=1000" + (f"&nextToken={urllib.parse.quote(token, safe='')}" if token else "")
+            data = self._bedrock_request("GET", f"{base}/inference-profiles?{query}")
+            out += [{"id": p["inferenceProfileId"], "tier": "inference-profile", "output": None}
+                    for p in data.get("inferenceProfileSummaries", []) if p.get("inferenceProfileId")]
+            token = data.get("nextToken")
+            if not token:
+                break
+        return out
+
     # -- model discovery ------------------------------------------------
     def catalog(self, provider: str) -> list[dict]:
         """Models a provider lists for this key: [{'id': ..., 'tier': ...}]."""
+        if provider == "bedrock":
+            return self._bedrock_catalog()
         base, key_env = PROVIDERS[provider]
         url = "https://models.github.ai/catalog/models" if provider == "github" else f"{base}/models"
         headers = {"Accept": "application/json", "User-Agent": "taskproof/0.1"}

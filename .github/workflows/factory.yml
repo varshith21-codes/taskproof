@@ -34,6 +34,9 @@ jobs:
     timeout-minutes: 350
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Optional. A Bedrock API key makes Bedrock models the first choice for every role.
+      AWS_BEARER_TOKEN_BEDROCK: ${{ secrets.AWS_BEARER_TOKEN_BEDROCK }}
+      AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
@@ -63,7 +66,7 @@ jobs:
         run: |
           git config user.name "taskproof-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add tasks evidence cache
+          for d in tasks evidence cache; do if [ -e "$d" ]; then git add "$d"; fi; done
           if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
           git commit -m "factory: tasks and evidence from run ${{ github.run_id }}"
           git pull --rebase --autostash

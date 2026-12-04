@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-import os
 import re
 import shutil
 import time
 import tomllib
+import traceback
 from collections import Counter
 from pathlib import Path
 
@@ -118,10 +118,10 @@ class Factory:
                 plan_round += 1
                 try:
                     queue = generate.plan(self, int(self.run_cfg["plan_size"]), tried)
-                except RECOVERABLE as exc:
-                    if isinstance(exc, ReplayMiss):
-                        raise
-                    self.events("plan-failed", error=str(exc)[:300])
+                except ReplayMiss:
+                    raise
+                except Exception as exc:
+                    self.events("plan-failed", error=f"{type(exc).__name__}: {str(exc)[:300]}")
                     break
                 self.events("plan", round=plan_round, items=len(queue))
             item = queue.pop(0)
@@ -162,10 +162,14 @@ class Factory:
             self.accept(cand, prints)
         except Rejected as exc:
             cand.reject(str(exc))
+        except ReplayMiss:
+            raise
         except RECOVERABLE as exc:
-            if isinstance(exc, ReplayMiss):
-                raise
             cand.reject(f"{type(exc).__name__}: {str(exc)[:500]}")
+        except Exception as exc:  # a bug or an unexpected reply must not end the whole run
+            cand.reject(f"internal error: {type(exc).__name__}: {str(exc)[:300]}")
+            cand.evidence["traceback"] = traceback.format_exc()[-4000:]
+            self.events("candidate-error", slug=cand.slug, error=f"{type(exc).__name__}: {str(exc)[:200]}")
         finally:
             cand.evidence["seconds"] = round(time.time() - started, 1)
             cand.save(self.run_dir / "candidates" / cand.slug)
