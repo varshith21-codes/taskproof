@@ -1,0 +1,731 @@
+{
+  "task_id": "click-context-default-map-chain",
+  "title": "Add default_map_chain to Context for layered configuration precedence",
+  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "repository": "https://github.com/pallets/click",
+  "release": "8.5.1",
+  "axis": "configuration-precedence",
+  "area": "core.py:Context",
+  "difficulty": "medium",
+  "difficulty_explanation": "39 added lines in 1 file(s), 4 requirements, 9 feature tests; score 4.0 = added/40 + files + requirements/2 (easy < 3.5 <= medium < 5.5 <= hard)",
+  "models": {
+    "proposer": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+    "novelty_judge": "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "spec_writer": "gemini:gemini-3.6-flash",
+    "solver": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+    "test_writer": "nvidia:moonshotai/kimi-k3.1-pro",
+    "ablator": "gemini:gemini-3.5-flash-lite",
+    "solver_alt": "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b"
+  },
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "`Context.__init__` accepts an optional `default_map_chain` parameter. If `default_map_chain` is provided and is not a `collections.abc.Sequence` (e.g. an integer), or if any item within the sequence is not a `collections.abc.Mapping`, `Context.__init__` raises a `TypeError`.",
+      "example": "click.Context(cmd, default_map_chain=[123])  # raises TypeError"
+    },
+    {
+      "id": "R2",
+      "text": "The `Context.default_map_chain` read-only property returns a `tuple` of mappings representing the effective precedence order. Mappings from `default_map_chain` appear first in sequence order. If `default_map` is also provided, it is appended as the final, lowest-precedence element. If `default_map_chain` is `None` or omitted, the property returns a 1-tuple containing `default_map` if `default_map` is set, or an empty tuple `()` if neither is set.",
+      "example": "ctx = click.Context(cmd, default_map_chain=[{'a': 1}], default_map={'b': 2})\nctx.default_map_chain  # ({'a': 1}, {'b': 2})"
+    },
+    {
+      "id": "R3",
+      "text": "`Context.lookup_default(name, call=True)` checks each mapping in `default_map_chain` in precedence order (from first to last element) and returns the value from the first mapping containing key `name` where the value is neither `None` nor `click.parser.UNSET`. If `call=True` and the value is a callable, `lookup_default` returns the result of calling the callable with no arguments; if `call=False`, it returns the callable object.",
+      "example": "ctx = click.Context(cmd, default_map_chain=[{'port': 8080}, {'port': 80}])\nctx.lookup_default('port')  # 8080"
+    },
+    {
+      "id": "R4",
+      "text": "If `name` is not present in any mapping in `default_map_chain`, or if all matching entries are `None` or `click.parser.UNSET`, `Context.lookup_default(name)` returns `None`.",
+      "example": "ctx = click.Context(cmd, default_map_chain=[{'port': None}])\nctx.lookup_default('port')  # None"
+    }
+  ],
+  "tests_by_requirement": {
+    "R1": [
+      "test_r1_rejects_non_mapping_items",
+      "test_r1_rejects_non_sequence_chain"
+    ],
+    "R2": [
+      "test_r2_property_handles_none_empty_and_omitted_chains",
+      "test_r2_property_orders_sources_and_is_read_only"
+    ],
+    "R3": [
+      "test_r3_empty_chain_consults_default_map",
+      "test_r3_lookup_prefers_first_real_value_and_falls_back",
+      "test_r3_lookup_skips_unset_and_controls_callable_evaluation"
+    ],
+    "R4": [
+      "test_r4_all_none_or_unset_entries_return_none",
+      "test_r4_missing_name_returns_none"
+    ]
+  },
+  "fail_to_pass": 9,
+  "pass_to_pass": 2434,
+  "novelty_hits": {
+    "lookup_default@base": 6,
+    "lookup_default@upstream": 6,
+    "_default_map_has@base": 4,
+    "_default_map_has@upstream": 4
+  },
+  "novelty_verdict": {
+    "exists": false,
+    "bug_fix": false,
+    "reason": "The default_map_chain parameter, property, and layered lookup behavior do not exist in the base commit or upstream; only a single default_map is supported. The current default_map/lookup_default/_default_map_has behavior works as documented, so adding a chain of mappings is a new feature rather than a correction of intended behavior."
+  },
+  "check": {
+    "ok": true,
+    "kind": "",
+    "problems": [],
+    "hidden_tests": 9,
+    "fail_to_pass": 9,
+    "passing_on_base": [],
+    "failing_with_patch": [],
+    "regressions": []
+  },
+  "hardening_classes": {
+    "m1": {
+      "class": "equivalent",
+      "reason": "Passing a non-sequence (such as an integer) causes `enumerate()` to raise a `TypeError` anyway, satisfying the requirement that a `TypeError` is raised.",
+      "input": "None",
+      "model": "gemini:gemini-3.5-flash-lite"
+    }
+  },
+  "second_solution": {
+    "reward": 1.0,
+    "error": null,
+    "failing": [],
+    "p2p_failed": [],
+    "status": "passed",
+    "model": "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b"
+  },
+  "mutation": {
+    "total": 28,
+    "killed": 27,
+    "equivalent_or_unspecified": 1,
+    "score": 1.0,
+    "raw_score": 0.964,
+    "mutants": [
+      {
+        "id": "m1",
+        "kind": "remove-raise",
+        "where": "src/click/core.py:517",
+        "description": "src/click/core.py:517 remove-raise: `raise TypeError(\"default_map_chain must be a sequence of mappings\")` -> `pass`",
+        "killed": false,
+        "killed_by_suite": null,
+        "killed_by": [],
+        "error": null,
+        "class": "equivalent",
+        "reason": "Passing a non-sequence (such as an integer) causes `enumerate()` to raise a `TypeError` anyway, satisfying the requirement that a `TypeError` is raised."
+      },
+      {
+        "id": "m2",
+        "kind": "compare",
+        "where": "src/click/core.py:515",
+        "description": "src/click/core.py:515 compare: `default_map_chain is not None` -> `(default_map_chain is None)`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_context_default_map_chain.py::test_r1_rejects_non_mapping_items",
+          "tests/test_tp_context_default_map_chain.py::test_r1_rejects_non_sequence_chain",
+          "tests/test_tp_context_default_map_chain.py::test_r2_property_handles_none_empty_and_omitted_chains"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m3",
+        "kind": "negate-condition",
+        "where": "src/click/core.py:515",
+        "description": "src/click/core.py:515 negate-condition: `default_map_chain is not None` -> `(not (default_map_chain is not None))`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_context_default_map_chain.py::test_r1_rejects_non_mapping_items",
+          "tests/test_tp_context_default_map_chain.py::test_r1_rejects_non_sequence_chain",
+          "tests/test_tp_context_default_map_chain.py::test_r2_property_handles_none_empty_and_omitted_chains"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m4",
+        "kind": "boolop",
+        "where": "src/click/core.py:836",
+        "description": "src/click/core.py:836 boolop: `value is not None and value is not UNSET` -> `(value is not None or value is not UNSET)`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_prefers_first_real_value_and_falls_back",
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_skips_unset_and_controls_callable_evaluation"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m5",
+        "kind": "return-none",
+        "where": "src/click/core.py:664",
+        "description": "src/click/core.py:664 return-none: `return tuple(chain)` -> `return None`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_context_default_map_chain.py::test_r2_property_handles_none_empty_and_omitted_chains",
+          "tests/test_tp_context_default_map_chain.py::test_r2_property_orders_sources_and_is_read_only",
+          "tests/test_tp_context_default_map_chain.py::test_r3_empty_chain_consults_default_map",
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_prefers_first_real_value_and_falls_back",
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_skips_unset_and_controls_callable_evaluation"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m6",
+        "kind": "remove-call",
+        "where": "src/click/core.py:663",
+        "description": "src/click/core.py:663 remove-call: `chain.append(self.default_map)` -> `pass`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_context_default_map_chain.py::test_r2_property_handles_none_empty_and_omitted_chains",
+          "tests/test_tp_context_default_map_chain.py::test_r2_property_orders_sources_and_is_read_only",
+          "tests/test_tp_context_default_map_chain.py::test_r3_empty_chain_consults_default_map",
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_prefers_first_real_value_and_falls_back"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m7",
+        "kind": "remove-raise",
+        "where": "src/click/core.py:520",
+        "description": "src/click/core.py:520 remove-raise: `raise TypeError(f\"default_map_chain[{i}] must be a mapping\")` -> `pass`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_context_default_map_chain.py::test_r1_rejects_non_mapping_items"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m8",
+        "kind": "compare",
+        "where": "src/click/core.py:660",
+        "description": "src/click/core.py:660 compare: `self._default_map_chain is not None` -> `(self._default_map_chain is None)`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_context_default_map_chain.py::test_r2_property_handles_none_empty_and_omitted_chains",
+          "tests/test_tp_context_default_map_chain.py::test_r2_property_orders_sources_and_is_read_only",
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_prefers_first_real_value_and_falls_back",
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_skips_unset_and_controls_callable_evaluation"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m9",
+        "kind": "negate-condition",
+        "where": "src/click/core.py:516",
+        "description": "src/click/core.py:516 negate-condition: `not isinstance(default_map_chain, cabc.Sequence)` -> `(not (not isinstance(default_map_chain, cabc.Sequence)))`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_context_default_map_chain.py::test_r1_rejects_non_mapping_items",
+          "tests/test_tp_context_default_map_chain.py::test_r1_rejects_non_sequence_chain",
+          "tests/test_tp_context_default_map_chain.py::test_r2_property_handles_none_empty_and_omitted_chains",
+          "tests/test_tp_context_default_map_chain.py::test_r2_property_orders_sources_and_is_read_only",
+          "tests/test_tp_context_default_map_chain.py::test_r3_empty_chain_consults_default_map"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m10",
+        "kind": "boolop",
+        "where": "src/click/core.py:837",
+        "description": "src/click/core.py:837 boolop: `call and callable(value)` -> `(call or callable(value))`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_context_default_map_chain.py::test_r3_empty_chain_consults_default_map",
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_prefers_first_real_value_and_falls_back",
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_skips_unset_and_controls_callable_evaluation"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m11",
+        "kind": "return-none",
+        "where": "src/click/core.py:666",
+        "description": "src/click/core.py:666 return-none: `return (self.default_map,)` -> `return None`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_context_default_map_chain.py::test_r2_property_handles_none_empty_and_omitted_chains"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m12",
+        "kind": "compare",
+        "where": "src/click/core.py:662",
+        "description": "src/click/core.py:662 compare: `self.default_map is not None` -> `(self.default_map is None)`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_context_default_map_chain.py::test_r2_property_handles_none_empty_and_omitted_chains",
+          "tests/test_tp_context_default_map_chain.py::test_r2_property_orders_sources_and_is_read_only",
+          "tests/test_tp_context_default_map_chain.py::test_r3_empty_chain_consults_default_map",
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_prefers_first_real_value_and_falls_back"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m13",
+        "kind": "negate-condition",
+        "where": "src/click/core.py:516",
+        "description": "src/click/core.py:516 negate-condition: `not isinstance(default_map_chain, cabc.Sequence)` -> `(isinstance(default_map_chain, cabc.Sequence))`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_context_default_map_chain.py::test_r1_rejects_non_mapping_items",
+          "tests/test_tp_context_default_map_chain.py::test_r1_rejects_non_sequence_chain",
+          "tests/test_tp_context_default_map_chain.py::test_r2_property_handles_none_empty_and_omitted_chains",
+          "tests/test_tp_context_default_map_chain.py::test_r2_property_orders_sources_and_is_read_only",
+          "tests/test_tp_context_default_map_chain.py::test_r3_empty_chain_consults_default_map"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m14",
+        "kind": "return-none",
+        "where": "src/click/core.py:668",
+        "description": "src/click/core.py:668 return-none: `return ()` -> `return None`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_context_default_map_chain.py::test_r2_property_handles_none_empty_and_omitted_chains"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m15",
+        "kind": "compare",
+        "where": "src/click/core.py:665",
+        "description": "src/click/core.py:665 compare: `self.default_map is not None` -> `(self.default_map is None)`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_context_default_map_chain.py::test_r2_property_handles_none_empty_and_omitted_chains"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m16",
+        "kind": "negate-condition",
+        "where": "src/click/core.py:519",
+        "description": "src/click/core.py:519 negate-condition: `not isinstance(mapping, cabc.Mapping)` -> `(not (not isinstance(mapping, cabc.Mapping)))`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_context_default_map_chain.py::test_r1_rejects_non_mapping_items",
+          "tests/test_tp_context_default_map_chain.py::test_r2_property_orders_sources_and_is_read_only",
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_prefers_first_real_value_and_falls_back",
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_skips_unset_and_controls_callable_evaluation",
+          "tests/test_tp_context_default_map_chain.py::test_r4_all_none_or_unset_entries_return_none"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m17",
+        "kind": "return-none",
+        "where": "src/click/core.py:838",
+        "description": "src/click/core.py:838 return-none: `return value()` -> `return None`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_skips_unset_and_controls_callable_evaluation"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m18",
+        "kind": "compare",
+        "where": "src/click/core.py:834",
+        "description": "src/click/core.py:834 compare: `name in mapping` -> `(name not in mapping)`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_context_default_map_chain.py::test_r3_empty_chain_consults_default_map",
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_prefers_first_real_value_and_falls_back",
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_skips_unset_and_controls_callable_evaluation",
+          "tests/test_tp_context_default_map_chain.py::test_r4_missing_name_returns_none"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m19",
+        "kind": "negate-condition",
+        "where": "src/click/core.py:519",
+        "description": "src/click/core.py:519 negate-condition: `not isinstance(mapping, cabc.Mapping)` -> `(isinstance(mapping, cabc.Mapping))`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_context_default_map_chain.py::test_r1_rejects_non_mapping_items",
+          "tests/test_tp_context_default_map_chain.py::test_r2_property_orders_sources_and_is_read_only",
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_prefers_first_real_value_and_falls_back",
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_skips_unset_and_controls_callable_evaluation",
+          "tests/test_tp_context_default_map_chain.py::test_r4_all_none_or_unset_entries_return_none"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m20",
+        "kind": "return-none",
+        "where": "src/click/core.py:839",
+        "description": "src/click/core.py:839 return-none: `return value` -> `return None`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_context_default_map_chain.py::test_r3_empty_chain_consults_default_map",
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_prefers_first_real_value_and_falls_back",
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_skips_unset_and_controls_callable_evaluation"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m21",
+        "kind": "compare",
+        "where": "src/click/core.py:836",
+        "description": "src/click/core.py:836 compare: `value is not None` -> `(value is None)`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_context_default_map_chain.py::test_r3_empty_chain_consults_default_map",
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_prefers_first_real_value_and_falls_back",
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_skips_unset_and_controls_callable_evaluation"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m22",
+        "kind": "negate-condition",
+        "where": "src/click/core.py:660",
+        "description": "src/click/core.py:660 negate-condition: `self._default_map_chain is not None` -> `(not (self._default_map_chain is not None))`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_context_default_map_chain.py::test_r2_property_handles_none_empty_and_omitted_chains",
+          "tests/test_tp_context_default_map_chain.py::test_r2_property_orders_sources_and_is_read_only",
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_prefers_first_real_value_and_falls_back",
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_skips_unset_and_controls_callable_evaluation"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m23",
+        "kind": "compare",
+        "where": "src/click/core.py:836",
+        "description": "src/click/core.py:836 compare: `value is not UNSET` -> `(value is UNSET)`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_context_default_map_chain.py::test_r3_empty_chain_consults_default_map",
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_prefers_first_real_value_and_falls_back",
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_skips_unset_and_controls_callable_evaluation",
+          "tests/test_tp_context_default_map_chain.py::test_r4_all_none_or_unset_entries_return_none"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m24",
+        "kind": "negate-condition",
+        "where": "src/click/core.py:662",
+        "description": "src/click/core.py:662 negate-condition: `self.default_map is not None` -> `(not (self.default_map is not None))`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_context_default_map_chain.py::test_r2_property_handles_none_empty_and_omitted_chains",
+          "tests/test_tp_context_default_map_chain.py::test_r2_property_orders_sources_and_is_read_only",
+          "tests/test_tp_context_default_map_chain.py::test_r3_empty_chain_consults_default_map",
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_prefers_first_real_value_and_falls_back"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m25",
+        "kind": "negate-condition",
+        "where": "src/click/core.py:665",
+        "description": "src/click/core.py:665 negate-condition: `self.default_map is not None` -> `(not (self.default_map is not None))`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_context_default_map_chain.py::test_r2_property_handles_none_empty_and_omitted_chains"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m26",
+        "kind": "negate-condition",
+        "where": "src/click/core.py:834",
+        "description": "src/click/core.py:834 negate-condition: `name in mapping` -> `(not (name in mapping))`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_context_default_map_chain.py::test_r3_empty_chain_consults_default_map",
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_prefers_first_real_value_and_falls_back",
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_skips_unset_and_controls_callable_evaluation",
+          "tests/test_tp_context_default_map_chain.py::test_r4_missing_name_returns_none"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m27",
+        "kind": "negate-condition",
+        "where": "src/click/core.py:836",
+        "description": "src/click/core.py:836 negate-condition: `value is not None and value is not UNSET` -> `(not (value is not None and value is not UNSET))`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_context_default_map_chain.py::test_r3_empty_chain_consults_default_map",
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_prefers_first_real_value_and_falls_back",
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_skips_unset_and_controls_callable_evaluation"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m28",
+        "kind": "negate-condition",
+        "where": "src/click/core.py:837",
+        "description": "src/click/core.py:837 negate-condition: `call and callable(value)` -> `(not (call and callable(value)))`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_context_default_map_chain.py::test_r3_empty_chain_consults_default_map",
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_prefers_first_real_value_and_falls_back",
+          "tests/test_tp_context_default_map_chain.py::test_r3_lookup_skips_unset_and_controls_callable_evaluation"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      }
+    ]
+  },
+  "ablation": [
+    {
+      "requirement": "R1",
+      "tests": 2,
+      "failed_own": 2,
+      "failed_other": {},
+      "reward": 0.7778,
+      "isolated": true,
+      "status": "detected",
+      "error": null
+    },
+    {
+      "requirement": "R2",
+      "tests": 2,
+      "failed_own": 1,
+      "failed_other": {
+        "R3": 1
+      },
+      "reward": 0.7778,
+      "isolated": false,
+      "status": "detected",
+      "error": null
+    },
+    {
+      "requirement": "R3",
+      "status": "no-variant"
+    },
+    {
+      "requirement": "R4",
+      "tests": 2,
+      "failed_own": 1,
+      "failed_other": {
+        "R3": 1
+      },
+      "reward": 0.7778,
+      "isolated": false,
+      "status": "detected",
+      "error": null
+    }
+  ],
+  "similarity": {
+    "closest": "add-max-retries-to-prompt",
+    "score": 0.029,
+    "symbols": [
+      "src/click/core.py:Context",
+      "src/click/core.py:Context.__init__",
+      "src/click/core.py:Context.default_map_chain",
+      "src/click/core.py:Context.lookup_default"
+    ]
+  },
+  "hardcoding_check": {
+    "R1": [
+      "17",
+      "invalid",
+      "not-a-mapping"
+    ],
+    "R2": [
+      "east",
+      "empty-list",
+      "empty-tuple",
+      "legacy",
+      "region",
+      "tier",
+      "with-default"
+    ],
+    "R3": [
+      "120",
+      "42",
+      "90",
+      "answer",
+      "called",
+      "empty-chain",
+      "enabled",
+      "fallback-token",
+      "from-chain",
+      "from-default",
+      "generated-token",
+      "lower-precedence"
+    ],
+    "R4": [
+      "absent",
+      "empty-values",
+      "missing",
+      "other"
+    ]
+  },
+  "leaks": [],
+  "package_validation": {
+    "nop": {
+      "mode": "full",
+      "reward": 0.0,
+      "error": null,
+      "fail_to_pass_passed": 0,
+      "fail_to_pass_total": 9,
+      "pass_to_pass_failed": 0,
+      "pass_to_pass_total": 2434,
+      "seconds": 6.79
+    },
+    "oracle": [
+      {
+        "mode": "full",
+        "reward": 1.0,
+        "error": null,
+        "fail_to_pass_passed": 9,
+        "fail_to_pass_total": 9,
+        "pass_to_pass_failed": 0,
+        "pass_to_pass_total": 2434,
+        "seconds": 6.78
+      },
+      {
+        "mode": "feature",
+        "reward": 1.0,
+        "error": null,
+        "fail_to_pass_passed": 9,
+        "fail_to_pass_total": 9,
+        "pass_to_pass_failed": 0,
+        "pass_to_pass_total": 0,
+        "seconds": 0.29
+      },
+      {
+        "mode": "feature",
+        "reward": 1.0,
+        "error": null,
+        "fail_to_pass_passed": 9,
+        "fail_to_pass_total": 9,
+        "pass_to_pass_failed": 0,
+        "pass_to_pass_total": 0,
+        "seconds": 0.28
+      }
+    ],
+    "oracle_solution_2": {
+      "mode": "full",
+      "reward": 1.0,
+      "error": null,
+      "fail_to_pass_passed": 9,
+      "fail_to_pass_total": 9,
+      "pass_to_pass_failed": 0,
+      "pass_to_pass_total": 2434,
+      "seconds": 6.8
+    },
+    "ok": true
+  },
+  "history": [
+    {
+      "stage": "novelty",
+      "ok": true,
+      "reason": "The default_map_chain parameter, property, and layered lookup behavior do not exist in the base commit or upstream; only a single default_map is supported. The current default_map/lookup_default/_default_map_has behavior works as documented, so adding a chain of mappings is a new feature rather than a correction of intended behavior."
+    },
+    {
+      "stage": "solution",
+      "model": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+      "patch_lines": 96
+    },
+    {
+      "stage": "check",
+      "round": 0,
+      "ok": true,
+      "kind": "",
+      "problems": [],
+      "hidden_tests": 9,
+      "fail_to_pass": 9,
+      "passing_on_base": [],
+      "failing_with_patch": [],
+      "regressions": []
+    },
+    {
+      "stage": "second-solution",
+      "status": "passed",
+      "reward": 1.0,
+      "failing": 0,
+      "verdict": ""
+    }
+  ]
+}

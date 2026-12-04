@@ -1,0 +1,542 @@
+{
+  "task_id": "click-add-regex-param-type",
+  "title": "Add Regex parameter type for string pattern validation",
+  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "repository": "https://github.com/pallets/click",
+  "release": "8.5.1",
+  "axis": "value-parsing",
+  "area": "types.py",
+  "difficulty": "medium",
+  "difficulty_explanation": "53 added lines in 2 file(s), 4 requirements, 26 feature tests; score 5.3 = added/40 + files + requirements/2 (easy < 3.5 <= medium < 5.5 <= hard)",
+  "models": {
+    "proposer": "gemini:gemini-3.6-flash",
+    "novelty_judge": "gemini:gemini-3.5-flash",
+    "spec_writer": "gemini:gemini-3.6-flash",
+    "solver": "gemini:gemini-3.6-flash",
+    "test_writer": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+    "ablator": "gemini:gemini-3.1-flash-lite",
+    "solver_alt": "gemini:gemini-3.5-flash-lite"
+  },
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "When `convert(value, param, ctx)` or calling a `Regex` instance with a non-`None` string value, if the string matches the specified pattern completely (`fullmatch`), return the string value unchanged.",
+      "example": "click.Regex(r\"^[0-9]+$\").convert(\"123\", None, None) -> \"123\""
+    },
+    {
+      "id": "R2",
+      "text": "When `case_sensitive` is `False`, pattern matching must ignore character case (`re.IGNORECASE`), whether `pattern` was passed as a raw string or a precompiled `re.Pattern` object. When `case_sensitive` is `True` (default), character casing must be strictly matched.",
+      "example": "click.Regex(r\"^[a-z]+$\", case_sensitive=False).convert(\"ABC\", None, None) -> \"ABC\""
+    },
+    {
+      "id": "R3",
+      "text": "When the input string does not match the pattern completely, raise a `click.BadParameter` exception containing the message formatted as `f\"{value!r} does not match pattern {pattern_str!r}.\"` where `pattern_str` is the string representation of the regular expression pattern.",
+      "example": "click.Regex(r\"^[0-9]+$\").convert(\"abc\", None, None) raises BadParameter(\"'abc' does not match pattern '^[0-9]+$'.\")"
+    },
+    {
+      "id": "R4",
+      "text": "Calling `to_info_dict()` on a `Regex` instance returns a `RegexInfoDict` dictionary retaining all standard `ParamTypeInfoDict` fields (`\"param_type\"`: `\"Regex\"`, `\"name\"`: `\"regex\"`) and adding keys `\"pattern\"` (set to the string pattern) and `\"case_sensitive\"` (set to the boolean flag).",
+      "example": "click.Regex(r\"^[a-z]+$\", case_sensitive=False).to_info_dict() -> {\"param_type\": \"Regex\", \"name\": \"regex\", \"pattern\": \"^[a-z]+$\", \"case_sensitive\": False}"
+    }
+  ],
+  "tests_by_requirement": {
+    "R1": [
+      "test_r1_convert_matching_string_returns_unchanged",
+      "test_r1_convert_matching_string_with_different_pattern",
+      "test_r1_convert_none_returns_none",
+      "test_r1_direct_call_equivalent_to_convert",
+      "test_r1_direct_call_none_returns_none",
+      "test_r1_empty_string_fails_when_pattern_requires_content",
+      "test_r1_empty_string_matches_when_pattern_allows",
+      "test_r1_pattern_attribute_is_compiled"
+    ],
+    "R2": [
+      "test_r2_case_insensitive_matches_uppercase",
+      "test_r2_case_insensitive_with_precompiled_pattern",
+      "test_r2_case_sensitive_true_strict_matching",
+      "test_r2_case_sensitive_true_with_precompiled_pattern",
+      "test_r2_pattern_attribute_flags_match_case_sensitivity",
+      "test_r2_precompiled_pattern_flags_respected_when_case_sensitive_false",
+      "test_r2_precompiled_pattern_flags_respected_when_case_sensitive_true"
+    ],
+    "R3": [
+      "test_r3_error_message_uses_pattern_string_for_precompiled",
+      "test_r3_message_format_exact",
+      "test_r3_non_matching_message_format",
+      "test_r3_non_matching_raises_badparameter"
+    ],
+    "R4": [
+      "test_r4_class_attribute_name_is_regex",
+      "test_r4_param_type_and_name_in_info_dict",
+      "test_r4_regex_exported_from_click_and_click_types",
+      "test_r4_regex_info_dict_type_exists",
+      "test_r4_to_info_dict_contains_required_keys",
+      "test_r4_to_info_dict_returns_regex_info_dict_type",
+      "test_r4_to_info_dict_values_correct"
+    ]
+  },
+  "fail_to_pass": 26,
+  "pass_to_pass": 2434,
+  "novelty_hits": {},
+  "novelty_verdict": {
+    "exists": false,
+    "bug_fix": false,
+    "reason": "Click currently does not provide a built-in `Regex` parameter type for regular expression string validation, making this a new feature proposal."
+  },
+  "check": {
+    "ok": true,
+    "kind": "",
+    "problems": [],
+    "hidden_tests": 26,
+    "fail_to_pass": 26,
+    "passing_on_base": [],
+    "failing_with_patch": [],
+    "regressions": []
+  },
+  "hardening_classes": {
+    "m9": {
+      "class": "gap",
+      "reason": "The flag '1' corresponds to 're.I' (re.IGNORECASE) in some older Python versions or is a common confusion, but in modern Python, 're.I' is 2. Setting flags to 1 is equivalent to 're.I' in some contexts or an invalid/unexpected flag. If the implementation intended to use '0' (no flags) for case-sensitive matching, changing it to '1' (which is 're.I' in some older implementations or potentially 're.IGNORECASE' depending on the environment) forces case-insensitive matching even when 'case_sensitive=True' is requested. This breaks the requirement that 'case_sensitive=True' must be strictly matched.",
+      "input": "click.Regex(r'^[a-z]+$', case_sensitive=True).convert('ABC', None, None)",
+      "model": "gemini:gemini-3.1-flash-lite"
+    }
+  },
+  "second_solution": {
+    "reward": 0.8846,
+    "error": null,
+    "failing": [
+      "tests/test_tp_add_regex_param_type.py::test_r1_convert_none_returns_none",
+      "tests/test_tp_add_regex_param_type.py::test_r3_error_message_uses_pattern_string_for_precompiled",
+      "tests/test_tp_add_regex_param_type.py::test_r3_message_format_exact"
+    ],
+    "p2p_failed": [],
+    "status": "failed",
+    "diagnosis": {
+      "verdict": "solution",
+      "explanation": "The implementation fails to handle the `None` case correctly in `convert()`, as it converts `None` to the string `'None'` instead of returning `None` immediately. Additionally, the `to_info_dict()` method incorrectly sets the `param_type` key to `'Regex'` (capitalized), while the specification and requirements explicitly state the `param_type` should be `'Regex'` but the `name` attribute is `'regex'`, and the `to_info_dict` requirement says: `\"param_type\": \"Regex\"`. However, the reference implementation's `to_info_dict` calls `super().to_info_dict()`, which likely overrides the `param_type` to `'string'` or similar, causing a mismatch. The primary failure is the `None` handling.",
+      "fix": "In `src/click/types.py`, update the `convert` method to return `None` if the input `value` is `None`. Also, ensure `to_info_dict` explicitly sets `param_type` to `'Regex'` after calling `super().to_info_dict()` to ensure the correct value is returned.",
+      "model": "gemini:gemini-3.1-flash-lite"
+    },
+    "model": "gemini:gemini-3.5-flash-lite"
+  },
+  "mutation": {
+    "total": 12,
+    "killed": 11,
+    "equivalent_or_unspecified": 0,
+    "score": 0.917,
+    "raw_score": 0.917,
+    "mutants": [
+      {
+        "id": "m1",
+        "kind": "compare",
+        "where": "src/click/types.py:380",
+        "description": "src/click/types.py:380 compare: `value is None` -> `(value is not None)`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_add_regex_param_type.py::test_r1_convert_matching_string_returns_unchanged",
+          "tests/test_tp_add_regex_param_type.py::test_r1_convert_matching_string_with_different_pattern",
+          "tests/test_tp_add_regex_param_type.py::test_r1_convert_none_returns_none",
+          "tests/test_tp_add_regex_param_type.py::test_r1_direct_call_equivalent_to_convert",
+          "tests/test_tp_add_regex_param_type.py::test_r1_empty_string_fails_when_pattern_requires_content"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m2",
+        "kind": "negate-condition",
+        "where": "src/click/types.py:356",
+        "description": "src/click/types.py:356 negate-condition: `isinstance(pattern, re.Pattern)` -> `(not (isinstance(pattern, re.Pattern)))`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_add_regex_param_type.py::test_r1_convert_matching_string_returns_unchanged",
+          "tests/test_tp_add_regex_param_type.py::test_r1_convert_matching_string_with_different_pattern",
+          "tests/test_tp_add_regex_param_type.py::test_r1_convert_none_returns_none",
+          "tests/test_tp_add_regex_param_type.py::test_r1_direct_call_equivalent_to_convert",
+          "tests/test_tp_add_regex_param_type.py::test_r1_direct_call_none_returns_none"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m3",
+        "kind": "return-none",
+        "where": "src/click/types.py:371",
+        "description": "src/click/types.py:371 return-none: `return {\n            \"pattern\": self.pattern.pattern,\n            \"case_sensitive\": self.c` -> `return None`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_add_regex_param_type.py::test_r4_param_type_and_name_in_info_dict",
+          "tests/test_tp_add_regex_param_type.py::test_r4_to_info_dict_contains_required_keys",
+          "tests/test_tp_add_regex_param_type.py::test_r4_to_info_dict_returns_regex_info_dict_type",
+          "tests/test_tp_add_regex_param_type.py::test_r4_to_info_dict_values_correct"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m4",
+        "kind": "constant",
+        "where": "src/click/types.py:352",
+        "description": "src/click/types.py:352 constant: `True` -> `False`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_add_regex_param_type.py::test_r3_error_message_uses_pattern_string_for_precompiled",
+          "tests/test_tp_add_regex_param_type.py::test_r3_message_format_exact"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m5",
+        "kind": "remove-call",
+        "where": "src/click/types.py:386",
+        "description": "src/click/types.py:386 remove-call: `self.fail(\n                _(\"'{value}' does not match pattern '{pattern}'.\").format(\n    ` -> `pass`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_add_regex_param_type.py::test_r1_empty_string_fails_when_pattern_requires_content",
+          "tests/test_tp_add_regex_param_type.py::test_r2_case_sensitive_true_strict_matching",
+          "tests/test_tp_add_regex_param_type.py::test_r2_case_sensitive_true_with_precompiled_pattern",
+          "tests/test_tp_add_regex_param_type.py::test_r3_error_message_uses_pattern_string_for_precompiled",
+          "tests/test_tp_add_regex_param_type.py::test_r3_message_format_exact"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m6",
+        "kind": "compare",
+        "where": "src/click/types.py:385",
+        "description": "src/click/types.py:385 compare: `self.pattern.fullmatch(value) is None` -> `(self.pattern.fullmatch(value) is not None)`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_add_regex_param_type.py::test_r1_convert_matching_string_returns_unchanged",
+          "tests/test_tp_add_regex_param_type.py::test_r1_convert_matching_string_with_different_pattern",
+          "tests/test_tp_add_regex_param_type.py::test_r1_direct_call_equivalent_to_convert",
+          "tests/test_tp_add_regex_param_type.py::test_r1_empty_string_fails_when_pattern_requires_content",
+          "tests/test_tp_add_regex_param_type.py::test_r1_empty_string_matches_when_pattern_allows"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m7",
+        "kind": "negate-condition",
+        "where": "src/click/types.py:363",
+        "description": "src/click/types.py:363 negate-condition: `not case_sensitive` -> `(not (not case_sensitive))`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_add_regex_param_type.py::test_r2_case_insensitive_matches_uppercase",
+          "tests/test_tp_add_regex_param_type.py::test_r2_case_insensitive_with_precompiled_pattern",
+          "tests/test_tp_add_regex_param_type.py::test_r2_case_sensitive_true_strict_matching",
+          "tests/test_tp_add_regex_param_type.py::test_r2_case_sensitive_true_with_precompiled_pattern",
+          "tests/test_tp_add_regex_param_type.py::test_r2_pattern_attribute_flags_match_case_sensitivity"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m8",
+        "kind": "return-none",
+        "where": "src/click/types.py:394",
+        "description": "src/click/types.py:394 return-none: `return value` -> `return None`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_add_regex_param_type.py::test_r1_convert_matching_string_returns_unchanged",
+          "tests/test_tp_add_regex_param_type.py::test_r1_convert_matching_string_with_different_pattern",
+          "tests/test_tp_add_regex_param_type.py::test_r1_direct_call_equivalent_to_convert",
+          "tests/test_tp_add_regex_param_type.py::test_r1_empty_string_matches_when_pattern_allows",
+          "tests/test_tp_add_regex_param_type.py::test_r2_case_insensitive_matches_uppercase"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m9",
+        "kind": "constant",
+        "where": "src/click/types.py:361",
+        "description": "src/click/types.py:361 constant: `0` -> `1`",
+        "killed": false,
+        "killed_by_suite": null,
+        "killed_by": [],
+        "error": null,
+        "class": "gap",
+        "reason": "The flag '1' corresponds to 're.I' (re.IGNORECASE) in some older Python versions or is a common confusion, but in modern Python, 're.I' is 2. Setting flags to 1 is equivalent to 're.I' in some contexts or an invalid/unexpected flag. If the implementation intended to use '0' (no flags) for case-sensitive matching, changing it to '1' (which is 're.I' in some older implementations or potentially 're.IGNORECASE' depending on the environment) forces case-insensitive matching even when 'case_sensitive=True' is requested. This breaks the requirement that 'case_sensitive=True' must be strictly matched."
+      },
+      {
+        "id": "m10",
+        "kind": "negate-condition",
+        "where": "src/click/types.py:363",
+        "description": "src/click/types.py:363 negate-condition: `not case_sensitive` -> `(case_sensitive)`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_add_regex_param_type.py::test_r2_case_insensitive_matches_uppercase",
+          "tests/test_tp_add_regex_param_type.py::test_r2_case_insensitive_with_precompiled_pattern",
+          "tests/test_tp_add_regex_param_type.py::test_r2_case_sensitive_true_strict_matching",
+          "tests/test_tp_add_regex_param_type.py::test_r2_case_sensitive_true_with_precompiled_pattern",
+          "tests/test_tp_add_regex_param_type.py::test_r2_pattern_attribute_flags_match_case_sensitivity"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m11",
+        "kind": "negate-condition",
+        "where": "src/click/types.py:380",
+        "description": "src/click/types.py:380 negate-condition: `value is None` -> `(not (value is None))`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_add_regex_param_type.py::test_r1_convert_matching_string_returns_unchanged",
+          "tests/test_tp_add_regex_param_type.py::test_r1_convert_matching_string_with_different_pattern",
+          "tests/test_tp_add_regex_param_type.py::test_r1_convert_none_returns_none",
+          "tests/test_tp_add_regex_param_type.py::test_r1_direct_call_equivalent_to_convert",
+          "tests/test_tp_add_regex_param_type.py::test_r1_empty_string_fails_when_pattern_requires_content"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m12",
+        "kind": "negate-condition",
+        "where": "src/click/types.py:385",
+        "description": "src/click/types.py:385 negate-condition: `self.pattern.fullmatch(value) is None` -> `(not (self.pattern.fullmatch(value) is None))`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_add_regex_param_type.py::test_r1_convert_matching_string_returns_unchanged",
+          "tests/test_tp_add_regex_param_type.py::test_r1_convert_matching_string_with_different_pattern",
+          "tests/test_tp_add_regex_param_type.py::test_r1_direct_call_equivalent_to_convert",
+          "tests/test_tp_add_regex_param_type.py::test_r1_empty_string_fails_when_pattern_requires_content",
+          "tests/test_tp_add_regex_param_type.py::test_r1_empty_string_matches_when_pattern_allows"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      }
+    ]
+  },
+  "ablation": [
+    {
+      "requirement": "R1",
+      "tests": 8,
+      "failed_own": 4,
+      "failed_other": {
+        "R2": 2
+      },
+      "reward": 0.7692,
+      "isolated": false,
+      "status": "detected",
+      "error": null
+    },
+    {
+      "requirement": "R2",
+      "tests": 7,
+      "failed_own": 5,
+      "failed_other": {},
+      "reward": 0.8077,
+      "isolated": true,
+      "status": "detected",
+      "error": null
+    },
+    {
+      "requirement": "R3",
+      "tests": 4,
+      "failed_own": 4,
+      "failed_other": {
+        "R1": 1,
+        "R2": 2
+      },
+      "reward": 0.7308,
+      "isolated": false,
+      "status": "detected",
+      "error": null
+    },
+    {
+      "requirement": "R4",
+      "tests": 7,
+      "failed_own": 2,
+      "failed_other": {},
+      "reward": 0.9231,
+      "isolated": true,
+      "status": "detected",
+      "error": null
+    }
+  ],
+  "similarity": {
+    "closest": null,
+    "score": 0.0,
+    "symbols": [
+      "src/click/__init__.py:<module>",
+      "src/click/types.py:<module>",
+      "src/click/types.py:Regex",
+      "src/click/types.py:Regex.__init__",
+      "src/click/types.py:Regex.convert",
+      "src/click/types.py:Regex.to_info_dict",
+      "src/click/types.py:RegexInfoDict"
+    ]
+  },
+  "hardcoding_check": {
+    "R1": [
+      "AB-1234",
+      "^$",
+      "^.+$",
+      "^[A-Z]{2}-\\d{4}$"
+    ],
+    "R2": [
+      "XYZ"
+    ],
+    "R3": [
+      "'abc-123' does not match pattern '^[A-Z]{3}-\\d{3}$'."
+    ],
+    "R4": [
+      "^\\d+$"
+    ]
+  },
+  "leaks": [],
+  "package_validation": {
+    "nop": {
+      "mode": "full",
+      "reward": 0.0,
+      "error": null,
+      "fail_to_pass_passed": 0,
+      "fail_to_pass_total": 26,
+      "pass_to_pass_failed": 0,
+      "pass_to_pass_total": 2434,
+      "seconds": 6.9
+    },
+    "oracle": [
+      {
+        "mode": "full",
+        "reward": 1.0,
+        "error": null,
+        "fail_to_pass_passed": 26,
+        "fail_to_pass_total": 26,
+        "pass_to_pass_failed": 0,
+        "pass_to_pass_total": 2434,
+        "seconds": 6.69
+      },
+      {
+        "mode": "feature",
+        "reward": 1.0,
+        "error": null,
+        "fail_to_pass_passed": 26,
+        "fail_to_pass_total": 26,
+        "pass_to_pass_failed": 0,
+        "pass_to_pass_total": 0,
+        "seconds": 0.3
+      },
+      {
+        "mode": "feature",
+        "reward": 1.0,
+        "error": null,
+        "fail_to_pass_passed": 26,
+        "fail_to_pass_total": 26,
+        "pass_to_pass_failed": 0,
+        "pass_to_pass_total": 0,
+        "seconds": 0.3
+      }
+    ],
+    "ok": true
+  },
+  "history": [
+    {
+      "stage": "novelty",
+      "ok": true,
+      "reason": "Click currently does not provide a built-in `Regex` parameter type for regular expression string validation, making this a new feature proposal."
+    },
+    {
+      "stage": "solution",
+      "model": "gemini:gemini-3.6-flash",
+      "patch_lines": 95
+    },
+    {
+      "stage": "tests-lint",
+      "problems": [
+        "test_regex_exported_from_click: test names must start with test_r<N>_ for the requirement they check",
+        "test_regex_exported_from_click_types: test names must start with test_r<N>_ for the requirement they check",
+        "test_regex_info_dict_exported: test names must start with test_r<N>_ for the requirement they check",
+        "test_pattern_attribute_is_compiled: test names must start with test_r<N>_ for the requirement they check",
+        "test_precompiled_pattern_stored: test names must start with test_r<N>_ for the requirement they check",
+        "test_existing_param_types_still_work: test names must start with test_r<N>_ for the requirement they check",
+        "test_choice_still_works: test names must start with test_r<N>_ for the requirement they check",
+        "test_datetime_still_works: test names must start with test_r<N>_ for the requirement they check",
+        "test_cli_integration_valid: test names must start with test_r<N>_ for the requirement they check",
+        "test_cli_integration_invalid: test names must start with test_r<N>_ for the requirement they check"
+      ]
+    },
+    {
+      "stage": "tests-dropped",
+      "tests": "test_choice_still_works, test_cli_integration_case_insensitive, test_cli_integration_invalid, test_cli_integration_valid, test_datetime_still_works, test_existing_param_types_still_work, test_precompiled_pattern_stored, test_regex_exported_from_click, test_regex_exported_from_click_types, test_regex_info_dict_exported, test_regex_name_attribute, test_regex_unicode_case_insensitive, test_regex_unicode_pattern, test_regex_with_empty_string_match, test_regex_with_empty_string_no_match",
+      "reason": "broke a test-writing rule"
+    },
+    {
+      "stage": "check",
+      "round": 0,
+      "ok": false,
+      "kind": "diagnose",
+      "problems": [
+        "2 hidden tests fail with the reference implementation"
+      ],
+      "hidden_tests": 13,
+      "fail_to_pass": 11,
+      "passing_on_base": [],
+      "failing_with_patch": [
+        "tests/test_tp_add_regex_param_type.py::test_r1_convert_none_returns_none",
+        "tests/test_tp_add_regex_param_type.py::test_r3_message_format_exact"
+      ],
+      "regressions": []
+    },
+    {
+      "stage": "diagnosis",
+      "round": 0,
+      "verdict": "solution",
+      "explanation": "The reference solution fails the constraint 'Calling a Regex instance with None must return None without performing validation or raising an error.' because `convert()` attempts to run regex matching on `None` without checking for it first, raising a TypeError.",
+      "fix": "Update `Regex.convert` in `src/click/types.py` to check `if value is None: return None` before performing validation.",
+      "model": "gemini:gemini-3.5-flash-lite"
+    },
+    {
+      "stage": "check",
+      "round": 1,
+      "ok": true,
+      "kind": "",
+      "problems": [],
+      "hidden_tests": 13,
+      "fail_to_pass": 13,
+      "passing_on_base": [],
+      "failing_with_patch": [],
+      "regressions": []
+    },
+    {
+      "stage": "harden",
+      "gaps": 1,
+      "tests_added": "test_r1_direct_call_equivalent_to_convert, test_r1_direct_call_none_returns_none, test_r2_case_sensitive_true_with_precompiled_pattern, test_r2_pattern_attribute_flags_match_case_sensitivity, test_r2_precompiled_pattern_flags_respected_when_case_sensitive_false, test_r2_precompiled_pattern_flags_respected_when_case_sensitive_true, test_r3_error_message_uses_pattern_string_for_precompiled, test_r4_regex_info_dict_type_exists, test_r4_regex_exported_from_click_and_click_types, test_r4_class_attribute_name_is_regex, test_r4_to_info_dict_returns_regex_info_dict_type, test_r1_empty_string_matches_when_pattern_allows, test_r1_empty_string_fails_when_pattern_requires_content",
+      "kept": 13
+    },
+    {
+      "stage": "second-solution",
+      "status": "failed",
+      "reward": 0.8846,
+      "failing": 3,
+      "verdict": "solution"
+    }
+  ]
+}

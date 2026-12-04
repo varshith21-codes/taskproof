@@ -1,0 +1,415 @@
+{
+  "generated": "2026-12-04 18:43:45",
+  "target": "pallets/click",
+  "release": "8.5.1",
+  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+  "executor": "docker",
+  "model_mode": "auto",
+  "seconds": 7494,
+  "baseline": {
+    "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+    "executor": "docker",
+    "repeats": 3,
+    "counts": {
+      "passed": 2434,
+      "xfailed": 1,
+      "skipped": 24
+    },
+    "flaky": [],
+    "preexisting_failures": [],
+    "seconds": [
+      6.78,
+      6.81,
+      6.71
+    ]
+  },
+  "accepted": [
+    {
+      "task_id": "click-add-regex-param-type",
+      "title": "Add Regex parameter type for string pattern validation",
+      "axis": "value-parsing",
+      "area": "types.py",
+      "requirements": 4,
+      "fail_to_pass": 26,
+      "nop": 0.0,
+      "oracle": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "second_solution": "failed",
+      "mutation_score": 0.917,
+      "mutants": "11/12",
+      "ablations_detected": "4/4",
+      "difficulty": "medium",
+      "seconds": 74.5
+    },
+    {
+      "task_id": "click-add-max-retries-to-prompt",
+      "title": "Add max_retries parameter to prompt() for retry limits",
+      "axis": "stateful-interaction",
+      "area": "termui.py",
+      "requirements": 6,
+      "fail_to_pass": 13,
+      "nop": 0.0,
+      "oracle": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "second_solution": "passed",
+      "mutation_score": 0.533,
+      "mutants": "8/15",
+      "ablations_detected": "2/6",
+      "difficulty": "medium",
+      "seconds": 151.9
+    },
+    {
+      "task_id": "click-group-command-aliases",
+      "title": "Add command alias support to Group for dispatch resolution",
+      "axis": "lookup-dispatch",
+      "area": "core.py:Group",
+      "requirements": 6,
+      "fail_to_pass": 26,
+      "nop": 0.0,
+      "oracle": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "second_solution": "passed",
+      "mutation_score": 0.966,
+      "mutants": "28/29",
+      "ablations_detected": "6/6",
+      "difficulty": "medium",
+      "seconds": 596.1
+    },
+    {
+      "task_id": "click-context-default-map-chain",
+      "title": "Add default_map_chain to Context for layered configuration precedence",
+      "axis": "configuration-precedence",
+      "area": "core.py:Context",
+      "requirements": 4,
+      "fail_to_pass": 9,
+      "nop": 0.0,
+      "oracle": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "second_solution": "passed",
+      "mutation_score": 1.0,
+      "mutants": "27/28",
+      "ablations_detected": "3/4",
+      "difficulty": "medium",
+      "seconds": 1885.9
+    },
+    {
+      "task_id": "click-parameter-validation-rules-introspection",
+      "title": "Add Parameter.get_validation_rules() for constraint introspection",
+      "axis": "introspection",
+      "area": "core.py:Parameter",
+      "requirements": 6,
+      "fail_to_pass": 21,
+      "nop": 0.0,
+      "oracle": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "second_solution": "failed",
+      "mutation_score": 1.0,
+      "mutants": "18/18",
+      "ablations_detected": "5/6",
+      "difficulty": "medium",
+      "seconds": 3742.2
+    }
+  ],
+  "similarity": {
+    "tasks": [
+      "click-add-regex-param-type",
+      "click-add-max-retries-to-prompt",
+      "click-group-command-aliases",
+      "click-context-default-map-chain",
+      "click-parameter-validation-rules-introspection"
+    ],
+    "matrix": [
+      [
+        1.0,
+        0.027,
+        0.015,
+        0.023,
+        0.047
+      ],
+      [
+        0.027,
+        1.0,
+        0.008,
+        0.031,
+        0.026
+      ],
+      [
+        0.015,
+        0.008,
+        1.0,
+        0.027,
+        0.021
+      ],
+      [
+        0.023,
+        0.031,
+        0.027,
+        1.0,
+        0.017
+      ],
+      [
+        0.047,
+        0.026,
+        0.021,
+        0.017,
+        1.0
+      ]
+    ]
+  },
+  "rejected": [
+    {
+      "slug": "mutually-exclusive-option",
+      "title": "Add mutually_exclusive option to Option class",
+      "stage": "spec",
+      "area": "core.py:Option",
+      "axis": "cross-parameter-rules",
+      "reasons": [
+        "validation still failing after 3 repair rounds: the change breaks 2434 existing tests: tests/test_abort_interrupt.py::test_interrupt_while_exiting_after_success, tests/test_abort_interrupt.py::test_interrupt_while_reporting_abort[body-1], tests/test_abort_interrupt.py::test_interrupt_while_reporting_abort[body-2], tests/test_abort_interrupt.py::test_interrupt_while_reporting_abort[body-None], tests/test_abort_interrupt.py::test_interrupt_while_reporting_abort[prompt-1], tests/test_abort_interrupt.py::test_interrupt_while_reporting_abort[prompt-None], tests/test_abort_interrupt.py::test_interrupt_while_reporting_error, tests/test_abort_interrupt.py::test_late_interrupt_with_disabled_standalone_mode"
+      ]
+    },
+    {
+      "slug": "parser-args-file-prefix",
+      "title": "Add args_file_prefix to OptionParser for argument file expansion",
+      "stage": "spec",
+      "area": "parser.py",
+      "axis": "input-expansion",
+      "reasons": [
+        "validation still failing after 3 repair rounds: 4 hidden tests fail with the reference implementation"
+      ]
+    }
+  ],
+  "model_usage": {
+    "ablator / gemini:gemini-3.1-flash-lite": {
+      "calls": 14,
+      "cached": 3,
+      "prompt_tokens": 89650,
+      "completion_tokens": 3695
+    },
+    "ablator / gemini:gemini-3.5-flash-lite": {
+      "calls": 6,
+      "cached": 3,
+      "prompt_tokens": 29580,
+      "completion_tokens": 1245
+    },
+    "ablator / nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b": {
+      "calls": 2,
+      "cached": 0,
+      "prompt_tokens": 19441,
+      "completion_tokens": 10901
+    },
+    "ablator / openrouter:openrouter/free": {
+      "calls": 4,
+      "cached": 4,
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    },
+    "judge / gemini:gemini-3.1-flash-lite": {
+      "calls": 13,
+      "cached": 5,
+      "prompt_tokens": 45133,
+      "completion_tokens": 1673
+    },
+    "judge / gemini:gemini-3.5-flash": {
+      "calls": 1,
+      "cached": 1,
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    },
+    "judge / gemini:gemini-3.5-flash-lite": {
+      "calls": 5,
+      "cached": 2,
+      "prompt_tokens": 12919,
+      "completion_tokens": 393
+    },
+    "judge / nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b": {
+      "calls": 1,
+      "cached": 0,
+      "prompt_tokens": 3633,
+      "completion_tokens": 534
+    },
+    "judge / openrouter:openrouter/free": {
+      "calls": 2,
+      "cached": 2,
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    },
+    "planner / gemini:gemini-3.6-flash": {
+      "calls": 1,
+      "cached": 1,
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    },
+    "proposer / gemini:gemini-3.6-flash": {
+      "calls": 1,
+      "cached": 1,
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    },
+    "proposer / nvidia:nvidia/nemotron-3-ultra-550b-a55b": {
+      "calls": 3,
+      "cached": 0,
+      "prompt_tokens": 6946,
+      "completion_tokens": 3417
+    },
+    "proposer / openrouter:nvidia/nemotron-3-ultra-550b-a55b:free": {
+      "calls": 2,
+      "cached": 2,
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    },
+    "proposer / openrouter:openrouter/free": {
+      "calls": 1,
+      "cached": 1,
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    },
+    "solver / gemini:gemini-3.6-flash": {
+      "calls": 10,
+      "cached": 6,
+      "prompt_tokens": 39537,
+      "completion_tokens": 5714
+    },
+    "solver / nvidia:nvidia/nemotron-3-ultra-550b-a55b": {
+      "calls": 3,
+      "cached": 0,
+      "prompt_tokens": 23896,
+      "completion_tokens": 15004
+    },
+    "solver / openrouter:nvidia/nemotron-3-ultra-550b-a55b:free": {
+      "calls": 1,
+      "cached": 1,
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    },
+    "solver_alt / gemini:gemini-3.5-flash-lite": {
+      "calls": 2,
+      "cached": 2,
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    },
+    "solver_alt / nvidia:minimaxai/minimax-m3.1-flash": {
+      "calls": 1,
+      "cached": 0,
+      "prompt_tokens": 6898,
+      "completion_tokens": 12940
+    },
+    "solver_alt / nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b": {
+      "calls": 2,
+      "cached": 0,
+      "prompt_tokens": 16426,
+      "completion_tokens": 22391
+    },
+    "spec_writer / gemini:gemini-3.6-flash": {
+      "calls": 4,
+      "cached": 2,
+      "prompt_tokens": 10041,
+      "completion_tokens": 2382
+    },
+    "spec_writer / nvidia:nvidia/nemotron-3-ultra-550b-a55b": {
+      "calls": 1,
+      "cached": 0,
+      "prompt_tokens": 4797,
+      "completion_tokens": 1923
+    },
+    "spec_writer / openrouter:nvidia/nemotron-3-ultra-550b-a55b:free": {
+      "calls": 2,
+      "cached": 2,
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    },
+    "test_writer / gemini:gemini-3.5-flash-lite": {
+      "calls": 6,
+      "cached": 5,
+      "prompt_tokens": 6285,
+      "completion_tokens": 213
+    },
+    "test_writer / nvidia:minimaxai/minimax-m3.1-flash": {
+      "calls": 1,
+      "cached": 0,
+      "prompt_tokens": 3323,
+      "completion_tokens": 14321
+    },
+    "test_writer / nvidia:moonshotai/kimi-k3.1-pro": {
+      "calls": 1,
+      "cached": 0,
+      "prompt_tokens": 2965,
+      "completion_tokens": 10623
+    },
+    "test_writer / nvidia:nvidia/nemotron-3-ultra-550b-a55b": {
+      "calls": 10,
+      "cached": 3,
+      "prompt_tokens": 30487,
+      "completion_tokens": 35458
+    },
+    "test_writer / openrouter:nvidia/nemotron-3-ultra-550b-a55b:free": {
+      "calls": 3,
+      "cached": 3,
+      "prompt_tokens": 0,
+      "completion_tokens": 0
+    }
+  },
+  "harbor": {
+    "click-add-max-retries-to-prompt": {
+      "lint_exit": 0,
+      "nop": 0.0,
+      "nop_exit": 0,
+      "oracle": 1.0,
+      "oracle_exit": 0,
+      "oracle_solution_2": 1.0,
+      "oracle_solution_2_exit": 0,
+      "ok": true
+    },
+    "click-add-regex-param-type": {
+      "lint_exit": 0,
+      "nop": 0.0,
+      "nop_exit": 0,
+      "oracle": 1.0,
+      "oracle_exit": 0,
+      "ok": true
+    },
+    "click-context-default-map-chain": {
+      "lint_exit": 0,
+      "nop": 0.0,
+      "nop_exit": 0,
+      "oracle": 1.0,
+      "oracle_exit": 0,
+      "oracle_solution_2": 1.0,
+      "oracle_solution_2_exit": 0,
+      "ok": true
+    },
+    "click-group-command-aliases": {
+      "lint_exit": 0,
+      "nop": 0.0,
+      "nop_exit": 0,
+      "oracle": 1.0,
+      "oracle_exit": 0,
+      "oracle_solution_2": 1.0,
+      "oracle_solution_2_exit": 0,
+      "ok": true
+    },
+    "click-parameter-validation-rules-introspection": {
+      "lint_exit": 0,
+      "nop": 0.0,
+      "nop_exit": 0,
+      "oracle": 1.0,
+      "oracle_exit": 0,
+      "ok": true
+    }
+  }
+}

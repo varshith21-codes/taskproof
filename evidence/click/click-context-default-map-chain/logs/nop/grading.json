@@ -1,0 +1,49 @@
+{
+ "mode": "full",
+ "reward": 0.0,
+ "error": null,
+ "pytest_exit": 1,
+ "seconds": 6.79,
+ "fail_to_pass": {
+  "total": 9,
+  "passed": 0,
+  "failing": [
+   "tests/test_tp_context_default_map_chain.py::test_r1_rejects_non_mapping_items",
+   "tests/test_tp_context_default_map_chain.py::test_r1_rejects_non_sequence_chain",
+   "tests/test_tp_context_default_map_chain.py::test_r2_property_handles_none_empty_and_omitted_chains",
+   "tests/test_tp_context_default_map_chain.py::test_r2_property_orders_sources_and_is_read_only",
+   "tests/test_tp_context_default_map_chain.py::test_r3_empty_chain_consults_default_map",
+   "tests/test_tp_context_default_map_chain.py::test_r3_lookup_prefers_first_real_value_and_falls_back",
+   "tests/test_tp_context_default_map_chain.py::test_r3_lookup_skips_unset_and_controls_callable_evaluation",
+   "tests/test_tp_context_default_map_chain.py::test_r4_all_none_or_unset_entries_return_none",
+   "tests/test_tp_context_default_map_chain.py::test_r4_missing_name_returns_none"
+  ]
+ },
+ "pass_to_pass": {
+  "total": 2434,
+  "failed": 0,
+  "failing": []
+ },
+ "failures": {
+  "tests/test_tp_context_default_map_chain.py::test_r1_rejects_non_sequence_chain": "tests/test_tp_context_default_map_chain.py:8: in test_r1_rejects_non_sequence_chain\n    click.Context(click.Command(\"valid\"), default_map_chain=())\nE   TypeError: Context.__init__() got an unexpected keyword argument 'default_map_chain'",
+  "tests/test_tp_context_default_map_chain.py::test_r1_rejects_non_mapping_items": "tests/test_tp_context_default_map_chain.py:15: in test_r1_rejects_non_mapping_items\n    click.Context(click.Command(\"valid\"), default_map_chain=[{}])\nE   TypeError: Context.__init__() got an unexpected keyword argument 'default_map_chain'",
+  "tests/test_tp_context_default_map_chain.py::test_r2_property_orders_sources_and_is_read_only": "tests/test_tp_context_default_map_chain.py:28: in test_r2_property_orders_sources_and_is_read_only\n    ctx = click.Context(\nE   TypeError: Context.__init__() got an unexpected keyword argument 'default_map_chain'",
+  "tests/test_tp_context_default_map_chain.py::test_r2_property_handles_none_empty_and_omitted_chains": "tests/test_tp_context_default_map_chain.py:45: in test_r2_property_handles_none_empty_and_omitted_chains\n    with_default = click.Context(\nE   TypeError: Context.__init__() got an unexpected keyword argument 'default_map_chain'",
+  "tests/test_tp_context_default_map_chain.py::test_r3_lookup_prefers_first_real_value_and_falls_back": "tests/test_tp_context_default_map_chain.py:69: in test_r3_lookup_prefers_first_real_value_and_falls_back\n    ctx = click.Context(\nE   TypeError: Context.__init__() got an unexpected keyword argument 'default_map_chain'",
+  "tests/test_tp_context_default_map_chain.py::test_r3_lookup_skips_unset_and_controls_callable_evaluation": "tests/test_tp_context_default_map_chain.py:97: in test_r3_lookup_skips_unset_and_controls_callable_evaluation\n    ctx = click.Context(\nE   TypeError: Context.__init__() got an unexpected keyword argument 'default_map_chain'",
+  "tests/test_tp_context_default_map_chain.py::test_r3_empty_chain_consults_default_map": "tests/test_tp_context_default_map_chain.py:111: in test_r3_empty_chain_consults_default_map\n    ctx = click.Context(\nE   TypeError: Context.__init__() got an unexpected keyword argument 'default_map_chain'",
+  "tests/test_tp_context_default_map_chain.py::test_r4_missing_name_returns_none": "tests/test_tp_context_default_map_chain.py:121: in test_r4_missing_name_returns_none\n    ctx = click.Context(\nE   TypeError: Context.__init__() got an unexpected keyword argument 'default_map_chain'",
+  "tests/test_tp_context_default_map_chain.py::test_r4_all_none_or_unset_entries_return_none": "tests/test_tp_context_default_map_chain.py:133: in test_r4_all_none_or_unset_entries_return_none\n    ctx = click.Context(\nE   TypeError: Context.__init__() got an unexpected keyword argument 'default_map_chain'"
+ },
+ "outcomes": {
+  "tests/test_tp_context_default_map_chain.py::test_r1_rejects_non_mapping_items": "failed",
+  "tests/test_tp_context_default_map_chain.py::test_r1_rejects_non_sequence_chain": "failed",
+  "tests/test_tp_context_default_map_chain.py::test_r2_property_handles_none_empty_and_omitted_chains": "failed",
+  "tests/test_tp_context_default_map_chain.py::test_r2_property_orders_sources_and_is_read_only": "failed",
+  "tests/test_tp_context_default_map_chain.py::test_r3_empty_chain_consults_default_map": "failed",
+  "tests/test_tp_context_default_map_chain.py::test_r3_lookup_prefers_first_real_value_and_falls_back": "failed",
+  "tests/test_tp_context_default_map_chain.py::test_r3_lookup_skips_unset_and_controls_callable_evaluation": "failed",
+  "tests/test_tp_context_default_map_chain.py::test_r4_all_none_or_unset_entries_return_none": "failed",
+  "tests/test_tp_context_default_map_chain.py::test_r4_missing_name_returns_none": "failed"
+ }
+}

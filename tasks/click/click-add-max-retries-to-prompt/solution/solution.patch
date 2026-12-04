@@ -1,0 +1,74 @@
+diff --git a/src/click/termui.py b/src/click/termui.py
+index 8fe0085..da8fbd9 100644
+--- a/src/click/termui.py
++++ b/src/click/termui.py
+@@ -147,6 +147,7 @@ def prompt(
+     show_default: bool | str = True,
+     err: bool = False,
+     show_choices: bool = True,
++    max_retries: int | None = None,
+ ) -> str: ...
+ 
+ 
+@@ -162,6 +163,7 @@ def prompt(
+     show_default: bool | str = True,
+     err: bool = False,
+     show_choices: bool = True,
++    max_retries: int | None = None,
+ ) -> V: ...
+ 
+ 
+@@ -176,6 +178,7 @@ def prompt(
+     show_default: bool | str = True,
+     err: bool = False,
+     show_choices: bool = True,
++    max_retries: int | None = None,
+ ) -> V:
+     """Prompts a user for input.  This is a convenience function that can
+     be used to prompt a user for input later.
+@@ -230,6 +233,14 @@ def prompt(
+     .. versionadded:: 4.0
+         Added the `err` parameter.
+ 
++    :param max_retries: Maximum number of retries on invalid input before
++        aborting. The initial attempt does not count as a retry. If ``None``
++        (default), retries are unlimited. If set to a non-negative integer,
++        :exc:`Abort` is raised after the specified number of failed attempts.
++
++    .. versionadded:: 8.6
++        Added the ``max_retries`` parameter.
++
+     """
+ 
+     def prompt_func(text: str) -> str:
+@@ -257,6 +268,7 @@ def prompt(
+ 
+         confirmation_prompt = _build_prompt(confirmation_prompt, prompt_suffix)
+ 
++    retries = 0
+     while True:
+         while True:
+             value = prompt_func(prompt)
+@@ -271,8 +283,11 @@ def prompt(
+         try:
+             result = value_proc(value)
+         except UsageError as e:
++            if max_retries is not None and retries >= max_retries:
++                raise Abort() from None
+             message = _mask_hidden_input(e.message, value) if hide_input else e.message
+             echo(_("Error: {message}").format(message=message), err=err)
++            retries += 1
+             continue
+         if not confirmation_prompt:
+             return result
+@@ -283,7 +298,10 @@ def prompt(
+                 break
+         if value == value2:
+             return result
++        if max_retries is not None and retries >= max_retries:
++            raise Abort() from None
+         echo(_("Error: The two entered values do not match."), err=err)
++        retries += 1
+ 
+ 
+ def confirm(

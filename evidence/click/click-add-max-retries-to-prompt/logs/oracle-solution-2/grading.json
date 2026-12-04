@@ -1,0 +1,33 @@
+{
+ "mode": "full",
+ "reward": 1.0,
+ "error": null,
+ "pytest_exit": 0,
+ "seconds": 6.6,
+ "fail_to_pass": {
+  "total": 13,
+  "passed": 13,
+  "failing": []
+ },
+ "pass_to_pass": {
+  "total": 2434,
+  "failed": 0,
+  "failing": []
+ },
+ "failures": {},
+ "outcomes": {
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r1_explicit_none_allows_unlimited_retries_confirmation": "passed",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r1_explicit_none_allows_unlimited_retries_type_error": "passed",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r2_positive_retries_allows_n_retries_then_abort": "passed",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r2_positive_retries_succeeds_on_last_retry": "passed",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r3_zero_retries_aborts_on_first_invalid_confirmation": "passed",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r3_zero_retries_aborts_on_first_invalid_type_error": "passed",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r4_retry_limit_applies_to_confirmation_mismatch": "passed",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r4_retry_limit_applies_to_type_errors": "passed",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r5_successful_attempt_does_not_consume_retry": "passed",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r5_valid_input_succeeds_after_retries": "passed",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r5_valid_input_succeeds_on_first_attempt": "passed",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r6_abort_caught_by_caller": "passed",
+  "tests/test_tp_add_max_retries_to_prompt.py::test_r6_abort_uncaught_exits_nonzero": "passed"
+ }
+}

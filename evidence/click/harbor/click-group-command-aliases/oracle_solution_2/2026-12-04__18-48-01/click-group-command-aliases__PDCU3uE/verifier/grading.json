@@ -1,0 +1,46 @@
+{
+ "mode": "full",
+ "reward": 1.0,
+ "error": null,
+ "pytest_exit": 0,
+ "seconds": 6.56,
+ "fail_to_pass": {
+  "total": 26,
+  "passed": 26,
+  "failing": []
+ },
+ "pass_to_pass": {
+  "total": 2434,
+  "failed": 0,
+  "failing": []
+ },
+ "failures": {},
+ "outcomes": {
+  "tests/test_tp_group_command_aliases.py::test_r1_aliases_attribute_mutable": "passed",
+  "tests/test_tp_group_command_aliases.py::test_r1_init_aliases_none": "passed",
+  "tests/test_tp_group_command_aliases.py::test_r1_init_aliases_provided": "passed",
+  "tests/test_tp_group_command_aliases.py::test_r2_add_alias_after_add_command": "passed",
+  "tests/test_tp_group_command_aliases.py::test_r2_add_alias_error_alias_conflicts_with_command": "passed",
+  "tests/test_tp_group_command_aliases.py::test_r2_add_alias_error_duplicate": "passed",
+  "tests/test_tp_group_command_aliases.py::test_r2_add_alias_error_target_missing": "passed",
+  "tests/test_tp_group_command_aliases.py::test_r2_add_alias_success": "passed",
+  "tests/test_tp_group_command_aliases.py::test_r3_get_command_alias": "passed",
+  "tests/test_tp_group_command_aliases.py::test_r3_get_command_alias_case_sensitive": "passed",
+  "tests/test_tp_group_command_aliases.py::test_r3_get_command_precedence": "passed",
+  "tests/test_tp_group_command_aliases.py::test_r3_get_command_unknown_returns_none": "passed",
+  "tests/test_tp_group_command_aliases.py::test_r4_resolve_command_alias": "passed",
+  "tests/test_tp_group_command_aliases.py::test_r4_resolve_command_alias_with_args": "passed",
+  "tests/test_tp_group_command_aliases.py::test_r4_resolve_command_missing_target": "passed",
+  "tests/test_tp_group_command_aliases.py::test_r4_resolve_command_preserves_alias_in_chain": "passed",
+  "tests/test_tp_group_command_aliases.py::test_r5_format_commands_alias": "passed",
+  "tests/test_tp_group_command_aliases.py::test_r5_format_commands_hidden": "passed",
+  "tests/test_tp_group_command_aliases.py::test_r5_format_commands_multiple_aliases_sorted": "passed",
+  "tests/test_tp_group_command_aliases.py::test_r5_format_commands_no_crash_on_broken_alias": "passed",
+  "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_alias": "passed",
+  "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_alias_shows_target_help": "passed",
+  "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_hidden_command_excludes_aliases": "passed",
+  "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_matching": "passed",
+  "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_no_crash_on_broken_alias": "passed",
+  "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_no_duplicate_aliases": "passed"
+ }
+}

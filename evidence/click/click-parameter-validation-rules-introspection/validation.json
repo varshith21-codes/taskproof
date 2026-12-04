@@ -1,0 +1,685 @@
+{
+  "task_id": "click-parameter-validation-rules-introspection",
+  "title": "Add Parameter.get_validation_rules() for constraint introspection",
+  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "repository": "https://github.com/pallets/click",
+  "release": "8.5.1",
+  "axis": "introspection",
+  "area": "core.py:Parameter",
+  "difficulty": "medium",
+  "difficulty_explanation": "55 added lines in 1 file(s), 6 requirements, 21 feature tests; score 5.4 = added/40 + files + requirements/2 (easy < 3.5 <= medium < 5.5 <= hard)",
+  "models": {
+    "proposer": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+    "novelty_judge": "gemini:gemini-3.1-flash-lite",
+    "spec_writer": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+    "solver": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+    "test_writer": "nvidia:minimaxai/minimax-m3.1-flash",
+    "ablator": "gemini:gemini-3.1-flash-lite",
+    "solver_alt": "nvidia:minimaxai/minimax-m3.1-flash"
+  },
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "get_validation_rules() returns a list of dictionaries. Each dictionary has a 'type' key with a string value identifying the rule kind. The method takes no arguments beyond self.",
+      "example": "param = click.Option(['--count'], type=int, required=True); rules = param.get_validation_rules(); assert all('type' in r for r in rules)"
+    },
+    {
+      "id": "R2",
+      "text": "A 'type' rule is included for the parameter's ParamType. The rule contains 'param_type' (the ParamType class name without 'ParamType'/'ParameterType' suffix) and 'name' (the type's descriptive name). For Choice type, the rule also includes 'choices' (the list of allowed values) and 'case_sensitive' (boolean).",
+      "example": "param = click.Option(['--color'], type=click.Choice(['red', 'blue'], case_sensitive=False)); rules = param.get_validation_rules(); type_rule = next(r for r in rules if r['type'] == 'type'); assert type_rule['param_type'] == 'Choice'; assert type_rule['choices'] == ['red', 'blue']; assert type_rule['case_sensitive'] is False"
+    },
+    {
+      "id": "R3",
+      "text": "A 'range' rule is included for IntRange and FloatRange types. The rule contains 'min', 'max', 'min_open', 'max_open' keys. Values are the configured bounds (or None if unbounded). Openness flags are booleans indicating exclusive bounds.",
+      "example": "param = click.Option(['--port'], type=click.IntRange(1, 65535, min_open=False, max_open=True)); rules = param.get_validation_rules(); range_rule = next(r for r in rules if r['type'] == 'range'); assert range_rule == {'type': 'range', 'min': 1, 'max': 65535, 'min_open': False, 'max_open': True}"
+    },
+    {
+      "id": "R4",
+      "text": "A 'path' rule is included for Path type. The rule contains 'exists', 'file_okay', 'dir_okay', 'readable', 'writable', 'resolve_path' keys with boolean values reflecting the Path parameter configuration.",
+      "example": "param = click.Option(['--file'], type=click.Path(exists=True, file_okay=True, dir_okay=False, readable=True, writable=False, resolve_path=True)); rules = param.get_validation_rules(); path_rule = next(r for r in rules if r['type'] == 'path'); assert path_rule == {'type': 'path', 'exists': True, 'file_okay': True, 'dir_okay': False, 'readable': True, 'writable': False, 'resolve_path': True}"
+    },
+    {
+      "id": "R5",
+      "text": "A 'callback' rule with 'has_callback': true is included when the parameter has a callback function. No callback rule is included when callback is None.",
+      "example": "def cb(ctx, param, value): return value; param = click.Option(['--x'], callback=cb); rules = param.get_validation_rules(); cb_rule = next(r for r in rules if r['type'] == 'callback'); assert cb_rule == {'type': 'callback', 'has_callback': True}"
+    },
+    {
+      "id": "R6",
+      "text": "A 'required' rule with 'required': true/false is always included reflecting the parameter's required status. An 'nargs' rule with 'nargs': <value> is included when nargs is not None. A 'multiple' rule with 'multiple': true/false is always included reflecting the parameter's multiple setting.",
+      "example": "param = click.Option(['--x'], required=True, nargs=2, multiple=True); rules = param.get_validation_rules(); req = next(r for r in rules if r['type'] == 'required'); nargs = next(r for r in rules if r['type'] == 'nargs'); mult = next(r for r in rules if r['type'] == 'multiple'); assert req == {'type': 'required', 'required': True}; assert nargs == {'type': 'nargs', 'nargs': 2}; assert mult == {'type': 'multiple', 'multiple': True}"
+    }
+  ],
+  "tests_by_requirement": {
+    "R1": [
+      "test_r1_method_takes_no_arguments_beyond_self",
+      "test_r1_returns_list_of_dicts_with_string_type_key",
+      "test_r1_rule_order_is_consistent"
+    ],
+    "R2": [
+      "test_r2_type_rule_for_choice_includes_choices_and_case_sensitivity",
+      "test_r2_type_rule_for_int_param_type",
+      "test_r2_type_rule_for_uuid_parameter_type"
+    ],
+    "R3": [
+      "test_r3_float_range_rule_reports_bounds_and_openness",
+      "test_r3_int_range_rule_reports_bounds_and_openness",
+      "test_r3_unbounded_range_rule_has_none_bounds"
+    ],
+    "R4": [
+      "test_r4_path_rule_reflects_configuration",
+      "test_r4_path_rule_reflects_default_configuration"
+    ],
+    "R5": [
+      "test_r5_callback_rule_present_when_callback_is_configured",
+      "test_r5_no_callback_rule_when_callback_is_none"
+    ],
+    "R6": [
+      "test_r6_composite_type_nargs_omitted",
+      "test_r6_multiple_rule_reflects_multiple_false",
+      "test_r6_multiple_rule_reflects_multiple_true",
+      "test_r6_nargs_rule_present_when_nargs_is_configured",
+      "test_r6_no_nargs_rule_when_nargs_is_none",
+      "test_r6_required_option_missing_is_usage_error",
+      "test_r6_required_rule_reflects_required_false",
+      "test_r6_required_rule_reflects_required_true"
+    ]
+  },
+  "fail_to_pass": 21,
+  "pass_to_pass": 2434,
+  "novelty_hits": {},
+  "novelty_verdict": {
+    "exists": false,
+    "bug_fix": false,
+    "reason": "There is no existing method on the Parameter class to retrieve a structured list of validation rules, and while ParamType has a to_info_dict method, it does not cover the full scope of parameter constraints requested."
+  },
+  "check": {
+    "ok": true,
+    "kind": "",
+    "problems": [],
+    "hidden_tests": 21,
+    "fail_to_pass": 21,
+    "passing_on_base": [],
+    "failing_with_patch": [],
+    "regressions": []
+  },
+  "hardening_classes": {
+    "m14": {
+      "class": "gap",
+      "reason": "The mutant modifies the calculation of the default value for 'nargs' in the Parameter constructor. If 'nargs' is not explicitly provided by the user, it defaults to None. By changing the logic that resolves the default value, the mutant can cause 'self.nargs' to be set to a concrete integer instead of remaining None. Since 'get_validation_rules' includes an 'nargs' rule whenever 'self.nargs' is not None, this change causes an 'nargs' rule to appear in the output when it should have been omitted, violating the requirement that no 'nargs' rule appears when nargs is None.",
+      "input": "A click.Option defined without an explicit 'nargs' argument using a composite type (e.g., a custom ParamType where is_composite is True and arity is 2). The original code would result in 'nargs' being None (no rule), while the mutant would result in 'nargs' being 2 (rule included).",
+      "model": "gemini:gemini-3.1-flash-lite"
+    }
+  },
+  "second_solution": {
+    "reward": 0.9048,
+    "error": null,
+    "failing": [
+      "tests/test_tp_parameter_validation_rules_introspection.py::test_r6_composite_type_nargs_omitted",
+      "tests/test_tp_parameter_validation_rules_introspection.py::test_r6_no_nargs_rule_when_nargs_is_none"
+    ],
+    "p2p_failed": [],
+    "status": "failed",
+    "diagnosis": {
+      "verdict": "tests",
+      "explanation": "The tests test_r6_no_nargs_rule_when_nargs_is_none and test_r6_composite_type_nargs_omitted assert that no 'nargs' rule is present for standard options created without an explicit nargs argument. However, Click's Option class initializes `nargs=1` by default, so `self.nargs` is `1` (not `None`). The specification and reference implementation correctly include the 'nargs' rule whenever `self.nargs is not None`. Thus, the test checks something contradicting the spec and Click's internal behavior.",
+      "fix": "Fix the tests to reflect that standard options have `nargs=1` by default, meaning the 'nargs' rule is present. If testing the absence of the 'nargs' rule, use a parameter where `nargs` is actually `None`.",
+      "model": "gemini:gemini-3.5-flash-lite"
+    },
+    "model": "nvidia:minimaxai/minimax-m3.1-flash"
+  },
+  "mutation": {
+    "total": 18,
+    "killed": 18,
+    "equivalent_or_unspecified": 0,
+    "score": 1.0,
+    "raw_score": 1.0,
+    "mutants": [
+      {
+        "id": "m1",
+        "kind": "compare",
+        "where": "src/click/core.py:2460",
+        "description": "src/click/core.py:2460 compare: `self.callback is not None` -> `(self.callback is None)`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r1_rule_order_is_consistent",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r5_callback_rule_present_when_callback_is_configured",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r5_no_callback_rule_when_callback_is_none"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m2",
+        "kind": "negate-condition",
+        "where": "src/click/core.py:2431",
+        "description": "src/click/core.py:2431 negate-condition: `isinstance(self.type, types.Choice)` -> `(not (isinstance(self.type, types.Choice)))`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r1_returns_list_of_dicts_with_string_type_key",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r1_rule_order_is_consistent",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r2_type_rule_for_choice_includes_choices_and_case_sensitivity",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r2_type_rule_for_int_param_type",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r2_type_rule_for_uuid_parameter_type"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m3",
+        "kind": "return-none",
+        "where": "src/click/core.py:2475",
+        "description": "src/click/core.py:2475 return-none: `return rules` -> `return None`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r1_returns_list_of_dicts_with_string_type_key",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r1_rule_order_is_consistent",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r2_type_rule_for_choice_includes_choices_and_case_sensitivity",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r2_type_rule_for_int_param_type",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r2_type_rule_for_uuid_parameter_type"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m4",
+        "kind": "constant",
+        "where": "src/click/core.py:2461",
+        "description": "src/click/core.py:2461 constant: `True` -> `False`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r5_callback_rule_present_when_callback_is_configured"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m5",
+        "kind": "remove-call",
+        "where": "src/click/core.py:2435",
+        "description": "src/click/core.py:2435 remove-call: `rules.append(type_rule)` -> `pass`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r1_rule_order_is_consistent",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r2_type_rule_for_choice_includes_choices_and_case_sensitivity",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r2_type_rule_for_int_param_type",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r2_type_rule_for_uuid_parameter_type"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m6",
+        "kind": "compare",
+        "where": "src/click/core.py:2469",
+        "description": "src/click/core.py:2469 compare: `self.nargs != default_nargs` -> `(self.nargs == default_nargs)`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r1_rule_order_is_consistent",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r6_composite_type_nargs_omitted",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r6_nargs_rule_present_when_nargs_is_configured",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r6_no_nargs_rule_when_nargs_is_none"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m7",
+        "kind": "negate-condition",
+        "where": "src/click/core.py:2438",
+        "description": "src/click/core.py:2438 negate-condition: `isinstance(self.type, (types.IntRange, types.FloatRange))` -> `(not (isinstance(self.type, (types.IntRange, types.FloatRange))))`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r1_returns_list_of_dicts_with_string_type_key",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r1_rule_order_is_consistent",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r2_type_rule_for_choice_includes_choices_and_case_sensitivity",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r2_type_rule_for_int_param_type",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r2_type_rule_for_uuid_parameter_type"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m8",
+        "kind": "constant",
+        "where": "src/click/core.py:2468",
+        "description": "src/click/core.py:2468 constant: `1` -> `2`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r1_rule_order_is_consistent",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r6_no_nargs_rule_when_nargs_is_none"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m9",
+        "kind": "remove-call",
+        "where": "src/click/core.py:2446",
+        "description": "src/click/core.py:2446 remove-call: `rules.append(range_rule)` -> `pass`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r1_rule_order_is_consistent",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r3_float_range_rule_reports_bounds_and_openness",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r3_int_range_rule_reports_bounds_and_openness",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r3_unbounded_range_rule_has_none_bounds"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m10",
+        "kind": "negate-condition",
+        "where": "src/click/core.py:2447",
+        "description": "src/click/core.py:2447 negate-condition: `isinstance(self.type, types.Path)` -> `(not (isinstance(self.type, types.Path)))`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r1_returns_list_of_dicts_with_string_type_key",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r2_type_rule_for_choice_includes_choices_and_case_sensitivity",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r2_type_rule_for_int_param_type",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r2_type_rule_for_uuid_parameter_type",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r4_path_rule_reflects_configuration"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m11",
+        "kind": "remove-call",
+        "where": "src/click/core.py:2457",
+        "description": "src/click/core.py:2457 remove-call: `rules.append(path_rule)` -> `pass`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r4_path_rule_reflects_configuration",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r4_path_rule_reflects_default_configuration"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m12",
+        "kind": "negate-condition",
+        "where": "src/click/core.py:2460",
+        "description": "src/click/core.py:2460 negate-condition: `self.callback is not None` -> `(not (self.callback is not None))`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r1_rule_order_is_consistent",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r5_callback_rule_present_when_callback_is_configured",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r5_no_callback_rule_when_callback_is_none"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m13",
+        "kind": "remove-call",
+        "where": "src/click/core.py:2461",
+        "description": "src/click/core.py:2461 remove-call: `rules.append({\"type\": \"callback\", \"has_callback\": True})` -> `pass`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r1_rule_order_is_consistent",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r5_callback_rule_present_when_callback_is_configured"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m14",
+        "kind": "negate-condition",
+        "where": "src/click/core.py:2468",
+        "description": "src/click/core.py:2468 negate-condition: `self.type.is_composite` -> `(not (self.type.is_composite))`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r6_composite_type_nargs_omitted"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m15",
+        "kind": "remove-call",
+        "where": "src/click/core.py:2464",
+        "description": "src/click/core.py:2464 remove-call: `rules.append({\"type\": \"required\", \"required\": self.required})` -> `pass`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r1_rule_order_is_consistent",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r6_required_option_missing_is_usage_error",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r6_required_rule_reflects_required_false",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r6_required_rule_reflects_required_true"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m16",
+        "kind": "negate-condition",
+        "where": "src/click/core.py:2469",
+        "description": "src/click/core.py:2469 negate-condition: `self.nargs != default_nargs` -> `(not (self.nargs != default_nargs))`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r1_rule_order_is_consistent",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r6_composite_type_nargs_omitted",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r6_nargs_rule_present_when_nargs_is_configured",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r6_no_nargs_rule_when_nargs_is_none"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m17",
+        "kind": "remove-call",
+        "where": "src/click/core.py:2470",
+        "description": "src/click/core.py:2470 remove-call: `rules.append({\"type\": \"nargs\", \"nargs\": self.nargs})` -> `pass`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r1_rule_order_is_consistent",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r6_nargs_rule_present_when_nargs_is_configured"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m18",
+        "kind": "remove-call",
+        "where": "src/click/core.py:2473",
+        "description": "src/click/core.py:2473 remove-call: `rules.append({\"type\": \"multiple\", \"multiple\": self.multiple})` -> `pass`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r1_rule_order_is_consistent",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r6_multiple_rule_reflects_multiple_false",
+          "tests/test_tp_parameter_validation_rules_introspection.py::test_r6_multiple_rule_reflects_multiple_true"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      }
+    ]
+  },
+  "ablation": [
+    {
+      "requirement": "R1",
+      "status": "no-variant"
+    },
+    {
+      "requirement": "R2",
+      "tests": 3,
+      "failed_own": 3,
+      "failed_other": {
+        "R1": 1
+      },
+      "reward": 0.8095,
+      "isolated": false,
+      "status": "detected",
+      "error": null
+    },
+    {
+      "requirement": "R3",
+      "tests": 3,
+      "failed_own": 3,
+      "failed_other": {
+        "R1": 1
+      },
+      "reward": 0.8095,
+      "isolated": false,
+      "status": "detected",
+      "error": null
+    },
+    {
+      "requirement": "R4",
+      "tests": 2,
+      "failed_own": 2,
+      "failed_other": {},
+      "reward": 0.9048,
+      "isolated": true,
+      "status": "detected",
+      "error": null
+    },
+    {
+      "requirement": "R5",
+      "tests": 2,
+      "failed_own": 1,
+      "failed_other": {
+        "R1": 1
+      },
+      "reward": 0.9048,
+      "isolated": false,
+      "status": "detected",
+      "error": null
+    },
+    {
+      "requirement": "R6",
+      "tests": 8,
+      "failed_own": 6,
+      "failed_other": {
+        "R1": 1
+      },
+      "reward": 0.6667,
+      "isolated": false,
+      "status": "detected",
+      "error": null
+    }
+  ],
+  "similarity": {
+    "closest": "add-regex-param-type",
+    "score": 0.047,
+    "symbols": [
+      "src/click/core.py:Parameter",
+      "src/click/core.py:Parameter.get_validation_rules"
+    ]
+  },
+  "hardcoding_check": {
+    "R1": [
+      " verbose=",
+      "--flag",
+      "--label",
+      "--score",
+      "--verbose",
+      "alpha",
+      "label=",
+      "label=alpha verbose=False\n",
+      "none",
+      "ok\n",
+      "score=",
+      "score=(2, 4)\n"
+    ],
+    "R2": [
+      "--identifier",
+      "--mode",
+      "--quantity",
+      "12",
+      "12345678-1234-5678-1234-567812345678",
+      "auto",
+      "fast",
+      "identifier=",
+      "identifier=12345678-1234-5678-1234-567812345678\n",
+      "mode=",
+      "mode=auto\n",
+      "quantity="
+    ],
+    "R3": [
+      "--amount",
+      "--level",
+      "--ratio",
+      "0.0",
+      "0.5",
+      "1.5",
+      "20",
+      "42",
+      "amount=",
+      "amount=42\n",
+      "level=",
+      "level=5\n"
+    ],
+    "R4": [
+      "--path",
+      "file=",
+      "input.txt",
+      "utf-8"
+    ],
+    "R5": [
+      "--name",
+      "count=",
+      "count=8\n",
+      "name=",
+      "name=x\n"
+    ],
+    "R6": [
+      "--needed",
+      "--optional",
+      "--pair",
+      "--single",
+      "--tag",
+      "--triple",
+      "Error:",
+      "composite",
+      "fallback",
+      "needed=",
+      "needed=yes\n",
+      "ok\n"
+    ]
+  },
+  "leaks": [
+    "Rules are returned in a consistent order: type, range/choice/path",
+    "(type-specific), callback, required, nargs, multiple."
+  ],
+  "package_validation": {
+    "nop": {
+      "mode": "full",
+      "reward": 0.0,
+      "error": null,
+      "fail_to_pass_passed": 0,
+      "fail_to_pass_total": 21,
+      "pass_to_pass_failed": 0,
+      "pass_to_pass_total": 2434,
+      "seconds": 6.63
+    },
+    "oracle": [
+      {
+        "mode": "full",
+        "reward": 1.0,
+        "error": null,
+        "fail_to_pass_passed": 21,
+        "fail_to_pass_total": 21,
+        "pass_to_pass_failed": 0,
+        "pass_to_pass_total": 2434,
+        "seconds": 6.32
+      },
+      {
+        "mode": "feature",
+        "reward": 1.0,
+        "error": null,
+        "fail_to_pass_passed": 21,
+        "fail_to_pass_total": 21,
+        "pass_to_pass_failed": 0,
+        "pass_to_pass_total": 0,
+        "seconds": 0.31
+      },
+      {
+        "mode": "feature",
+        "reward": 1.0,
+        "error": null,
+        "fail_to_pass_passed": 21,
+        "fail_to_pass_total": 21,
+        "pass_to_pass_failed": 0,
+        "pass_to_pass_total": 0,
+        "seconds": 0.32
+      }
+    ],
+    "ok": true
+  },
+  "history": [
+    {
+      "stage": "novelty",
+      "ok": true,
+      "reason": "There is no existing method on the Parameter class to retrieve a structured list of validation rules, and while ParamType has a to_info_dict method, it does not cover the full scope of parameter constraints requested."
+    },
+    {
+      "stage": "solution",
+      "model": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+      "patch_lines": 77
+    },
+    {
+      "stage": "check",
+      "round": 0,
+      "ok": false,
+      "kind": "diagnose",
+      "problems": [
+        "1 hidden tests fail with the reference implementation"
+      ],
+      "hidden_tests": 20,
+      "fail_to_pass": 19,
+      "passing_on_base": [],
+      "failing_with_patch": [
+        "tests/test_tp_parameter_validation_rules_introspection.py::test_r6_no_nargs_rule_when_nargs_is_none"
+      ],
+      "regressions": []
+    },
+    {
+      "stage": "diagnosis",
+      "round": 0,
+      "verdict": "solution",
+      "explanation": "The implementation correctly checks `if self.nargs is not None`, but in Click, the `Option` class constructor defaults `nargs` to `1` if it is not provided by the user. Therefore, `self.nargs` is almost never `None` for an `Option`, causing the 'nargs' rule to be included even when the user didn't explicitly set it. The specification requires the 'nargs' rule to be included only when `nargs` is configured (i.e., not the default value of 1).",
+      "fix": "Modify the 'nargs' rule logic in `src/click/core.py` to check if `self.nargs != 1` (or `self.nargs is not None and self.nargs != 1`) to ensure it only appears when explicitly configured by the user.",
+      "model": "gemini:gemini-3.1-flash-lite"
+    },
+    {
+      "stage": "check",
+      "round": 1,
+      "ok": true,
+      "kind": "",
+      "problems": [],
+      "hidden_tests": 20,
+      "fail_to_pass": 20,
+      "passing_on_base": [],
+      "failing_with_patch": [],
+      "regressions": []
+    },
+    {
+      "stage": "harden",
+      "gaps": 1,
+      "tests_added": "test_r6_composite_type_nargs_omitted",
+      "kept": 1
+    },
+    {
+      "stage": "second-solution",
+      "status": "failed",
+      "reward": 0.9048,
+      "failing": 2,
+      "verdict": "tests"
+    }
+  ]
+}

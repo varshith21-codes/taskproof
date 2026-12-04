@@ -1,0 +1,83 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+........................................................................ [ 29%]
+........................................................................ [ 32%]
+........................................................................ [ 35%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 61%]
+....................................sssssssssssssssssssss............... [ 64%]
+...ss................................................................... [ 67%]
+........................................................................ [ 70%]
+........................................................................ [ 72%]
+.......s...........FFFFFFFFF............................................ [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 90%]
+........................................................................ [ 93%]
+........................................................................ [ 96%]
+........................................................................ [ 99%]
+....................                                                     [100%]
+=================================== FAILURES ===================================
+______________________ test_r1_rejects_non_sequence_chain ______________________
+tests/test_tp_context_default_map_chain.py:8: in test_r1_rejects_non_sequence_chain
+    click.Context(click.Command("valid"), default_map_chain=())
+E   TypeError: Context.__init__() got an unexpected keyword argument 'default_map_chain'
+______________________ test_r1_rejects_non_mapping_items _______________________
+tests/test_tp_context_default_map_chain.py:15: in test_r1_rejects_non_mapping_items
+    click.Context(click.Command("valid"), default_map_chain=[{}])
+E   TypeError: Context.__init__() got an unexpected keyword argument 'default_map_chain'
+_______________ test_r2_property_orders_sources_and_is_read_only _______________
+tests/test_tp_context_default_map_chain.py:28: in test_r2_property_orders_sources_and_is_read_only
+    ctx = click.Context(
+E   TypeError: Context.__init__() got an unexpected keyword argument 'default_map_chain'
+____________ test_r2_property_handles_none_empty_and_omitted_chains ____________
+tests/test_tp_context_default_map_chain.py:45: in test_r2_property_handles_none_empty_and_omitted_chains
+    with_default = click.Context(
+E   TypeError: Context.__init__() got an unexpected keyword argument 'default_map_chain'
+____________ test_r3_lookup_prefers_first_real_value_and_falls_back ____________
+tests/test_tp_context_default_map_chain.py:69: in test_r3_lookup_prefers_first_real_value_and_falls_back
+    ctx = click.Context(
+E   TypeError: Context.__init__() got an unexpected keyword argument 'default_map_chain'
+_________ test_r3_lookup_skips_unset_and_controls_callable_evaluation __________
+tests/test_tp_context_default_map_chain.py:97: in test_r3_lookup_skips_unset_and_controls_callable_evaluation
+    ctx = click.Context(
+E   TypeError: Context.__init__() got an unexpected keyword argument 'default_map_chain'
+___________________ test_r3_empty_chain_consults_default_map ___________________
+tests/test_tp_context_default_map_chain.py:111: in test_r3_empty_chain_consults_default_map
+    ctx = click.Context(
+E   TypeError: Context.__init__() got an unexpected keyword argument 'default_map_chain'
+______________________ test_r4_missing_name_returns_none _______________________
+tests/test_tp_context_default_map_chain.py:121: in test_r4_missing_name_returns_none
+    ctx = click.Context(
+E   TypeError: Context.__init__() got an unexpected keyword argument 'default_map_chain'
+________________ test_r4_all_none_or_unset_entries_return_none _________________
+tests/test_tp_context_default_map_chain.py:133: in test_r4_all_none_or_unset_entries_return_none
+    ctx = click.Context(
+E   TypeError: Context.__init__() got an unexpected keyword argument 'default_map_chain'
+=========================== short test summary info ============================
+FAILED tests/test_tp_context_default_map_chain.py::test_r1_rejects_non_sequence_chain
+FAILED tests/test_tp_context_default_map_chain.py::test_r1_rejects_non_mapping_items
+FAILED tests/test_tp_context_default_map_chain.py::test_r2_property_orders_sources_and_is_read_only
+FAILED tests/test_tp_context_default_map_chain.py::test_r2_property_handles_none_empty_and_omitted_chains
+FAILED tests/test_tp_context_default_map_chain.py::test_r3_lookup_prefers_first_real_value_and_falls_back
+FAILED tests/test_tp_context_default_map_chain.py::test_r3_lookup_skips_unset_and_controls_callable_evaluation
+FAILED tests/test_tp_context_default_map_chain.py::test_r3_empty_chain_consults_default_map
+FAILED tests/test_tp_context_default_map_chain.py::test_r4_missing_name_returns_none
+FAILED tests/test_tp_context_default_map_chain.py::test_r4_all_none_or_unset_entries_return_none
+9 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 4.94s

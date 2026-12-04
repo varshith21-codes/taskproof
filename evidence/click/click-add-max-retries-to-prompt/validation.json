@@ -1,0 +1,699 @@
+{
+  "task_id": "click-add-max-retries-to-prompt",
+  "title": "Add max_retries parameter to prompt() for retry limits",
+  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "repository": "https://github.com/pallets/click",
+  "release": "8.5.1",
+  "axis": "stateful-interaction",
+  "area": "termui.py",
+  "difficulty": "medium",
+  "difficulty_explanation": "16 added lines in 1 file(s), 6 requirements, 13 feature tests; score 4.4 = added/40 + files + requirements/2 (easy < 3.5 <= medium < 5.5 <= hard)",
+  "models": {
+    "proposer": "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+    "novelty_judge": "gemini:gemini-3.1-flash-lite",
+    "spec_writer": "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+    "solver": "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+    "test_writer": "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+    "ablator": "openrouter:openrouter/free",
+    "solver_alt": "gemini:gemini-3.5-flash-lite"
+  },
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "When max_retries is None (default), prompt() allows unlimited retries on invalid input, preserving current behavior.",
+      "example": "click.prompt('Enter', type=int, max_retries=None)  # loops forever on non-integer input"
+    },
+    {
+      "id": "R2",
+      "text": "When max_retries is a positive integer N, prompt() allows at most N retries before raising click.Abort. The initial attempt does not count as a retry; each validation failure after the first attempt consumes one retry.",
+      "example": "click.prompt('Enter', type=int, max_retries=2)  # raises Abort after 2 invalid inputs (3 total attempts)"
+    },
+    {
+      "id": "R3",
+      "text": "When max_retries=0, prompt() raises click.Abort immediately on the first invalid input without any retry.",
+      "example": "click.prompt('Enter', type=int, max_retries=0)  # raises Abort on first non-integer input"
+    },
+    {
+      "id": "R4",
+      "text": "The retry limit applies to all validation failures including type conversion errors (from type or value_proc) and confirmation prompt mismatches. Each failed validation attempt increments the retry count.",
+      "example": "click.prompt('Enter', type=int, confirmation_prompt=True, max_retries=1)  # raises Abort after one type error OR one confirmation mismatch"
+    },
+    {
+      "id": "R5",
+      "text": "Valid input on any attempt succeeds immediately and returns the converted value. Successful attempts do not count toward the retry limit.",
+      "example": "click.prompt('Enter', type=int, max_retries=1)  # user enters 'abc' (retry 1), then '5' -> returns 5"
+    },
+    {
+      "id": "R6",
+      "text": "When retries are exhausted, click.Abort is raised. The exception can be caught by the caller; if uncaught, it terminates the CLI with a non-zero exit code.",
+      "example": "try: click.prompt('Enter', type=int, max_retries=1)\nexcept click.Abort: print('aborted')  # catches the exception"
+    }
+  ],
+  "tests_by_requirement": {
+    "R1": [
+      "test_r1_explicit_none_allows_unlimited_retries_confirmation",
+      "test_r1_explicit_none_allows_unlimited_retries_type_error"
+    ],
+    "R2": [
+      "test_r2_positive_retries_allows_n_retries_then_abort",
+      "test_r2_positive_retries_succeeds_on_last_retry"
+    ],
+    "R3": [
+      "test_r3_zero_retries_aborts_on_first_invalid_confirmation",
+      "test_r3_zero_retries_aborts_on_first_invalid_type_error"
+    ],
+    "R4": [
+      "test_r4_retry_limit_applies_to_confirmation_mismatch",
+      "test_r4_retry_limit_applies_to_type_errors"
+    ],
+    "R5": [
+      "test_r5_successful_attempt_does_not_consume_retry",
+      "test_r5_valid_input_succeeds_after_retries",
+      "test_r5_valid_input_succeeds_on_first_attempt"
+    ],
+    "R6": [
+      "test_r6_abort_caught_by_caller",
+      "test_r6_abort_uncaught_exits_nonzero"
+    ]
+  },
+  "fail_to_pass": 13,
+  "pass_to_pass": 2434,
+  "novelty_hits": {
+    "raise Abort@base": 5,
+    "raise Abort@upstream": 5
+  },
+  "novelty_verdict": {
+    "exists": false,
+    "bug_fix": false,
+    "reason": "The current implementation of prompt() loops indefinitely until valid input is provided or the user aborts, and there is no existing parameter to limit the number of retry attempts."
+  },
+  "check": {
+    "ok": true,
+    "kind": "",
+    "problems": [],
+    "hidden_tests": 13,
+    "fail_to_pass": 13,
+    "passing_on_base": [],
+    "failing_with_patch": [],
+    "regressions": []
+  },
+  "hardening_classes": {
+    "m1": {
+      "class": "gap",
+      "reason": "Removes the Abort raise when retries are exhausted for type conversion errors, allowing infinite retries even when max_retries is set.",
+      "input": "click.prompt('Enter', type=int, max_retries=1); user enters 'abc' (invalid), then 'def' (invalid) -> should raise Abort on second invalid input, but mutant continues prompting",
+      "model": "openrouter:openrouter/free"
+    },
+    "m6": {
+      "class": "gap",
+      "reason": "Decrements retries instead of incrementing on type conversion errors, causing retry count to go negative and never reach max_retries.",
+      "input": "click.prompt('Enter', type=int, max_retries=2); user enters 'abc', 'def', 'ghi' (three invalid inputs) -> should raise Abort after 2 retries (3rd attempt), but mutant never raises Abort",
+      "model": "openrouter:openrouter/free"
+    },
+    "m7": {
+      "class": "gap",
+      "reason": "Removes the Abort raise when retries are exhausted for confirmation prompt mismatches, allowing infinite confirmation retries.",
+      "input": "click.prompt('Enter', type=int, confirmation_prompt=True, max_retries=1); user enters '5' then '6' (mismatch), then '5' then '7' (mismatch) -> should raise Abort on second mismatch, but mutant continues prompting",
+      "model": "openrouter:openrouter/free"
+    },
+    "m8": {
+      "class": "gap",
+      "reason": "Changes retry exhaustion check from >= to > for type conversion errors, allowing one extra retry beyond max_retries.",
+      "input": "click.prompt('Enter', type=int, max_retries=1); user enters 'abc' (invalid), then 'def' (invalid) -> should raise Abort on second invalid input (1 retry used), but mutant allows third attempt",
+      "model": "openrouter:openrouter/free"
+    },
+    "m12": {
+      "class": "gap",
+      "reason": "Decrements retries instead of incrementing on confirmation prompt mismatches, causing retry count to go negative and never reach max_retries.",
+      "input": "click.prompt('Enter', type=int, confirmation_prompt=True, max_retries=2); user enters mismatched values three times -> should raise Abort after 2 retries, but mutant never raises Abort",
+      "model": "openrouter:openrouter/free"
+    },
+    "m14": {
+      "class": "gap",
+      "reason": "Increments retries by 2 instead of 1 on confirmation prompt mismatches, consuming retries twice as fast.",
+      "input": "click.prompt('Enter', type=int, confirmation_prompt=True, max_retries=2); user enters mismatched values twice -> should allow 2 retries (3 attempts), but mutant raises Abort on second mismatch (consumes 2 retries per mismatch)",
+      "model": "openrouter:openrouter/free"
+    },
+    "m15": {
+      "class": "gap",
+      "reason": "Changes retry exhaustion check from >= to > for confirmation prompt mismatches, allowing one extra retry beyond max_retries.",
+      "input": "click.prompt('Enter', type=int, confirmation_prompt=True, max_retries=1); user enters mismatched values twice -> should raise Abort on second mismatch (1 retry used), but mutant allows third attempt",
+      "model": "openrouter:openrouter/free"
+    },
+    "ablation-R3": {
+      "class": "gap",
+      "reason": "Fails to raise Abort immediately when max_retries=0 on first invalid input, because the condition requires max_retries > 0.",
+      "input": "click.prompt('Enter', type=int, max_retries=0); user enters 'abc' (invalid) -> should raise Abort immediately, but mutant allows retry",
+      "model": "openrouter:openrouter/free"
+    },
+    "ablation-R4": {
+      "class": "gap",
+      "reason": "Removes retry counting and Abort raise for confirmation prompt mismatches, making them not count toward the retry limit.",
+      "input": "click.prompt('Enter', type=int, confirmation_prompt=True, max_retries=1); user enters '5' then '6' (mismatch), then '5' then '7' (mismatch) -> should raise Abort on second mismatch, but mutant allows unlimited mismatches",
+      "model": "openrouter:openrouter/free"
+    },
+    "ablation-R5": {
+      "class": "gap",
+      "reason": "Increments retries on successful validation, causing valid input after a retry to incorrectly trigger Abort.",
+      "input": "click.prompt('Enter', type=int, max_retries=1); user enters 'abc' (invalid, retry 1), then '5' (valid) -> should return 5, but mutant increments retries on success making retries=2 >= max_retries=1 and raises Abort",
+      "model": "openrouter:openrouter/free"
+    },
+    "ablation-R6": {
+      "class": "gap",
+      "reason": "Removes the Abort raise entirely when retries are exhausted, allowing infinite retries regardless of max_retries.",
+      "input": "click.prompt('Enter', type=int, max_retries=1); user enters 'abc' (invalid), then 'def' (invalid) -> should raise Abort on second invalid input, but mutant continues prompting",
+      "model": "openrouter:openrouter/free"
+    }
+  },
+  "second_solution": {
+    "reward": 1.0,
+    "error": null,
+    "failing": [],
+    "p2p_failed": [],
+    "status": "passed",
+    "model": "gemini:gemini-3.5-flash-lite"
+  },
+  "mutation": {
+    "total": 15,
+    "killed": 8,
+    "equivalent_or_unspecified": 0,
+    "score": 0.533,
+    "raw_score": 0.533,
+    "mutants": [
+      {
+        "id": "m1",
+        "kind": "remove-raise",
+        "where": "src/click/termui.py:287",
+        "description": "src/click/termui.py:287 remove-raise: `raise Abort() from None` -> `pass`",
+        "killed": false,
+        "killed_by_suite": null,
+        "killed_by": [],
+        "error": null,
+        "class": "gap",
+        "reason": "Removes the Abort raise when retries are exhausted for type conversion errors, allowing infinite retries even when max_retries is set."
+      },
+      {
+        "id": "m2",
+        "kind": "compare",
+        "where": "src/click/termui.py:286",
+        "description": "src/click/termui.py:286 compare: `max_retries is not None` -> `(max_retries is None)`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_add_max_retries_to_prompt.py::test_r1_explicit_none_allows_unlimited_retries_type_error"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m3",
+        "kind": "negate-condition",
+        "where": "src/click/termui.py:286",
+        "description": "src/click/termui.py:286 negate-condition: `max_retries is not None and retries >= max_retries` -> `(not (max_retries is not None and retries >= max_retries))`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_add_max_retries_to_prompt.py::test_r1_explicit_none_allows_unlimited_retries_type_error",
+          "tests/test_tp_add_max_retries_to_prompt.py::test_r2_positive_retries_succeeds_on_last_retry",
+          "tests/test_tp_add_max_retries_to_prompt.py::test_r5_successful_attempt_does_not_consume_retry",
+          "tests/test_tp_add_max_retries_to_prompt.py::test_r5_valid_input_succeeds_after_retries"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m4",
+        "kind": "boolop",
+        "where": "src/click/termui.py:286",
+        "description": "src/click/termui.py:286 boolop: `max_retries is not None and retries >= max_retries` -> `(max_retries is not None or retries >= max_retries)`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_add_max_retries_to_prompt.py::test_r1_explicit_none_allows_unlimited_retries_type_error",
+          "tests/test_tp_add_max_retries_to_prompt.py::test_r2_positive_retries_succeeds_on_last_retry",
+          "tests/test_tp_add_max_retries_to_prompt.py::test_r5_successful_attempt_does_not_consume_retry",
+          "tests/test_tp_add_max_retries_to_prompt.py::test_r5_valid_input_succeeds_after_retries"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m5",
+        "kind": "constant",
+        "where": "src/click/termui.py:271",
+        "description": "src/click/termui.py:271 constant: `0` -> `1`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_add_max_retries_to_prompt.py::test_r2_positive_retries_succeeds_on_last_retry",
+          "tests/test_tp_add_max_retries_to_prompt.py::test_r5_successful_attempt_does_not_consume_retry"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m6",
+        "kind": "augassign",
+        "where": "src/click/termui.py:290",
+        "description": "src/click/termui.py:290 augassign: `retries += 1` -> `retries -= 1`",
+        "killed": false,
+        "killed_by_suite": null,
+        "killed_by": [],
+        "error": null,
+        "class": "gap",
+        "reason": "Decrements retries instead of incrementing on type conversion errors, causing retry count to go negative and never reach max_retries."
+      },
+      {
+        "id": "m7",
+        "kind": "remove-raise",
+        "where": "src/click/termui.py:302",
+        "description": "src/click/termui.py:302 remove-raise: `raise Abort() from None` -> `pass`",
+        "killed": false,
+        "killed_by_suite": null,
+        "killed_by": [],
+        "error": null,
+        "class": "gap",
+        "reason": "Removes the Abort raise when retries are exhausted for confirmation prompt mismatches, allowing infinite confirmation retries."
+      },
+      {
+        "id": "m8",
+        "kind": "compare",
+        "where": "src/click/termui.py:286",
+        "description": "src/click/termui.py:286 compare: `retries >= max_retries` -> `(retries > max_retries)`",
+        "killed": false,
+        "killed_by_suite": null,
+        "killed_by": [],
+        "error": null,
+        "class": "gap",
+        "reason": "Changes retry exhaustion check from >= to > for type conversion errors, allowing one extra retry beyond max_retries."
+      },
+      {
+        "id": "m9",
+        "kind": "negate-condition",
+        "where": "src/click/termui.py:301",
+        "description": "src/click/termui.py:301 negate-condition: `max_retries is not None and retries >= max_retries` -> `(not (max_retries is not None and retries >= max_retries))`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_add_max_retries_to_prompt.py::test_r1_explicit_none_allows_unlimited_retries_confirmation"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m10",
+        "kind": "boolop",
+        "where": "src/click/termui.py:301",
+        "description": "src/click/termui.py:301 boolop: `max_retries is not None and retries >= max_retries` -> `(max_retries is not None or retries >= max_retries)`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_add_max_retries_to_prompt.py::test_r1_explicit_none_allows_unlimited_retries_confirmation"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m11",
+        "kind": "constant",
+        "where": "src/click/termui.py:290",
+        "description": "src/click/termui.py:290 constant: `1` -> `2`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_add_max_retries_to_prompt.py::test_r2_positive_retries_succeeds_on_last_retry"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m12",
+        "kind": "augassign",
+        "where": "src/click/termui.py:304",
+        "description": "src/click/termui.py:304 augassign: `retries += 1` -> `retries -= 1`",
+        "killed": false,
+        "killed_by_suite": null,
+        "killed_by": [],
+        "error": null,
+        "class": "gap",
+        "reason": "Decrements retries instead of incrementing on confirmation prompt mismatches, causing retry count to go negative and never reach max_retries."
+      },
+      {
+        "id": "m13",
+        "kind": "compare",
+        "where": "src/click/termui.py:301",
+        "description": "src/click/termui.py:301 compare: `max_retries is not None` -> `(max_retries is None)`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_add_max_retries_to_prompt.py::test_r1_explicit_none_allows_unlimited_retries_confirmation"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m14",
+        "kind": "constant",
+        "where": "src/click/termui.py:304",
+        "description": "src/click/termui.py:304 constant: `1` -> `2`",
+        "killed": false,
+        "killed_by_suite": null,
+        "killed_by": [],
+        "error": null,
+        "class": "gap",
+        "reason": "Increments retries by 2 instead of 1 on confirmation prompt mismatches, consuming retries twice as fast."
+      },
+      {
+        "id": "m15",
+        "kind": "compare",
+        "where": "src/click/termui.py:301",
+        "description": "src/click/termui.py:301 compare: `retries >= max_retries` -> `(retries > max_retries)`",
+        "killed": false,
+        "killed_by_suite": null,
+        "killed_by": [],
+        "error": null,
+        "class": "gap",
+        "reason": "Changes retry exhaustion check from >= to > for confirmation prompt mismatches, allowing one extra retry beyond max_retries."
+      }
+    ]
+  },
+  "ablation": [
+    {
+      "requirement": "R1",
+      "tests": 2,
+      "failed_own": 2,
+      "failed_other": {},
+      "reward": 0.8462,
+      "isolated": true,
+      "status": "detected",
+      "error": null
+    },
+    {
+      "requirement": "R2",
+      "tests": 2,
+      "failed_own": 1,
+      "failed_other": {
+        "R5": 1
+      },
+      "reward": 0.8462,
+      "isolated": false,
+      "status": "detected",
+      "error": null
+    },
+    {
+      "requirement": "R3",
+      "tests": 2,
+      "failed_own": 0,
+      "failed_other": {},
+      "reward": 1.0,
+      "isolated": true,
+      "status": "undetected",
+      "error": null
+    },
+    {
+      "requirement": "R4",
+      "tests": 2,
+      "failed_own": 0,
+      "failed_other": {},
+      "reward": 1.0,
+      "isolated": true,
+      "status": "undetected",
+      "error": null
+    },
+    {
+      "requirement": "R5",
+      "tests": 3,
+      "failed_own": 0,
+      "failed_other": {},
+      "reward": 1.0,
+      "isolated": true,
+      "status": "undetected",
+      "error": null
+    },
+    {
+      "requirement": "R6",
+      "tests": 2,
+      "failed_own": 0,
+      "failed_other": {},
+      "reward": 1.0,
+      "isolated": true,
+      "status": "undetected",
+      "error": null
+    }
+  ],
+  "similarity": {
+    "closest": "add-regex-param-type",
+    "score": 0.03,
+    "symbols": [
+      "src/click/termui.py:<module>",
+      "src/click/termui.py:prompt"
+    ]
+  },
+  "hardcoding_check": {
+    "R1": [
+      "Enter int",
+      "Got: ",
+      "Got: 42",
+      "Got: secret3",
+      "R1: max_retries=None allows unlimited retries on confirmation mismatches.",
+      "R1: max_retries=None allows unlimited retries on type conversion errors.",
+      "abc\nxyz\nfoo\n42\n",
+      "secret\nwrong\nsecret2\nwrong2\nsecret3\nsecret3\n"
+    ],
+    "R2": [
+      "Enter int",
+      "Got: ",
+      "Got: 42",
+      "R2: Valid input on the last allowed retry succeeds.",
+      "R2: max_retries=N allows N retries (N+1 attempts) then raises click.Abort.",
+      "a\nb\n42\n",
+      "a\nb\nc\n"
+    ],
+    "R3": [
+      "Enter int",
+      "Got: ",
+      "R3: max_retries=0 raises click.Abort immediately on first confirmation mismatch.",
+      "abc\n",
+      "secret\nwrong\n"
+    ],
+    "R4": [
+      "Enter int",
+      "Got: ",
+      "R4: Retry limit applies to confirmation prompt mismatches.",
+      "R4: Retry limit applies to type conversion errors.",
+      "bad1\nbad2\n",
+      "secret\nwrong\nsecret\nwrong2\n"
+    ],
+    "R5": [
+      "100\n",
+      "Enter int",
+      "Enter int 2",
+      "Got: ",
+      "Got: 10 and 20",
+      "Got: 100",
+      "Got: 123",
+      "R5: Valid input after retries succeeds without exceeding limit.",
+      "R5: Valid input on the first attempt succeeds immediately.",
+      "abc\n10\ndef\n20\n",
+      "abc\n123\n"
+    ],
+    "R6": [
+      "Enter int",
+      "R6: Uncaught click.Abort terminates CLI with non-zero exit code.",
+      "R6: click.Abort exception can be caught by the caller.",
+      "abc\n",
+      "caught abort"
+    ]
+  },
+  "leaks": [],
+  "package_validation": {
+    "nop": {
+      "mode": "full",
+      "reward": 0.0,
+      "error": null,
+      "fail_to_pass_passed": 0,
+      "fail_to_pass_total": 13,
+      "pass_to_pass_failed": 0,
+      "pass_to_pass_total": 2434,
+      "seconds": 6.84
+    },
+    "oracle": [
+      {
+        "mode": "full",
+        "reward": 1.0,
+        "error": null,
+        "fail_to_pass_passed": 13,
+        "fail_to_pass_total": 13,
+        "pass_to_pass_failed": 0,
+        "pass_to_pass_total": 2434,
+        "seconds": 6.71
+      },
+      {
+        "mode": "feature",
+        "reward": 1.0,
+        "error": null,
+        "fail_to_pass_passed": 13,
+        "fail_to_pass_total": 13,
+        "pass_to_pass_failed": 0,
+        "pass_to_pass_total": 0,
+        "seconds": 0.29
+      },
+      {
+        "mode": "feature",
+        "reward": 1.0,
+        "error": null,
+        "fail_to_pass_passed": 13,
+        "fail_to_pass_total": 13,
+        "pass_to_pass_failed": 0,
+        "pass_to_pass_total": 0,
+        "seconds": 0.29
+      }
+    ],
+    "oracle_solution_2": {
+      "mode": "full",
+      "reward": 1.0,
+      "error": null,
+      "fail_to_pass_passed": 13,
+      "fail_to_pass_total": 13,
+      "pass_to_pass_failed": 0,
+      "pass_to_pass_total": 2434,
+      "seconds": 6.6
+    },
+    "ok": true
+  },
+  "history": [
+    {
+      "stage": "novelty",
+      "ok": true,
+      "reason": "The current implementation of prompt() loops indefinitely until valid input is provided or the user aborts, and there is no existing parameter to limit the number of retry attempts."
+    },
+    {
+      "stage": "solution",
+      "model": "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+      "patch_lines": 74
+    },
+    {
+      "stage": "check",
+      "round": 0,
+      "ok": false,
+      "kind": "diagnose",
+      "problems": [
+        "11 hidden tests fail with the reference implementation"
+      ],
+      "hidden_tests": 23,
+      "fail_to_pass": 10,
+      "passing_on_base": [
+        "tests/test_tp_add_max_retries_to_prompt.py::test_r1_unlimited_retries_omitted_preserves_behavior",
+        "tests/test_tp_add_max_retries_to_prompt.py::test_r6_uncaught_abort_terminates_nonzero"
+      ],
+      "failing_with_patch": [
+        "tests/test_tp_add_max_retries_to_prompt.py::test_r2_positive_retries_allows_n_retries_then_abort",
+        "tests/test_tp_add_max_retries_to_prompt.py::test_r3_zero_retries_aborts_immediately_on_invalid",
+        "tests/test_tp_add_max_retries_to_prompt.py::test_r4_retries_type_conversion_error",
+        "tests/test_tp_add_max_retries_to_prompt.py::test_r4_retries_confirmation_mismatch",
+        "tests/test_tp_add_max_retries_to_prompt.py::test_r4_retries_value_proc_error",
+        "tests/test_tp_add_max_retries_to_prompt.py::test_r4_retries_mixed_errors_each_count",
+        "tests/test_tp_add_max_retries_to_prompt.py::test_r6_abort_raised_when_retries_exhausted",
+        "tests/test_tp_add_max_retries_to_prompt.py::test_r2_empty_input_no_default_consumes_retry",
+        "tests/test_tp_add_max_retries_to_prompt.py::test_r4_confirmation_prompt_custom_text",
+        "tests/test_tp_add_max_retries_to_prompt.py::test_r3_zero_retries_with_confirmation",
+        "tests/test_tp_add_max_retries_to_prompt.py::test_r4_hide_input_with_retries"
+      ],
+      "regressions": []
+    },
+    {
+      "stage": "diagnosis",
+      "round": 0,
+      "verdict": "tests",
+      "explanation": "The tests incorrectly expect `result.exception` to be an instance of `click.Abort` when running a command via `CliRunner`. In `click`, when a command is executed, the framework catches `click.Abort` and converts it into a `SystemExit` (with a non-zero exit code) to terminate the CLI. The tests should instead verify that the `exit_code` is non-zero, as the `Abort` exception is handled by the command runner.",
+      "fix": "Update the tests to check `assert result.exit_code != 0` instead of `assert isinstance(result.exception, click.Abort)` for all cases where the command is expected to abort.",
+      "model": "gemini:gemini-3.1-flash-lite"
+    },
+    {
+      "stage": "check",
+      "round": 1,
+      "ok": false,
+      "kind": "coverage",
+      "problems": [
+        "no test of R3 fails on the base commit and passes with the feature",
+        "no test of R4 fails on the base commit and passes with the feature",
+        "these tests already pass on the base commit, so they cannot detect the missing feature: test_r1_unlimited_retries_omitted_preserves_behavior, test_r2_positive_retries_allows_n_retries_then_abort, test_r3_zero_retries_aborts_immediately, test_r3_zero_retries_aborts_on_first_invalid_input, test_r4_retry_limit_applies_to_confirmation_mismatch, test_r4_retry_limit_applies_to_type_errors, test_r6_abort_exits_nonzero"
+      ],
+      "hidden_tests": 12,
+      "fail_to_pass": 5,
+      "passing_on_base": [
+        "tests/test_tp_add_max_retries_to_prompt.py::test_r1_unlimited_retries_omitted_preserves_behavior",
+        "tests/test_tp_add_max_retries_to_prompt.py::test_r2_positive_retries_allows_n_retries_then_abort",
+        "tests/test_tp_add_max_retries_to_prompt.py::test_r3_zero_retries_aborts_immediately",
+        "tests/test_tp_add_max_retries_to_prompt.py::test_r3_zero_retries_aborts_on_first_invalid_input",
+        "tests/test_tp_add_max_retries_to_prompt.py::test_r4_retry_limit_applies_to_confirmation_mismatch",
+        "tests/test_tp_add_max_retries_to_prompt.py::test_r4_retry_limit_applies_to_type_errors",
+        "tests/test_tp_add_max_retries_to_prompt.py::test_r6_abort_exits_nonzero"
+      ],
+      "failing_with_patch": [],
+      "regressions": []
+    },
+    {
+      "stage": "check",
+      "round": 2,
+      "ok": false,
+      "kind": "diagnose",
+      "problems": [
+        "6 hidden tests fail with the reference implementation"
+      ],
+      "hidden_tests": 12,
+      "fail_to_pass": 6,
+      "passing_on_base": [],
+      "failing_with_patch": [
+        "tests/test_tp_add_max_retries_to_prompt.py::test_r2_positive_retries_allows_n_retries_then_abort",
+        "tests/test_tp_add_max_retries_to_prompt.py::test_r3_zero_retries_aborts_on_first_invalid_type_error",
+        "tests/test_tp_add_max_retries_to_prompt.py::test_r3_zero_retries_aborts_on_first_invalid_confirmation",
+        "tests/test_tp_add_max_retries_to_prompt.py::test_r4_retry_limit_applies_to_type_errors",
+        "tests/test_tp_add_max_retries_to_prompt.py::test_r4_retry_limit_applies_to_confirmation_mismatch",
+        "tests/test_tp_add_max_retries_to_prompt.py::test_r6_abort_uncaught_exits_nonzero"
+      ],
+      "regressions": []
+    },
+    {
+      "stage": "diagnosis",
+      "round": 2,
+      "verdict": "tests",
+      "explanation": "The tests use `click.testing.CliRunner.invoke`, which executes the command via `command.main()`. In `click`, `main()` catches `click.Abort` exceptions and converts them into a `SystemExit(1)` to terminate the CLI. Consequently, `result.exception` will be a `SystemExit` instance, not a `click.Abort` instance, causing the `isinstance(result.exception, click.Abort)` assertions to fail. The tests should instead verify the exit code and/or the presence of expected output, or use a different invocation method if they need to catch the specific exception.",
+      "fix": "Update the tests to check for `result.exit_code != 0` and verify the output or the nature of the exit, rather than asserting `isinstance(result.exception, click.Abort)`. For example, replace `assert isinstance(result.exception, click.Abort)` with `assert result.exit_code != 0`.",
+      "model": "gemini:gemini-3.1-flash-lite"
+    },
+    {
+      "stage": "check",
+      "round": 3,
+      "ok": true,
+      "kind": "",
+      "problems": [],
+      "hidden_tests": 12,
+      "fail_to_pass": 12,
+      "passing_on_base": [],
+      "failing_with_patch": [],
+      "regressions": []
+    },
+    {
+      "stage": "harden",
+      "gaps": 11,
+      "tests_added": "test_r4_retry_limit_applies_to_value_proc, test_r3_zero_retries_aborts_on_first_value_proc_error, test_r5_successful_attempt_does_not_consume_retry",
+      "kept": 1
+    },
+    {
+      "stage": "second-solution",
+      "status": "passed",
+      "reward": 1.0,
+      "failing": 0,
+      "verdict": ""
+    }
+  ]
+}

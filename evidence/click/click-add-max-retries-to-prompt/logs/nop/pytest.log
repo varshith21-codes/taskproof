@@ -1,0 +1,122 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+........................................................................ [ 29%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 61%]
+....................................sssssssssssssssssssss............... [ 64%]
+...ss................................................................... [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+.......s...........FFFFFFFFFFFFF........................................ [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 90%]
+........................................................................ [ 93%]
+........................................................................ [ 96%]
+........................................................................ [ 99%]
+........................                                                 [100%]
+=================================== FAILURES ===================================
+__________ test_r1_explicit_none_allows_unlimited_retries_type_error ___________
+tests/test_tp_add_max_retries_to_prompt.py:16: in test_r1_explicit_none_allows_unlimited_retries_type_error
+    assert result.exit_code == 0
+E   assert 1 == 0
+E    +  where 1 = <Result TypeError("prompt() got an unexpected keyword argument 'max_retries'")>.exit_code
+_________ test_r1_explicit_none_allows_unlimited_retries_confirmation __________
+tests/test_tp_add_max_retries_to_prompt.py:30: in test_r1_explicit_none_allows_unlimited_retries_confirmation
+    assert result.exit_code == 0
+E   assert 1 == 0
+E    +  where 1 = <Result TypeError("prompt() got an unexpected keyword argument 'max_retries'")>.exit_code
+_____________ test_r2_positive_retries_allows_n_retries_then_abort _____________
+tests/test_tp_add_max_retries_to_prompt.py:45: in test_r2_positive_retries_allows_n_retries_then_abort
+    assert isinstance(result.exception, SystemExit)
+E   assert False
+E    +  where False = isinstance(TypeError("prompt() got an unexpected keyword argument 'max_retries'"), SystemExit)
+E    +    where TypeError("prompt() got an unexpected keyword argument 'max_retries'") = <Result TypeError("prompt() got an unexpected keyword argument 'max_retries'")>.exception
+_______________ test_r2_positive_retries_succeeds_on_last_retry ________________
+tests/test_tp_add_max_retries_to_prompt.py:58: in test_r2_positive_retries_succeeds_on_last_retry
+    assert result.exit_code == 0
+E   assert 1 == 0
+E    +  where 1 = <Result TypeError("prompt() got an unexpected keyword argument 'max_retries'")>.exit_code
+___________ test_r3_zero_retries_aborts_on_first_invalid_type_error ____________
+tests/test_tp_add_max_retries_to_prompt.py:72: in test_r3_zero_retries_aborts_on_first_invalid_type_error
+    assert isinstance(result.exception, SystemExit)
+E   assert False
+E    +  where False = isinstance(TypeError("prompt() got an unexpected keyword argument 'max_retries'"), SystemExit)
+E    +    where TypeError("prompt() got an unexpected keyword argument 'max_retries'") = <Result TypeError("prompt() got an unexpected keyword argument 'max_retries'")>.exception
+__________ test_r3_zero_retries_aborts_on_first_invalid_confirmation ___________
+tests/test_tp_add_max_retries_to_prompt.py:86: in test_r3_zero_retries_aborts_on_first_invalid_confirmation
+    assert isinstance(result.exception, SystemExit)
+E   assert False
+E    +  where False = isinstance(TypeError("prompt() got an unexpected keyword argument 'max_retries'"), SystemExit)
+E    +    where TypeError("prompt() got an unexpected keyword argument 'max_retries'") = <Result TypeError("prompt() got an unexpected keyword argument 'max_retries'")>.exception
+__________________ test_r4_retry_limit_applies_to_type_errors __________________
+tests/test_tp_add_max_retries_to_prompt.py:100: in test_r4_retry_limit_applies_to_type_errors
+    assert isinstance(result.exception, SystemExit)
+E   assert False
+E    +  where False = isinstance(TypeError("prompt() got an unexpected keyword argument 'max_retries'"), SystemExit)
+E    +    where TypeError("prompt() got an unexpected keyword argument 'max_retries'") = <Result TypeError("prompt() got an unexpected keyword argument 'max_retries'")>.exception
+_____________ test_r4_retry_limit_applies_to_confirmation_mismatch _____________
+tests/test_tp_add_max_retries_to_prompt.py:114: in test_r4_retry_limit_applies_to_confirmation_mismatch
+    assert isinstance(result.exception, SystemExit)
+E   assert False
+E    +  where False = isinstance(TypeError("prompt() got an unexpected keyword argument 'max_retries'"), SystemExit)
+E    +    where TypeError("prompt() got an unexpected keyword argument 'max_retries'") = <Result TypeError("prompt() got an unexpected keyword argument 'max_retries'")>.exception
+________________ test_r5_valid_input_succeeds_on_first_attempt _________________
+tests/test_tp_add_max_retries_to_prompt.py:126: in test_r5_valid_input_succeeds_on_first_attempt
+    assert result.exit_code == 0
+E   assert 1 == 0
+E    +  where 1 = <Result TypeError("prompt() got an unexpected keyword argument 'max_retries'")>.exit_code
+__________________ test_r5_valid_input_succeeds_after_retries __________________
+tests/test_tp_add_max_retries_to_prompt.py:139: in test_r5_valid_input_succeeds_after_retries
+    assert result.exit_code == 0
+E   assert 1 == 0
+E    +  where 1 = <Result TypeError("prompt() got an unexpected keyword argument 'max_retries'")>.exit_code
+________________________ test_r6_abort_caught_by_caller ________________________
+tests/test_tp_add_max_retries_to_prompt.py:154: in test_r6_abort_caught_by_caller
+    assert result.exit_code == 0
+E   assert 1 == 0
+E    +  where 1 = <Result TypeError("prompt() got an unexpected keyword argument 'max_retries'")>.exit_code
+_____________________ test_r6_abort_uncaught_exits_nonzero _____________________
+tests/test_tp_add_max_retries_to_prompt.py:167: in test_r6_abort_uncaught_exits_nonzero
+    assert isinstance(result.exception, SystemExit)
+E   assert False
+E    +  where False = isinstance(TypeError("prompt() got an unexpected keyword argument 'max_retries'"), SystemExit)
+E    +    where TypeError("prompt() got an unexpected keyword argument 'max_retries'") = <Result TypeError("prompt() got an unexpected keyword argument 'max_retries'")>.exception
+______________ test_r5_successful_attempt_does_not_consume_retry _______________
+tests/test_tp_add_max_retries_to_prompt.py:185: in test_r5_successful_attempt_does_not_consume_retry
+    assert result.exit_code == 0
+E   assert 1 == 0
+E    +  where 1 = <Result TypeError("prompt() got an unexpected keyword argument 'max_retries'")>.exit_code
+=========================== short test summary info ============================
+FAILED tests/test_tp_add_max_retries_to_prompt.py::test_r1_explicit_none_allows_unlimited_retries_type_error
+FAILED tests/test_tp_add_max_retries_to_prompt.py::test_r1_explicit_none_allows_unlimited_retries_confirmation
+FAILED tests/test_tp_add_max_retries_to_prompt.py::test_r2_positive_retries_allows_n_retries_then_abort
+FAILED tests/test_tp_add_max_retries_to_prompt.py::test_r2_positive_retries_succeeds_on_last_retry
+FAILED tests/test_tp_add_max_retries_to_prompt.py::test_r3_zero_retries_aborts_on_first_invalid_type_error
+FAILED tests/test_tp_add_max_retries_to_prompt.py::test_r3_zero_retries_aborts_on_first_invalid_confirmation
+FAILED tests/test_tp_add_max_retries_to_prompt.py::test_r4_retry_limit_applies_to_type_errors
+FAILED tests/test_tp_add_max_retries_to_prompt.py::test_r4_retry_limit_applies_to_confirmation_mismatch
+FAILED tests/test_tp_add_max_retries_to_prompt.py::test_r5_valid_input_succeeds_on_first_attempt
+FAILED tests/test_tp_add_max_retries_to_prompt.py::test_r5_valid_input_succeeds_after_retries
+FAILED tests/test_tp_add_max_retries_to_prompt.py::test_r6_abort_caught_by_caller
+FAILED tests/test_tp_add_max_retries_to_prompt.py::test_r6_abort_uncaught_exits_nonzero
+FAILED tests/test_tp_add_max_retries_to_prompt.py::test_r5_successful_attempt_does_not_consume_retry
+13 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 5.02s

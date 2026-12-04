@@ -1,0 +1,48 @@
+{
+  "click-add-max-retries-to-prompt": {
+    "lint_exit": 0,
+    "nop": 0.0,
+    "nop_exit": 0,
+    "oracle": 1.0,
+    "oracle_exit": 0,
+    "oracle_solution_2": 1.0,
+    "oracle_solution_2_exit": 0,
+    "ok": true
+  },
+  "click-add-regex-param-type": {
+    "lint_exit": 0,
+    "nop": 0.0,
+    "nop_exit": 0,
+    "oracle": 1.0,
+    "oracle_exit": 0,
+    "ok": true
+  },
+  "click-context-default-map-chain": {
+    "lint_exit": 0,
+    "nop": 0.0,
+    "nop_exit": 0,
+    "oracle": 1.0,
+    "oracle_exit": 0,
+    "oracle_solution_2": 1.0,
+    "oracle_solution_2_exit": 0,
+    "ok": true
+  },
+  "click-group-command-aliases": {
+    "lint_exit": 0,
+    "nop": 0.0,
+    "nop_exit": 0,
+    "oracle": 1.0,
+    "oracle_exit": 0,
+    "oracle_solution_2": 1.0,
+    "oracle_solution_2_exit": 0,
+    "ok": true
+  },
+  "click-parameter-validation-rules-introspection": {
+    "lint_exit": 0,
+    "nop": 0.0,
+    "nop_exit": 0,
+    "oracle": 1.0,
+    "oracle_exit": 0,
+    "ok": true
+  }
+}

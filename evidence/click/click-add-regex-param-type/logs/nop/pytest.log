@@ -1,0 +1,168 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+........................................................................ [ 28%]
+........................................................................ [ 31%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 57%]
+........................................................................ [ 60%]
+....................................sssssssssssssssssssss............... [ 63%]
+...ss................................................................... [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+.......s...........FFFFFFFFFFFFFFFFFFFFFFFFFF........................... [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+........................................................................ [ 84%]
+........................................................................ [ 86%]
+........................................................................ [ 89%]
+........................................................................ [ 92%]
+........................................................................ [ 95%]
+........................................................................ [ 98%]
+.....................................                                    [100%]
+=================================== FAILURES ===================================
+______________ test_r1_convert_matching_string_returns_unchanged _______________
+tests/test_tp_add_regex_param_type.py:6: in test_r1_convert_matching_string_returns_unchanged
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/src/click/__init__.py)
+____________ test_r1_convert_matching_string_with_different_pattern ____________
+tests/test_tp_add_regex_param_type.py:14: in test_r1_convert_matching_string_with_different_pattern
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/src/click/__init__.py)
+______________________ test_r1_convert_none_returns_none _______________________
+tests/test_tp_add_regex_param_type.py:22: in test_r1_convert_none_returns_none
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/src/click/__init__.py)
+____________________ test_r1_pattern_attribute_is_compiled _____________________
+tests/test_tp_add_regex_param_type.py:30: in test_r1_pattern_attribute_is_compiled
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/src/click/__init__.py)
+__________________ test_r2_case_insensitive_matches_uppercase __________________
+tests/test_tp_add_regex_param_type.py:37: in test_r2_case_insensitive_matches_uppercase
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/src/click/__init__.py)
+______________ test_r2_case_insensitive_with_precompiled_pattern _______________
+tests/test_tp_add_regex_param_type.py:45: in test_r2_case_insensitive_with_precompiled_pattern
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/src/click/__init__.py)
+_________________ test_r2_case_sensitive_true_strict_matching __________________
+tests/test_tp_add_regex_param_type.py:54: in test_r2_case_sensitive_true_strict_matching
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/src/click/__init__.py)
+___________________ test_r3_non_matching_raises_badparameter ___________________
+tests/test_tp_add_regex_param_type.py:64: in test_r3_non_matching_raises_badparameter
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/src/click/__init__.py)
+_____________________ test_r3_non_matching_message_format ______________________
+tests/test_tp_add_regex_param_type.py:73: in test_r3_non_matching_message_format
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/src/click/__init__.py)
+_________________________ test_r3_message_format_exact _________________________
+tests/test_tp_add_regex_param_type.py:86: in test_r3_message_format_exact
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/src/click/__init__.py)
+_________________ test_r4_to_info_dict_contains_required_keys __________________
+tests/test_tp_add_regex_param_type.py:98: in test_r4_to_info_dict_contains_required_keys
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/src/click/__init__.py)
+_____________________ test_r4_to_info_dict_values_correct ______________________
+tests/test_tp_add_regex_param_type.py:109: in test_r4_to_info_dict_values_correct
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/src/click/__init__.py)
+___________________ test_r4_param_type_and_name_in_info_dict ___________________
+tests/test_tp_add_regex_param_type.py:120: in test_r4_param_type_and_name_in_info_dict
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/src/click/__init__.py)
+__________________ test_r1_direct_call_equivalent_to_convert ___________________
+tests/test_tp_add_regex_param_type.py:129: in test_r1_direct_call_equivalent_to_convert
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/src/click/__init__.py)
+____________________ test_r1_direct_call_none_returns_none _____________________
+tests/test_tp_add_regex_param_type.py:137: in test_r1_direct_call_none_returns_none
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/src/click/__init__.py)
+_____________ test_r2_case_sensitive_true_with_precompiled_pattern _____________
+tests/test_tp_add_regex_param_type.py:145: in test_r2_case_sensitive_true_with_precompiled_pattern
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/src/click/__init__.py)
+____________ test_r2_pattern_attribute_flags_match_case_sensitivity ____________
+tests/test_tp_add_regex_param_type.py:156: in test_r2_pattern_attribute_flags_match_case_sensitivity
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/src/click/__init__.py)
+____ test_r2_precompiled_pattern_flags_respected_when_case_sensitive_false _____
+tests/test_tp_add_regex_param_type.py:167: in test_r2_precompiled_pattern_flags_respected_when_case_sensitive_false
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/src/click/__init__.py)
+_____ test_r2_precompiled_pattern_flags_respected_when_case_sensitive_true _____
+tests/test_tp_add_regex_param_type.py:176: in test_r2_precompiled_pattern_flags_respected_when_case_sensitive_true
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/src/click/__init__.py)
+__________ test_r3_error_message_uses_pattern_string_for_precompiled ___________
+tests/test_tp_add_regex_param_type.py:185: in test_r3_error_message_uses_pattern_string_for_precompiled
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/src/click/__init__.py)
+_____________________ test_r4_regex_info_dict_type_exists ______________________
+tests/test_tp_add_regex_param_type.py:199: in test_r4_regex_info_dict_type_exists
+    from click.types import RegexInfoDict
+E   ImportError: cannot import name 'RegexInfoDict' from 'click.types' (/app/src/click/types.py)
+______________ test_r4_regex_exported_from_click_and_click_types _______________
+tests/test_tp_add_regex_param_type.py:210: in test_r4_regex_exported_from_click_and_click_types
+    from click import Regex as RegexFromClick
+E   ImportError: cannot import name 'Regex' from 'click' (/app/src/click/__init__.py)
+____________________ test_r4_class_attribute_name_is_regex _____________________
+tests/test_tp_add_regex_param_type.py:217: in test_r4_class_attribute_name_is_regex
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/src/click/__init__.py)
+______________ test_r4_to_info_dict_returns_regex_info_dict_type _______________
+tests/test_tp_add_regex_param_type.py:223: in test_r4_to_info_dict_returns_regex_info_dict_type
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/src/click/__init__.py)
+_______________ test_r1_empty_string_matches_when_pattern_allows _______________
+tests/test_tp_add_regex_param_type.py:234: in test_r1_empty_string_matches_when_pattern_allows
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/src/click/__init__.py)
+___________ test_r1_empty_string_fails_when_pattern_requires_content ___________
+tests/test_tp_add_regex_param_type.py:242: in test_r1_empty_string_fails_when_pattern_requires_content
+    from click import Regex
+E   ImportError: cannot import name 'Regex' from 'click' (/app/src/click/__init__.py)
+=========================== short test summary info ============================
+FAILED tests/test_tp_add_regex_param_type.py::test_r1_convert_matching_string_returns_unchanged
+FAILED tests/test_tp_add_regex_param_type.py::test_r1_convert_matching_string_with_different_pattern
+FAILED tests/test_tp_add_regex_param_type.py::test_r1_convert_none_returns_none
+FAILED tests/test_tp_add_regex_param_type.py::test_r1_pattern_attribute_is_compiled
+FAILED tests/test_tp_add_regex_param_type.py::test_r2_case_insensitive_matches_uppercase
+FAILED tests/test_tp_add_regex_param_type.py::test_r2_case_insensitive_with_precompiled_pattern
+FAILED tests/test_tp_add_regex_param_type.py::test_r2_case_sensitive_true_strict_matching
+FAILED tests/test_tp_add_regex_param_type.py::test_r3_non_matching_raises_badparameter
+FAILED tests/test_tp_add_regex_param_type.py::test_r3_non_matching_message_format
+FAILED tests/test_tp_add_regex_param_type.py::test_r3_message_format_exact - ...
+FAILED tests/test_tp_add_regex_param_type.py::test_r4_to_info_dict_contains_required_keys
+FAILED tests/test_tp_add_regex_param_type.py::test_r4_to_info_dict_values_correct
+FAILED tests/test_tp_add_regex_param_type.py::test_r4_param_type_and_name_in_info_dict
+FAILED tests/test_tp_add_regex_param_type.py::test_r1_direct_call_equivalent_to_convert
+FAILED tests/test_tp_add_regex_param_type.py::test_r1_direct_call_none_returns_none
+FAILED tests/test_tp_add_regex_param_type.py::test_r2_case_sensitive_true_with_precompiled_pattern
+FAILED tests/test_tp_add_regex_param_type.py::test_r2_pattern_attribute_flags_match_case_sensitivity
+FAILED tests/test_tp_add_regex_param_type.py::test_r2_precompiled_pattern_flags_respected_when_case_sensitive_false
+FAILED tests/test_tp_add_regex_param_type.py::test_r2_precompiled_pattern_flags_respected_when_case_sensitive_true
+FAILED tests/test_tp_add_regex_param_type.py::test_r3_error_message_uses_pattern_string_for_precompiled
+FAILED tests/test_tp_add_regex_param_type.py::test_r4_regex_info_dict_type_exists
+FAILED tests/test_tp_add_regex_param_type.py::test_r4_regex_exported_from_click_and_click_types
+FAILED tests/test_tp_add_regex_param_type.py::test_r4_class_attribute_name_is_regex
+FAILED tests/test_tp_add_regex_param_type.py::test_r4_to_info_dict_returns_regex_info_dict_type
+FAILED tests/test_tp_add_regex_param_type.py::test_r1_empty_string_matches_when_pattern_allows
+FAILED tests/test_tp_add_regex_param_type.py::test_r1_empty_string_fails_when_pattern_requires_content
+26 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 5.03s
