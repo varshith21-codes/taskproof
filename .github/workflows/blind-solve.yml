@@ -1,0 +1,77 @@
+name: blind-solve
+
+# A real coding agent attempts every published task through Harbor, seeing only the task's
+# instruction and repository, as an evaluated agent would. The reward comes from each task's
+# own grader. This is the brief's optional "evaluate an AI coding agent" demonstration; it
+# does not change the tasks. Results go to evidence/click/blind-solve/.
+on:
+  workflow_dispatch:
+    inputs:
+      agent:
+        description: "Harbor agent"
+        default: "mini-swe-agent"
+      model:
+        description: "Model for the agent (LiteLLM name)"
+        default: "bedrock/converse/deepseek.v3.2"
+      commit:
+        description: "Commit the results to evidence/click/blind-solve/"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  blind-solve:
+    runs-on: ubuntu-latest
+    # Each task allows the agent up to an hour (task.toml [agent] timeout_sec).
+    timeout-minutes: 340
+    env:
+      AWS_BEARER_TOKEN_BEDROCK: ${{ secrets.AWS_BEARER_TOKEN_BEDROCK }}
+      AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+      AWS_REGION_NAME: ${{ vars.AWS_REGION || 'us-east-1' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "harbor==0.25.*"
+      - name: Run the agent on every published task
+        run: |
+          set +e
+          mkdir -p jobs/blind logs
+          for task in tasks/click/*/; do
+            name=$(basename "$task")
+            echo "::group::$name"
+            harbor run -p "$task" -a "${{ inputs.agent }}" -m "${{ inputs.model }}" -k 1 \
+              -o "jobs/blind/$name" -y \
+              --ae MSWEA_COST_TRACKING=ignore_errors \
+              --ae AWS_REGION="$AWS_REGION" --ae AWS_REGION_NAME="$AWS_REGION_NAME" 2>&1 | tee "logs/$name.log"
+            echo "harbor exit status for $name: ${PIPESTATUS[0]}"
+            echo "::endgroup::"
+          done
+      - name: Summarize
+        if: always()
+        run: |
+          mkdir -p evidence/click/blind-solve
+          python scripts/blind_solve_report.py jobs/blind evidence/click/blind-solve/results.json \
+            evidence/click/blind-solve/README.md --agent "${{ inputs.agent }}" --model "${{ inputs.model }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: blind-solve
+          path: |
+            logs/
+            jobs/blind/
+      - name: Commit results
+        if: always() && inputs.commit
+        run: |
+          git config user.name "taskproof-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add evidence/click/blind-solve
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "blind solve: ${{ inputs.agent }} with ${{ inputs.model }} (run ${{ github.run_id }})"
+          git pull --rebase --autostash
+          git push
