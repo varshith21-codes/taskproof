@@ -127,6 +127,27 @@ class NothingRanTests(unittest.TestCase):
         self.assertEqual(chk.regressions, [])
 
 
+class RepairMemoryTests(unittest.TestCase):
+    def test_earlier_regressions_that_pass_now_are_remembered(self):
+        from taskproof.pipeline import remembered_regressions
+        seen = ["tests/test_imports.py::test_light_imports", "tests/test_info_dict.py::test_context"]
+        self.assertEqual(remembered_regressions(seen, ["tests/test_info_dict.py::test_context"]),
+                         ["tests/test_imports.py::test_light_imports"])
+        self.assertEqual(remembered_regressions([], ["t::x"]), [])
+
+    def test_click_guidance_reaches_the_solution_prompts(self):
+        from taskproof import generate
+        from taskproof.target import Target
+        from taskproof.util import render
+        target = Target.load("click", Path(__file__).resolve().parents[1] / "targets")
+        self.assertIn("test_light_imports", target.code_guidance)
+        for name in ("solve", "fix_solution", "spec"):
+            text = render(generate.prompt(name), code_guidance=generate.code_guidance(target),
+                          **{k: "x" for k in ("repo", "instruction", "files", "extra", "package_init", "source_root",
+                                              "problems", "proposal", "source", "feedback", "workdir", "package")})
+            self.assertIn("test_light_imports", text, name)
+
+
 class SizeAndStrengthTests(unittest.TestCase):
     def test_added_code_lines_skips_blanks_comments_and_headers(self):
         patch = ("--- a/src/m.py\n+++ b/src/m.py\n@@ -1 +1,5 @@\n a = 1\n+\n+# note\n"

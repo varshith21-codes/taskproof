@@ -7,6 +7,9 @@ Your implementation of this feature does not pass validation yet. Fix it.
 What went wrong:
 {{problems}}
 
+Facts about the repository's existing tests, which must keep passing:
+{{code_guidance}}
+
 Current source files (complete text, including your previous changes):
 {{files}}
 

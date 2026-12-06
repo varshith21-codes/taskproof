@@ -46,7 +46,11 @@ def _common(f) -> dict:
     t = f.target
     return dict(repo=t.repo_slug, language=t.language, release=t.release, base_commit=t.base_commit,
                 exports=", ".join(f.codemap.exports), upstream=f.upstream, guidance=t.guidance.strip(),
-                package=t.package, source_root=t.source_root, workdir=t.workdir)
+                code_guidance=code_guidance(t), package=t.package, source_root=t.source_root, workdir=t.workdir)
+
+
+def code_guidance(t) -> str:
+    return t.code_guidance.strip() or "- none recorded"
 
 
 def plan(f, count: int, taken: list[tuple[str, str]] = ()) -> list[dict]:
@@ -262,7 +266,7 @@ def revise(f, cand, ws, role: str, problems: list[str], tag: str) -> list[str]:
     listing = "\n".join(f"- {p}" for p in problems)
 
     def build(budget):
-        return render(prompt("fix_solution"), instruction=cand.instruction,
+        return render(prompt("fix_solution"), instruction=cand.instruction, code_guidance=code_guidance(f.target),
                       problems=_clip(listing, budget // 4), files=files(budget - min(budget // 4, estimate_tokens(listing))))
     reply = f.llm.complete(role, build, system=SYSTEM, tag=tag, avoid=_avoid(cand) if role != "solver" else None)
     return apply_reply(f, ws, reply)

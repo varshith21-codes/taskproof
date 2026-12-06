@@ -37,3 +37,10 @@ guidance = """
 - Code must run on Python 3.10+ and follow the existing style: type hints, `from __future__ import annotations`, user-facing strings wrapped in `_()` from gettext.
 - Names meant for users are exported from src/click/__init__.py with the pattern `from .types import IntRange as IntRange`.
 """
+
+# Facts about Click's existing tests that a specification or a solution must respect;
+# shown to the spec writer and the solver. Each one broke an existing test in an earlier run.
+code_guidance = """
+- `tests/test_imports.py::test_light_imports` fails if `import click` imports a standard-library module outside a fixed set (__future__, abc, codecs, collections, configparser, contextlib, datetime, enum, errno, fcntl, functools, gettext, inspect, io, itertools, os, re, stat, struct, sys, threading, types, typing, uuid, weakref). Import any other module, such as json, shlex, shutil, pathlib, dataclasses, difflib or textwrap, inside the function that uses it, not at module level.
+- Existing tests compare exact output: `to_info_dict()` results (tests/test_info_dict.py), help and usage text (tests/test_formatting.py, tests/test_basic.py, tests/test_options.py) and prompt text (tests/test_termui.py, tests/test_utils.py). When the new feature is not used, these must stay byte-for-byte the same: do not add keys to existing to_info_dict() output, and do not change existing help, usage or prompt text.
+"""

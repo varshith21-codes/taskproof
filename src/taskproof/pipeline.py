@@ -31,6 +31,12 @@ def _clip(text: str, n: int = 700) -> str:
     return text if len(text) <= n else text[:200] + "\n...\n" + text[-(n - 200):]
 
 
+def remembered_regressions(seen: list[str], current: list[str]) -> list[str]:
+    """Existing tests that an earlier version of a change broke and the current version does not."""
+    now = set(current)
+    return [n for n in seen if n not in now]
+
+
 def added_code_lines(patch: str) -> int:
     """Lines a patch adds that are neither blank nor comments."""
     return sum(1 for line in patch.splitlines()
@@ -292,6 +298,7 @@ class Factory:
         rounds = int(self.run_cfg["repair_rounds"])
         spec_rewrites = 0
         chk = None
+        broken_before: list[str] = []     # existing tests that any earlier version broke
         for round_no in range(rounds + 1):
             chk = validate.check(self, cand)
             cand.note("check", round=round_no, **chk.summary())
@@ -304,6 +311,7 @@ class Factory:
             if round_no == rounds:
                 break
             details = chk.problems + [f"{n}:\n{_clip(txt)}" for n, txt in list(chk.failures.items())[:8]]
+            broken_before += [n for n in chk.regressions if n not in broken_before]
             kind = chk.kind
             if kind == "diagnose":
                 verdict = generate.diagnose(self, cand, chk.failures, cand.patch)
@@ -313,6 +321,12 @@ class Factory:
                 if kind == "spec" and spec_rewrites >= 1:
                     kind = "tests"
             if kind in ("solution", "patch"):
+                # A repair sees only the latest problems, so it can bring back an earlier one;
+                # the existing tests that earlier versions broke are listed to prevent that.
+                again = remembered_regressions(broken_before, chk.regressions)
+                if again:
+                    details = details + ["Earlier versions of this change broke these existing tests, which pass "
+                                         "now; keep them passing: " + ", ".join(again[:8])]
                 cand.patch = generate.repair_solution(self, cand, ws, details, round_no)
             elif kind in ("tests", "coverage"):
                 self._fix_tests(cand, details, round_no)

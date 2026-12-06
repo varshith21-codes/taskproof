@@ -22,5 +22,8 @@ Rules:
 - To create a new file, leave the SEARCH section empty.
 - Follow the style of the surrounding code and keep existing behaviour unchanged.
 - Export new public names from {{package_init}} when the interface says they are exported.
+
+Facts about the repository's existing tests, which must keep passing:
+{{code_guidance}}
 {{extra}}
 Return only the edit blocks.

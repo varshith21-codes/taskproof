@@ -18,6 +18,9 @@ Rules:
 - Existing behaviour must stay unchanged when the new feature is not used. Say so in the constraints.
 - Examples show usage and results only, never implementation code.
 
+Facts about the repository's existing tests. A requirement that conflicts with them cannot be implemented without breaking those tests:
+{{code_guidance}}
+
 Return only JSON:
 {
   "title": "...",

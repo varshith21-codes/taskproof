@@ -39,6 +39,7 @@ class Target:
     exclude_modules: list[str] = field(default_factory=list)
     split_module_bytes: int = 60000
     guidance: str = ""
+    code_guidance: str = ""         # facts about the repository's existing tests, for specs and solutions
     test_hint: str = ""
     workdir: str = "/app"
     pytest_config: str = "pyproject.toml"
