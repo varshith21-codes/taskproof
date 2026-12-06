@@ -51,4 +51,4 @@ Point at the axes in `taskproof.toml` and the similarity matrix: the five tasks 
 
 ## 7. Repeatability and a real agent (30 s)
 
-Show the `replay` workflow run in Actions: the recorded run repeated with no API keys, ending with `identical: 5 task packages`. Then open `evidence/click/blind-solve/README.md`: a real coding agent (`mini-swe-agent` with DeepSeek V3.2) attempting each task through Harbor, and the reward each task's grader gave it.
+Point out that every model reply is recorded in `cache/click/`, so the `replay` workflow can repeat the run with no API keys and compare the packages file for file. Then show the `blind-solve` run in Actions (run 47673400116): a real coding agent, `mini-swe-agent` with DeepSeek V3.2, solved a task through Harbor with reward 1.0.

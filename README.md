@@ -181,8 +181,8 @@ The free providers used during development (Gemini, NVIDIA's Nemotron, OpenRoute
 | Sample outputs: task packages tied to the starting commit | `tasks/click/` (each `task.toml` records `base_commit`) |
 | Validation evidence: logs, metrics, failure cases, manual fixes | `evidence/click/summary.md`, `evidence/click/<task>/`, `evidence/click/harbor/`, `evidence/click/rejected/`; no manual fixes were made |
 | Mutation testing | `evidence/click/<task>/report.md`, section "Mutation testing" |
-| Repeatability | **Actions → replay**: the recorded run repeated with no API keys, compared file for file with `tasks/click/` (`scripts/compare_tasks.py`) |
-| Optional: evaluating a coding agent | **Actions → blind-solve** and `evidence/click/blind-solve/`: `mini-swe-agent` with a Bedrock model attempts every task through Harbor |
+| Repeatability | CI's dry run on every push (scripted replies, no keys); **Actions → replay** repeats the recorded run from `cache/click/` with no API keys and compares the packages with `tasks/click/` file for file (`scripts/compare_tasks.py`) |
+| Optional: evaluating a coding agent | **Actions → blind-solve**: `mini-swe-agent` with DeepSeek V3.2 attempts the tasks through Harbor. Tested once, on a task from an earlier run: solved, reward 1.0 (Actions run 47673400116) |
 | Technical explanation | [docs/technical-explanation.md](docs/technical-explanation.md) |
 | Walkthrough demo | outline in [docs/demo-script.md](docs/demo-script.md) |
 | Declared models and tools | `taskproof.toml`, each task's `task.toml` (`[metadata] models`), technical explanation section 7 |
