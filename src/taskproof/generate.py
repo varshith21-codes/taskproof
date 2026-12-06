@@ -402,18 +402,27 @@ def diagnose(f, cand, failures: dict[str, str], patch: str) -> dict:
             "fix": str(data.get("fix", "")) if isinstance(data, dict) else "", "model": reply.model}
 
 
-def classify_survivors(f, cand, items: list[dict]) -> dict[str, dict]:
+def classify_survivors(f, cand, items: list[dict], evidence: str = "") -> dict[str, dict]:
+    """A judge sorts what the tests miss into equivalent, unspecified and gap. It sees the
+    specification, the reference patch and each variant's diff; `evidence` (for a second look)
+    lists the tests written for earlier gap verdicts that the variant still passes."""
     listing = "\n\n".join(f"[{it['id']}] {it['description']}\n```diff\n{_clip(it['diff'], 350)}\n```" for it in items)
+    extra = ("\nEvidence from the earlier hardening rounds. Tests were written for these gap verdicts, "
+             f"and the variant still passes all of them:\n{evidence}\n" if evidence else "")
 
     def build(budget):
-        return render(prompt("equivalence"), instruction=cand.instruction, mutants=_clip(listing, budget - 1500))
-    data, reply = ask_json(f, "judge", build, tag=f"{cand.slug}:survivors:{sha256(listing)[:10]}")
+        return render(prompt("equivalence"), instruction=_clip(cand.instruction, budget // 4),
+                      reference=_clip(cand.patch, budget // 3), mutants=_clip(listing, budget // 3), evidence=extra)
+    tag = f"{cand.slug}:survivors:{sha256(listing + extra)[:10]}"
+    data, reply = ask_json(f, "strength_judge", build, tag=tag)
     out = {}
     for item in (data.get("mutants", []) if isinstance(data, dict) else []):
         if isinstance(item, dict) and item.get("id") is not None:
             label = item.get("class") if item.get("class") in ("equivalent", "unspecified", "gap") else "unclassified"
             out[str(item["id"])] = {"class": label, "reason": str(item.get("reason", "")),
-                                    "input": str(item.get("input", "")), "model": reply.model}
+                                    "input": str(item.get("input", "")),
+                                    "reference_result": str(item.get("reference_result", "") or ""),
+                                    "variant_result": str(item.get("variant_result", "") or ""), "model": reply.model}
     return out
 
 

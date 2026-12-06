@@ -9,6 +9,7 @@ repair_rounds = 4          # bounded repair attempts per candidate
 min_patch_lines = 12       # added lines of code (not blank, not comments) a reference change needs
 harden_rounds = 2          # rounds of new tests for gaps found by mutants and left-out requirements
 extra_harden_rounds = 2    # further rounds, only while the tests would still fail the quality gate
+recheck_gaps = true        # before those rounds, gap verdicts that targeted tests could not confirm are judged again
 min_mutation_score = 0.8   # quality gate: killed / (mutants - equivalent or unspecified ones)
 require_ablation_detection = true  # quality gate: leaving out any requirement must fail a test
 loophole_check = true      # quality gate: an implementation that handles only the instruction's examples must fail a test
@@ -74,6 +75,11 @@ solver = ["bedrock:global.moonshotai.kimi-k3.1", "bedrock:zai.glm-5", "bedrock:q
 test_writer = ["bedrock:qwen.qwen3-coder-480b-a35b-v1:0", "bedrock:zai.glm-5", "bedrock:deepseek.v3.2", "bedrock:minimax.minimax-m2.5", "nvidia:minimaxai/minimax-m3.1-flash", "nvidia:moonshotai/kimi-k3.1-pro"]
 solver_alt = ["bedrock:deepseek.v3.2", "bedrock:zai.glm-5", "bedrock:qwen.qwen3-235b-a22b-2507-v1:0", "bedrock:minimax.minimax-m2.5", "nvidia:minimaxai/minimax-m3.1-flash", "nvidia:moonshotai/kimi-k3.1-pro"]
 judge = ["bedrock:deepseek.v3.2", "bedrock:zai.glm-4.7-flash", "bedrock:qwen.qwen3-235b-a22b-2507-v1:0", "bedrock:moonshotai.kimi-k2.5", "nvidia:moonshotai/kimi-k3.1-pro"]
+# Sorts surviving mutants and undetected variants into equivalent, unspecified and gap. The quality
+# gate depends on these verdicts, so the strongest reasoning model goes first: in the first run with
+# these models, DeepSeek V3.2 called variants gaps that could not be observed at all (for example
+# dropping `ensure_ascii=True`, which is json.dumps's default) and good tasks were rejected.
+strength_judge = ["bedrock:global.moonshotai.kimi-k3.1", "bedrock:zai.glm-5", "bedrock:deepseek.v3.2", "nvidia:moonshotai/kimi-k3.1-pro"]
 ablator = ["bedrock:deepseek.v3.2", "bedrock:zai.glm-4.7-flash", "bedrock:qwen.qwen3-235b-a22b-2507-v1:0", "bedrock:moonshotai.kimi-k2.5", "nvidia:moonshotai/kimi-k3.1-pro"]
 
 # Free-tier request limits per provider (tokens). Groq's free tier allows about 8,000

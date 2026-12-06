@@ -57,6 +57,29 @@ def scored_mutation(mutants: list[dict], classes: dict) -> dict:
             "mutants": [{k: v for k, v in m.items() if k != "diff"} for m in rows]}
 
 
+def undetected_items(mutants: list[dict], ablations: list[dict], loophole: dict | None, texts: dict) -> list[dict]:
+    """What the feature tests miss: surviving mutants, undetected left-out-requirement variants
+    and an undetected examples-only implementation, each with its diff from the reference."""
+    items = [{"id": m["id"], "description": m["description"], "diff": m["diff"]} for m in mutants if not m["killed"]]
+    items += [{"id": f"ablation-{a['requirement']}", "diff": a["diff"],
+               "description": f"variant that leaves out {a['requirement']}: {texts[a['requirement']]}"}
+              for a in ablations if a.get("status") == "undetected"]
+    if (loophole or {}).get("status") == "undetected":
+        items.append({"id": "loophole", "diff": loophole["diff"],
+                      "description": "variant that handles only the instruction's examples (it hard-codes "
+                                     "their results) and does not apply the rule to any other input"})
+    return items
+
+
+def gap_text(item: dict, verdict: dict) -> str:
+    """A gap as the hardening prompt describes it: what differs and an input that shows it."""
+    text = f"{item['description']}. {verdict.get('reason', '')} Input that shows it: {verdict.get('input', '')}"
+    if verdict.get("reference_result") or verdict.get("variant_result"):
+        text += (f" Correct result (the reference): {verdict.get('reference_result', '')}; "
+                 f"wrong result (the variant): {verdict.get('variant_result', '')}")
+    return text
+
+
 def strength_problems(run_cfg: dict, mutation: dict, ablation: list[dict], classes: dict,
                       loophole: dict | None = None) -> list[str]:
     """The test-strength part of the quality gate: mutation score, left-out requirements and
@@ -434,45 +457,79 @@ class Factory:
     def strengthen(self, cand: Candidate) -> None:
         """Measure the tests (mutants, left-out requirements), let a judge sort what they miss,
         add tests for real gaps (`harden_rounds` times, then up to `extra_harden_rounds` more while
-        the tests would still fail the quality gate) and try a second solution."""
+        the tests would still fail the quality gate) and try a second solution.
+
+        Before the extra rounds, every gap verdict that the regular rounds could not confirm is
+        examined again: the judge sees the tests written for it and that the variant still
+        passes all of them."""
         variants = self._variants(cand)
         mutants, ablations, loophole = self.measure(cand, variants)
         texts = {r["id"]: r["text"] for r in cand.spec["requirements"]}
         classes: dict = {}
+        targeted: dict[str, list[str]] = {}     # gap id -> tests added while it was judged a gap
         rounds = int(self.run_cfg.get("harden_rounds", 2))
         # Extra rounds run only while the tests would still fail the quality gate's strength checks.
         extra = int(self.run_cfg.get("extra_harden_rounds", 0))
+        rechecked = False
+
+        def weak() -> list[str]:
+            return strength_problems(self.run_cfg, scored_mutation(mutants, classes), ablations, classes, loophole)
         for round_no in range(rounds + extra):
-            if round_no >= rounds and not strength_problems(self.run_cfg, scored_mutation(mutants, classes),
-                                                            ablations, classes, loophole):
+            if round_no >= rounds and not weak():
                 break
-            survivors = [m for m in mutants if not m["killed"]]
-            undetected = [a for a in ablations if a.get("status") == "undetected"]
-            items = [{"id": m["id"], "description": m["description"], "diff": m["diff"]} for m in survivors]
-            items += [{"id": f"ablation-{a['requirement']}", "diff": a["diff"],
-                       "description": f"variant that leaves out {a['requirement']}: {texts[a['requirement']]}"}
-                      for a in undetected]
-            if (loophole or {}).get("status") == "undetected":
-                items.append({"id": "loophole", "diff": loophole["diff"],
-                              "description": "variant that handles only the instruction's examples (it hard-codes "
-                                             "their results) and does not apply the rule to any other input"})
+            items = undetected_items(mutants, ablations, loophole, texts)
             # Ask the judge only about survivors it has not classified yet.
             new = [it for it in items if it["id"] not in classes]
             if new:
                 classes.update(generate.classify_survivors(self, cand, new))
-            gaps = [f"{it['description']}. {classes[it['id']].get('reason', '')} "
-                    f"Input that shows it: {classes[it['id']].get('input', '')}"
-                    for it in items if classes.get(it["id"], {}).get("class") == "gap"]
-            if not gaps or not self._harden(cand, gaps):
+            if round_no == rounds:
+                rechecked = True
+                if self._recheck_gaps(cand, items, classes, targeted) and not weak():
+                    break
+            gap_items = [it for it in items if classes.get(it["id"], {}).get("class") == "gap"]
+            gaps = [gap_text(it, classes[it["id"]]) for it in gap_items]
+            kept = self._harden(cand, gaps) if gaps else []
+            if not kept:
                 break
+            for it in gap_items:
+                targeted.setdefault(it["id"], []).extend(kept)
             if round_no >= rounds:
                 cand.note("extra-hardening", round=round_no + 1, gaps=len(gaps))
             mutants, ablations, loophole = self.measure(cand, variants)
+        if not rechecked and weak():
+            self._recheck_gaps(cand, undetected_items(mutants, ablations, loophole, texts), classes, targeted)
         cand.evidence["hardening_classes"] = classes
         self._second_solution(cand)
         if cand.evidence.get("tests_changed_after_measure"):
             mutants, ablations, loophole = self.measure(cand, variants)
         self._record_strength(cand, mutants, ablations, classes, loophole)
+
+    def _recheck_gaps(self, cand: Candidate, items: list[dict], classes: dict, targeted: dict) -> bool:
+        """Examine again the gap verdicts that targeted tests could not confirm. Returns True
+        when any verdict changed. The first verdict is kept in the record."""
+        stubborn = [it for it in items if classes.get(it["id"], {}).get("class") == "gap" and targeted.get(it["id"])]
+        if not stubborn or not self.run_cfg.get("recheck_gaps", True):
+            return False
+        evidence = "\n".join(
+            f"- [{it['id']}] judged a gap earlier. Tests written for it in the hardening rounds, all of which pass "
+            f"with the reference: {', '.join(sorted(set(targeted[it['id']]))[:12])}. It still passes every "
+            "feature test." for it in stubborn)
+        try:
+            second = generate.classify_survivors(self, cand, stubborn, evidence=evidence)
+        except RECOVERABLE as exc:
+            if isinstance(exc, ReplayMiss):
+                raise
+            self.events("recheck-failed", slug=cand.slug, error=str(exc)[:200])
+            return False
+        changed = []
+        for it in stubborn:
+            verdict = second.get(it["id"])
+            if verdict and verdict.get("class") in ("equivalent", "unspecified", "gap"):
+                if verdict["class"] != "gap":
+                    changed.append(it["id"])
+                classes[it["id"]] = {**verdict, "rechecked": True, "first_verdict": classes[it["id"]]}
+        cand.note("gaps-rechecked", items=", ".join(it["id"] for it in stubborn), changed=", ".join(changed))
+        return bool(changed)
 
     def quality_gate(self, cand: Candidate) -> list[str]:
         """Reasons the measured test strength is not good enough (empty when it is)."""
@@ -488,13 +545,14 @@ class Factory:
                             + ", ".join(n.split("::")[-1] for n in second.get("failing", [])[:6]))
         return problems
 
-    def _harden(self, cand: Candidate, gaps: list[str]) -> bool:
+    def _harden(self, cand: Candidate, gaps: list[str]) -> list[str]:
+        """Add tests for the gaps; returns the names of the new tests that were kept (empty when none)."""
         backup = (cand.tests, list(cand.f2p))
         added = generate.harden(self, cand, gaps)
         if not added or generate.lint_tests(self, cand):
             cand.tests, cand.f2p = backup
             cand.note("harden", gaps=len(gaps), tests_added="", reason="no usable tests were added")
-            return False
+            return []
         chk = validate.check(self, cand)
         if not chk.ok:
             bad = {n.split("::")[-1].split("[")[0] for n, o in chk.oracle.items() if o != "passed"}
@@ -504,12 +562,12 @@ class Factory:
         if not chk.ok:
             cand.tests, cand.f2p = backup
             cand.note("harden", added=added, reason="reverted: " + "; ".join(chk.problems[:2]))
-            return False
+            return []
         cand.f2p = chk.f2p
         cand.evidence["check"] = chk.summary()
         kept = [n for n in cand.f2p if n.split("::")[-1].split("[")[0] in set(added)]
         cand.note("harden", gaps=len(gaps), tests_added=", ".join(added), kept=len(kept))
-        return bool(kept)
+        return sorted({n.split("::")[-1].split("[")[0] for n in kept})
 
     def _second_solution(self, cand: Candidate) -> None:
         """An independent implementation from another model. If it fails only feature tests, a
