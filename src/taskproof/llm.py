@@ -37,9 +37,17 @@ class LLMError(RuntimeError):
     pass
 
 
+# Prefixes of Bedrock cross-region inference profiles: us.anthropic..., in.moonshotai..., global.zai...
+_PROFILE_PREFIXES = {"us", "eu", "apac", "ap", "in", "jp", "au", "ca", "us-gov", "global"}
+# One name per model developer, whichever provider serves the model.
+_DEVELOPERS = {"moonshot": "moonshotai", "deepseek-ai": "deepseek", "minimaxai": "minimax", "z-ai": "zai",
+               "zai-org": "zai", "thudm": "zai", "alibaba": "qwen"}
+
+
 def family(spec: str | None) -> str:
-    """Model family, used to keep tests and the second solution away from the solver's
-    family: "gemini", "anthropic", "nvidia" (Nemotron), "moonshotai" (Kimi), "openai" ..."""
+    """Model family (its developer), used to keep tests and the second solution away from the
+    solver's family: "gemini", "nvidia" (Nemotron), "moonshotai" (Kimi), "zai" (GLM), "deepseek",
+    "qwen", "minimax", "anthropic", "openai" ..."""
     if not spec or ":" not in spec:
         return spec or ""
     provider, model = spec.split(":", 1)
@@ -47,11 +55,15 @@ def family(spec: str | None) -> str:
         return "gemini"
     if provider == "bedrock":
         parts = model.split(".")
-        return parts[1] if len(parts) > 2 and len(parts[0]) <= 4 else parts[0]   # us.anthropic.claude-...
-    model = model.removesuffix(":free")
-    if "nemotron" in model:
-        return "nvidia"
-    return model.split("/")[0] if "/" in model else provider
+        if len(parts) > 2 and parts[0] in _PROFILE_PREFIXES:
+            parts = parts[1:]
+        name = parts[0]
+    else:
+        model = model.removesuffix(":free")
+        if "nemotron" in model:
+            return "nvidia"
+        name = model.split("/")[0] if "/" in model else provider
+    return _DEVELOPERS.get(name, name)
 
 
 class ReplayMiss(LLMError):
@@ -154,6 +166,7 @@ class LLM:
         self.cooldown: dict[str, float] = {}      # model -> time until which it is skipped
         self.cooldown_sec = float(config.get("cooldown_sec", 600))
         self.usage: list[dict] = []
+        self.no_temperature: set[str] = set()     # Bedrock models that reject the temperature setting
 
     # -- configuration --------------------------------------------------
     @staticmethod
@@ -473,16 +486,22 @@ class LLM:
         """One Converse call: POST /model/{modelId}/converse with a bearer token."""
         region = self.bedrock_region()
         url = f"https://bedrock-runtime.{region}.amazonaws.com/model/{urllib.parse.quote(model, safe='')}/converse"
-        body = {"messages": [{"role": "user", "content": [{"text": prompt}]}],
-                "inferenceConfig": {"maxTokens": int(max_tokens), "temperature": temperature}}
+        config = {"maxTokens": int(max_tokens)}
+        if model not in self.no_temperature:
+            config["temperature"] = temperature
+        body = {"messages": [{"role": "user", "content": [{"text": prompt}]}], "inferenceConfig": config}
         if system:
             body["system"] = [{"text": system}]
-        for _ in range(2):
+        for _ in range(4):
             try:
                 data = self._bedrock_request("POST", url, body)
                 break
             except urllib.error.HTTPError as exc:
                 detail = exc.read().decode("utf-8", errors="replace")[:1500]
+                if exc.code == 400 and "temperature" in detail.lower() and "temperature" in body["inferenceConfig"]:
+                    body["inferenceConfig"].pop("temperature")   # some models (Kimi K3) do not accept it
+                    self.no_temperature.add(model)
+                    continue
                 if exc.code == 400 and re.search(r"max(imum)?[ _]?tokens|maxTokens", detail, re.I) \
                         and body["inferenceConfig"]["maxTokens"] > 2048:
                     body["inferenceConfig"]["maxTokens"] //= 2   # the model allows fewer output tokens

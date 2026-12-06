@@ -101,17 +101,19 @@ Difficulty is measured, not guessed: added lines / 40 + files touched + requirem
 
 ## 7. Model choices
 
-Every provider is optional and chosen by which keys are set. The free tiers of Gemini (Google AI Studio), Groq and OpenRouter cover all roles. Amazon Bedrock is supported through the Converse API: with a Bedrock API key in `AWS_BEARER_TOKEN_BEDROCK`, Bedrock models come first in every role, called with the key as a bearer token, so no AWS SDK is needed. GitHub Models, an earlier free option, was retired by GitHub on 30 July 2026 and is not used.
+Every provider is optional and chosen by which keys are set. The free tiers of Gemini (Google AI Studio), NVIDIA, Groq and OpenRouter cover all roles. Amazon Bedrock is supported through the Converse API: with a Bedrock API key in `AWS_BEARER_TOKEN_BEDROCK`, Bedrock models come first in every role, called with the key as a bearer token, so no AWS SDK is needed. Recorded replies are reused whichever model produced them, so tasks from a run that continues earlier recordings can mix models; each task's `task.toml` lists the model behind every role. GitHub Models, an earlier free option, was retired by GitHub on 30 July 2026 and is not used.
 
 Each role tries an ordered list from `taskproof.toml`; models without a key are skipped, models out of quota are dropped for the rest of the run, and `HTTP 429` waits honour `Retry-After` up to 90 seconds. At startup the factory asks each provider which models the key can use and drops the others. Gemini model names change often, so a role left without a Gemini model while a Gemini key is set gets the newest Flash models from Gemini's own list.
 
 | Role | Bedrock (when its key is set) | Free models used | Why |
 |---|---|---|---|
-| planner, proposer, spec writer | Claude Sonnet | Gemini 3.6 Flash, then 3.8 and 3.5 Flash, Kimi K3.1 Pro and Nemotron 3 Ultra (NVIDIA) | long context for the code map and source |
-| solver | Claude Sonnet | Gemini 3.6 Flash, then 3.7, 3.8 and 3.5 Flash, Kimi, Nemotron Ultra | strongest free coding models available |
-| test writer | Qwen3 Coder, gpt-oss | Nemotron 3 Ultra (NVIDIA, or through OpenRouter), Kimi, then Gemini | a different family than the solver |
-| second solver | gpt-oss, DeepSeek | Nemotron 3.5 Super, Kimi, Nemotron Ultra, then Gemini | independent of the solver |
-| judge, ablator | Claude Haiku | Gemini 3.5 Flash and Flash-Lite, Nemotron 3.5 Super | short, frequent calls; higher free quotas |
+| planner, proposer, spec writer | Kimi K3.1, then GLM-5, DeepSeek V3.2 | Gemini 3.6 Flash, then 3.8 and 3.5 Flash, Kimi K3.1 Pro and Nemotron 3 Ultra (NVIDIA) | long context for the code map and source |
+| solver | Kimi K3.1, then GLM-5, Qwen3 Coder 480B | Gemini 3.6 Flash, then 3.7, 3.8 and 3.5 Flash, Kimi, Nemotron Ultra | strongest coding models available |
+| test writer | Qwen3 Coder 480B, then GLM-5, DeepSeek V3.2, MiniMax M2.5 | Nemotron 3 Ultra (NVIDIA, or through OpenRouter), Kimi, then Gemini | a different family than the solver |
+| second solver | DeepSeek V3.2, then GLM-5, Qwen3 235B, MiniMax M2.5 | Nemotron 3.5 Super, Kimi, Nemotron Ultra, then Gemini | independent of the solver |
+| judge, ablator | DeepSeek V3.2, then GLM-4.7 Flash, Qwen3 235B | Gemini 3.5 Flash and Flash-Lite, Nemotron 3.5 Super | short, frequent calls |
+
+The Bedrock column lists only models from Chinese developers (Moonshot AI, Z.AI, DeepSeek, Alibaba's Qwen, MiniMax), because the project's AWS account has no access to Claude or other US models. On 6 December 2026, in `ap-south-1`, each of them answered a test request, wrote valid SEARCH/REPLACE blocks and returned valid JSON. GLM 5.3 and 5.4 are listed by Bedrock but refused for this account, so they are not configured. Kimi K3.1 is called through the `global.` cross-region inference profile, which exists in every region, and it rejects the `temperature` setting, so the client drops it for models that refuse it. Models from the same developer count as one family whichever provider serves them (Kimi on Bedrock and on NVIDIA, for example).
 
 The order comes from measurements on 4 December 2026: replies are streamed, and models that answered a 12-test request in under 100 seconds come first. Free endpoints are often overloaded; a model that returns 503 or stays silent is moved to the end of its list for 30 minutes, and a request that every model fails for such reasons waits a minute and tries the list once more. Reasoning models count hidden reasoning against the output limit, so Gemini is called with `reasoning_effort = "medium"` and a 32,768-token limit; a reply cut off by the limit is reported to the model as truncated instead of being applied in part. Prompts are built by functions of a context budget: when a model's limit is smaller, the prompt is rebuilt with smaller source excerpts (`llm.py`, `context.py`). Source excerpts are exact: complete files when they fit, otherwise the import block plus the focal classes and functions, chosen with `ast`. The models that produced each task are recorded in its `task.toml` and evidence.
 

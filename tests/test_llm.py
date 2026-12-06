@@ -1,5 +1,8 @@
+import io
+import json
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest import mock
 
@@ -45,6 +48,15 @@ class FamilyTests(unittest.TestCase):
         self.assertEqual(f("nvidia:moonshotai/kimi-k3.1-pro"), "moonshotai")
         self.assertEqual(f("bedrock:us.anthropic.claude-sonnet-4-6"), "anthropic")
         self.assertEqual(f("bedrock:openai.gpt-oss-120b-1:0"), "openai")
+        # Bedrock IDs with dots in the model name, inference-profile prefixes, and one
+        # developer name across providers.
+        self.assertEqual(f("bedrock:in.moonshotai.kimi-k3.1"), "moonshotai")
+        self.assertEqual(f("bedrock:moonshot.kimi-k2-thinking"), "moonshotai")
+        self.assertEqual(f("bedrock:global.zai.glm-5.4"), "zai")
+        self.assertEqual(f("bedrock:zai.glm-4.7-flash"), "zai")
+        self.assertEqual(f("bedrock:deepseek.v3.2"), "deepseek")
+        self.assertEqual(f("bedrock:qwen.qwen3-coder-480b-a35b-v1:0"), "qwen")
+        self.assertEqual(f("bedrock:minimax.minimax-m2.5"), f("nvidia:minimaxai/minimax-m3.1-flash"))
 
     def test_avoided_family_goes_last(self):
         llm = LLM({"roles": {"test_writer": ["nvidia:nvidia/a", "nvidia:moonshotai/b", "gemini:c"]}},
@@ -187,6 +199,26 @@ class BedrockTests(unittest.TestCase):
                 mock.patch.object(llm, "_bedrock_request", return_value=reply) as request:
             llm._post("bedrock:openai.gpt-oss-120b-1:0", None, "hi", 0.0, 10, {})
         self.assertTrue(request.call_args.args[1].endswith("/model/openai.gpt-oss-120b-1%3A0/converse"))
+
+    def test_temperature_is_dropped_when_the_model_rejects_it(self):
+        llm = LLM({"roles": {}}, Path(tempfile.gettempdir()), mode="live")
+        bodies = []
+
+        def fake(method, url, body=None):
+            bodies.append(json.loads(json.dumps(body)))
+            if len(bodies) == 1:
+                raise urllib.error.HTTPError(url, 400, "Bad Request", {}, io.BytesIO(
+                    b'{"message":"This model doesn\'t support the temperature field. Remove temperature and try again."}'))
+            return {"output": {"message": {"content": [{"text": "ok"}]}}}
+        with mock.patch.dict("os.environ", {"AWS_BEARER_TOKEN_BEDROCK": "k", "AWS_REGION": "ap-south-1"}), \
+                mock.patch.object(llm, "_bedrock_request", side_effect=fake):
+            text, _ = llm._post("bedrock:in.moonshotai.kimi-k3.1", None, "hi", 0.2, 100, {})
+            llm._post("bedrock:in.moonshotai.kimi-k3.1", None, "again", 0.2, 100, {})
+        self.assertEqual(text, "ok")
+        self.assertIn("temperature", bodies[0]["inferenceConfig"])
+        self.assertNotIn("temperature", bodies[1]["inferenceConfig"])
+        self.assertEqual(len(bodies), 3)                  # the next request leaves it out at once
+        self.assertNotIn("temperature", bodies[2]["inferenceConfig"])
 
 
 class DiscoveryTests(unittest.TestCase):
