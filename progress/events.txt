@@ -1,0 +1,299 @@
+16:28:23 setup target=click, commit=cf19179e8e2fd54c601378cec9e0d21bb12b6fb1, models=auto, executor=docker
+16:28:26 models removed=0, added=0
+16:29:07 baseline run=1, tests=2459, seconds=7.13
+16:29:14 baseline run=2, tests=2459, seconds=7.01
+16:29:22 baseline run=3, tests=2459, seconds=7.09
+16:29:22 baseline-ready passing=2434, flaky=0, preexisting_failures=0
+16:29:22 llm-cached role=planner, model=bedrock:global.moonshotai.kimi-k3.1
+16:29:22 plan round=1, items=10
+16:29:22 llm-cached role=proposer, model=bedrock:global.moonshotai.kimi-k3.1
+16:29:22 candidate slug=add-json-parameter-type, area=types.py, axis=value-parsing, title=Add a JSON parameter type with located parse errors
+16:29:22 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:29:22 llm-cached role=spec_writer, model=bedrock:global.moonshotai.kimi-k3.1
+16:29:22 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:29:22 llm-cached role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0
+16:29:22 llm-cached role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0
+16:29:31 check slug=add-json-parameter-type, round=0, ok=False, kind=diagnose
+16:29:31 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:29:31 llm-cached role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0
+16:29:39 check slug=add-json-parameter-type, round=1, ok=True, kind=
+16:29:46 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=6.7, prompt_tokens=15001, completion_tokens=378
+16:30:08 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=22.3, prompt_tokens=15044, completion_tokens=1792
+16:30:14 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=6.4, prompt_tokens=14981, completion_tokens=384
+16:30:20 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=5.7, prompt_tokens=15020, completion_tokens=320
+16:30:50 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=30.2, prompt_tokens=15044, completion_tokens=2582
+16:30:57 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=6.2, prompt_tokens=15057, completion_tokens=343
+16:30:57 llm-cached role=ablator, model=bedrock:deepseek.v3.2
+16:31:11 measured slug=add-json-parameter-type, mutants=4, killed=3, ablations_detected=3, examples_only=detected
+16:31:45 llm role=strength_judge, model=bedrock:global.moonshotai.kimi-k3.1, seconds=33.9, prompt_tokens=7, completion_tokens=10133
+16:31:48 llm role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0, seconds=3.0, prompt_tokens=3828, completion_tokens=380
+16:32:09 measured slug=add-json-parameter-type, mutants=4, killed=3, ablations_detected=4, examples_only=detected
+16:32:09 llm-cached role=solver_alt, model=bedrock:deepseek.v3.2
+16:32:36 result slug=add-json-parameter-type, status=accepted, reason=
+16:32:36 llm-cached role=proposer, model=bedrock:global.moonshotai.kimi-k3.1
+16:32:36 candidate slug=option-conflicts-with, area=core.py:Option, axis=cross-parameter-rules, title=Add conflicts_with for explicit option conflicts
+16:32:36 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:32:36 llm-cached role=spec_writer, model=bedrock:global.moonshotai.kimi-k3.1
+16:32:36 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:32:36 solve-repair slug=option-conflicts-with, role=solver, problems=1, first=block 1 (src/click/core.py): SEARCH text was not found exactly. Closest line in the file: 'for param in iter_params_for_processing(param_order, self.get_params(
+16:32:36 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:32:36 solve-repair slug=option-conflicts-with, role=solver, problems=1, first=block 1 (src/click/core.py): SEARCH text was not found exactly. Closest line in the file: 'for param in iter_params_for_processing(param_order, self.get_params(
+16:32:36 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:32:37 result slug=option-conflicts-with, status=rejected, reason=GenerationError: solver: no applicable patch after repairs: block 1 (src/click/core.py): SEARCH text was not found exactly. Closest line in the file: 'for param
+16:32:37 llm-cached role=proposer, model=bedrock:global.moonshotai.kimi-k3.1
+16:32:37 candidate slug=prompt-confirm-max-attempts, area=termui.py, axis=stateful-interaction, title=Add attempt limits to prompt and confirm
+16:32:37 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:32:37 llm-cached role=spec_writer, model=bedrock:global.moonshotai.kimi-k3.1
+16:32:37 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:32:37 solve-repair slug=prompt-confirm-max-attempts, role=solver, problems=1, first=block 10 (src/click/termui.py): SEARCH text was not found exactly. Closest line in the file: '"""'.
+16:32:37 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:32:37 llm-cached role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0
+16:32:47 check slug=prompt-confirm-max-attempts, round=0, ok=False, kind=diagnose
+16:32:47 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:32:47 llm-cached role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0
+16:32:56 check slug=prompt-confirm-max-attempts, round=1, ok=False, kind=diagnose
+16:32:56 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:32:56 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:33:04 check slug=prompt-confirm-max-attempts, round=2, ok=False, kind=diagnose
+16:33:04 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:33:04 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:33:13 check slug=prompt-confirm-max-attempts, round=3, ok=False, kind=diagnose
+16:33:13 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:33:13 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:33:21 check slug=prompt-confirm-max-attempts, round=4, ok=False, kind=diagnose
+16:33:21 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:33:21 result slug=prompt-confirm-max-attempts, status=rejected, reason=validation still failing after 4 repair rounds: 3 hidden tests fail with the reference implementation
+16:33:21 llm-cached role=proposer, model=bedrock:global.moonshotai.kimi-k3.1
+16:33:21 candidate slug=group-subcommand-aliases, area=core.py:Group, axis=lookup-dispatch, title=Add canonical subcommand aliases to Group
+16:33:21 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:33:21 llm-cached role=spec_writer, model=bedrock:global.moonshotai.kimi-k3.1
+16:33:22 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:33:22 llm-cached role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0
+16:33:30 check slug=group-subcommand-aliases, round=0, ok=False, kind=diagnose
+16:33:30 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:33:30 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:33:39 check slug=group-subcommand-aliases, round=1, ok=False, kind=diagnose
+16:33:39 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:33:39 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:33:48 check slug=group-subcommand-aliases, round=2, ok=False, kind=diagnose
+16:33:48 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:33:48 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:33:56 check slug=group-subcommand-aliases, round=3, ok=False, kind=diagnose
+16:33:56 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:33:56 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:34:05 check slug=group-subcommand-aliases, round=4, ok=False, kind=diagnose
+16:34:05 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:34:05 result slug=group-subcommand-aliases, status=rejected, reason=validation still failing after 4 repair rounds: 1 hidden tests fail with the reference implementation
+16:34:05 llm-cached role=proposer, model=bedrock:global.moonshotai.kimi-k3.1
+16:34:05 candidate slug=command-argument-file-expansion, area=parser.py, axis=input-expansion, title=Add opt-in argument-file expansion to Command
+16:34:05 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:34:05 llm-cached role=spec_writer, model=bedrock:global.moonshotai.kimi-k3.1
+16:34:05 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:34:05 llm-cached role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0
+16:34:05 llm-cached role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0
+16:34:13 check slug=command-argument-file-expansion, round=0, ok=False, kind=diagnose
+16:34:13 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:34:13 llm-cached role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0
+16:34:22 check slug=command-argument-file-expansion, round=1, ok=False, kind=diagnose
+16:34:22 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:34:22 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:34:30 check slug=command-argument-file-expansion, round=2, ok=False, kind=diagnose
+16:34:30 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:34:31 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:34:39 check slug=command-argument-file-expansion, round=3, ok=False, kind=diagnose
+16:34:39 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:34:39 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:34:48 check slug=command-argument-file-expansion, round=4, ok=False, kind=diagnose
+16:34:48 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:34:48 result slug=command-argument-file-expansion, status=rejected, reason=validation still failing after 4 repair rounds: 2 hidden tests fail with the reference implementation
+16:34:48 llm-cached role=proposer, model=bedrock:global.moonshotai.kimi-k3.1
+16:34:48 candidate slug=context-default-map-factories, area=core.py:Context, axis=configuration-precedence, title=Add context-aware default map factories
+16:34:48 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:34:48 llm-cached role=spec_writer, model=bedrock:global.moonshotai.kimi-k3.1
+16:34:48 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:34:48 llm-cached role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0
+16:34:57 check slug=context-default-map-factories, round=0, ok=False, kind=diagnose
+16:34:57 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:34:57 llm-cached role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0
+16:35:06 check slug=context-default-map-factories, round=1, ok=False, kind=coverage
+16:35:06 llm-cached role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0
+16:35:14 check slug=context-default-map-factories, round=2, ok=False, kind=diagnose
+16:35:14 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:35:15 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:35:23 check slug=context-default-map-factories, round=3, ok=False, kind=coverage
+16:35:23 llm-cached role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0
+16:35:33 check slug=context-default-map-factories, round=4, ok=True, kind=
+16:35:38 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=4.9, prompt_tokens=10388, completion_tokens=113
+16:36:55 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=77.6, prompt_tokens=10352, completion_tokens=6618
+16:37:28 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=32.7, prompt_tokens=10318, completion_tokens=2994
+16:38:19 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=50.7, prompt_tokens=10318, completion_tokens=2662
+16:38:51 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=32.4, prompt_tokens=10329, completion_tokens=3229
+16:38:56 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=4.1, prompt_tokens=10384, completion_tokens=270
+16:38:56 llm-cached role=ablator, model=bedrock:deepseek.v3.2
+16:39:37 measured slug=context-default-map-factories, mutants=21, killed=19, ablations_detected=3, examples_only=detected
+16:40:22 llm role=strength_judge, model=bedrock:global.moonshotai.kimi-k3.1, seconds=45.8, prompt_tokens=7, completion_tokens=13131
+16:40:27 llm role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0, seconds=4.5, prompt_tokens=5761, completion_tokens=596
+16:40:27 llm-cached role=solver_alt, model=bedrock:deepseek.v3.2
+16:40:39 llm role=judge, model=bedrock:deepseek.v3.2, seconds=4.2, prompt_tokens=7227, completion_tokens=266
+16:40:39 result slug=context-default-map-factories, status=rejected, reason=tests are too weak: no feature test fails when these requirements are left out: R3, R4
+16:40:39 llm-cached role=proposer, model=bedrock:global.moonshotai.kimi-k3.1
+16:40:39 candidate slug=option-help-sections, area=formatting.py, axis=output-formatting, title=Add custom sections for grouped option help
+16:40:39 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:40:39 llm-cached role=spec_writer, model=bedrock:global.moonshotai.kimi-k3.1
+16:40:39 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:40:39 solve-repair slug=option-help-sections, role=solver, problems=1, first=block 4 (src/click/decorators.py): SEARCH text was not found exactly. Closest line in the file: 'def option('.
+16:40:39 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:40:39 llm-cached role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0
+16:40:48 check slug=option-help-sections, round=0, ok=False, kind=diagnose
+16:40:48 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:40:48 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:40:57 check slug=option-help-sections, round=1, ok=False, kind=diagnose
+16:40:57 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:40:57 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:41:06 check slug=option-help-sections, round=2, ok=False, kind=diagnose
+16:41:06 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:41:06 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:41:15 check slug=option-help-sections, round=3, ok=False, kind=diagnose
+16:41:15 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:41:15 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:41:15 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:41:24 check slug=option-help-sections, round=4, ok=False, kind=diagnose
+16:41:24 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:41:24 result slug=option-help-sections, status=rejected, reason=validation still failing after 4 repair rounds: 2 hidden tests fail with the reference implementation
+16:41:24 llm-cached role=proposer, model=bedrock:global.moonshotai.kimi-k3.1
+16:41:24 candidate slug=powershell-completion-result-backend, area=shell_completion.py, axis=output-formatting, title=Add an opt-in PowerShell CompletionResult backend
+16:41:24 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:41:24 llm-cached role=spec_writer, model=bedrock:global.moonshotai.kimi-k3.1
+16:41:24 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:41:24 llm-cached role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0
+16:41:32 check slug=powershell-completion-result-backend, round=0, ok=False, kind=diagnose
+16:41:32 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:41:32 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:41:40 check slug=powershell-completion-result-backend, round=1, ok=True, kind=
+16:41:44 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=3.2, prompt_tokens=10265, completion_tokens=142
+16:42:00 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=15.8, prompt_tokens=10390, completion_tokens=1485
+16:42:17 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=17.9, prompt_tokens=10274, completion_tokens=1817
+16:42:29 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=11.4, prompt_tokens=10244, completion_tokens=1055
+16:42:33 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=3.8, prompt_tokens=10212, completion_tokens=247
+16:42:47 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=14.4, prompt_tokens=10210, completion_tokens=1380
+16:42:47 llm-cached role=ablator, model=bedrock:deepseek.v3.2
+16:43:04 measured slug=powershell-completion-result-backend, mutants=19, killed=19, ablations_detected=5, examples_only=detected
+16:43:07 llm role=strength_judge, model=bedrock:global.moonshotai.kimi-k3.1, seconds=2.5, prompt_tokens=7, completion_tokens=334
+16:43:07 llm-cached role=solver_alt, model=bedrock:deepseek.v3.2
+16:43:07 solve-repair slug=powershell-completion-result-backend, role=solver_alt, problems=1, first=block 3 (src/click/__init__.py): SEARCH text was not found exactly. Closest line in the file: 'from .decorators import option as option'.
+16:43:07 llm-cached role=solver_alt, model=bedrock:deepseek.v3.2
+16:43:39 result slug=powershell-completion-result-backend, status=accepted, reason=
+16:43:39 llm-cached role=proposer, model=bedrock:global.moonshotai.kimi-k3.1
+16:43:39 candidate slug=bad-parameter-conversion-details, area=exceptions.py, axis=error-reporting, title=Attach structured conversion details to BadParameter
+16:43:39 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:43:39 llm-cached role=spec_writer, model=bedrock:global.moonshotai.kimi-k3.1
+16:43:39 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:43:39 llm-cached role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0
+16:43:48 check slug=bad-parameter-conversion-details, round=0, ok=False, kind=diagnose
+16:43:48 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:43:48 llm-cached role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0
+16:43:56 check slug=bad-parameter-conversion-details, round=1, ok=False, kind=diagnose
+16:43:56 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:43:56 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:43:56 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:43:56 result slug=bad-parameter-conversion-details, status=rejected, reason=GenerationError: solution repair failed: block 1 (src/click/core.py): SEARCH text was not found exactly. Closest line in the file: 'except BadParameter as e:'.
+16:43:56 llm-cached role=proposer, model=bedrock:global.moonshotai.kimi-k3.1
+16:43:56 candidate slug=command-get-parameter-lookup, area=core.py:Command, axis=introspection, title=Add Command.get_parameter for declared parameter lookup
+16:43:57 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:43:57 llm-cached role=spec_writer, model=bedrock:global.moonshotai.kimi-k3.1
+16:43:57 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:43:57 llm-cached role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0
+16:43:57 llm-cached role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0
+16:44:05 check slug=command-get-parameter-lookup, round=0, ok=False, kind=diagnose
+16:44:05 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:44:05 llm-cached role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0
+16:44:13 check slug=command-get-parameter-lookup, round=1, ok=False, kind=diagnose
+16:44:13 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:44:13 llm-cached role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0
+16:44:21 check slug=command-get-parameter-lookup, round=2, ok=True, kind=
+16:44:27 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=5.7, prompt_tokens=9408, completion_tokens=314
+16:44:32 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=4.7, prompt_tokens=9394, completion_tokens=292
+16:44:56 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=24.0, prompt_tokens=9393, completion_tokens=1588
+16:45:23 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=27.2, prompt_tokens=9403, completion_tokens=2684
+16:45:35 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=11.3, prompt_tokens=9397, completion_tokens=900
+16:46:01 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=25.7, prompt_tokens=9415, completion_tokens=2355
+16:46:01 llm-cached role=ablator, model=bedrock:deepseek.v3.2
+16:46:15 measured slug=command-get-parameter-lookup, mutants=12, killed=12, ablations_detected=4, examples_only=undetected
+16:46:56 llm role=strength_judge, model=bedrock:global.moonshotai.kimi-k3.1, seconds=41.7, prompt_tokens=7, completion_tokens=12630
+16:46:59 llm role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0, seconds=2.2, prompt_tokens=2585, completion_tokens=186
+16:47:22 measured slug=command-get-parameter-lookup, mutants=12, killed=12, ablations_detected=6, examples_only=undetected
+16:47:22 llm-cached role=solver_alt, model=bedrock:deepseek.v3.2
+16:47:53 result slug=command-get-parameter-lookup, status=accepted, reason=
+16:47:53 llm-cached role=planner, model=bedrock:global.moonshotai.kimi-k3.1
+16:47:53 plan-skip area=core.py:Command, axis=input-expansion
+16:47:53 plan-skip area=core.py:Group, axis=output-formatting
+16:47:53 plan-skip area=core.py:Option, axis=value-parsing
+16:47:53 plan-skip area=parser.py, axis=error-reporting
+16:47:53 plan-skip area=shell_completion.py, axis=introspection
+16:47:53 plan-skip area=types.py, axis=introspection
+16:47:53 plan round=2, items=4
+16:47:53 llm-cached role=proposer, model=bedrock:global.moonshotai.kimi-k3.1
+16:47:53 candidate slug=command-collection-aliases, area=core.py:CommandCollection, axis=lookup-dispatch, title=Add validated subcommand aliases to CommandCollection
+16:47:53 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:47:53 llm-cached role=spec_writer, model=bedrock:global.moonshotai.kimi-k3.1
+16:47:54 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:47:54 llm-cached role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0
+16:47:54 llm-cached role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0
+16:48:03 check slug=command-collection-aliases, round=0, ok=False, kind=diagnose
+16:48:03 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:48:03 llm-cached role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0
+16:48:12 check slug=command-collection-aliases, round=1, ok=True, kind=
+16:48:37 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=24.9, prompt_tokens=4770, completion_tokens=2185
+16:48:57 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=20.0, prompt_tokens=4792, completion_tokens=2057
+16:49:15 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=18.0, prompt_tokens=4800, completion_tokens=1893
+16:49:18 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=2.5, prompt_tokens=4787, completion_tokens=114
+16:49:21 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=2.9, prompt_tokens=4744, completion_tokens=161
+16:49:24 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=2.9, prompt_tokens=4807, completion_tokens=173
+16:49:24 llm-cached role=ablator, model=bedrock:deepseek.v3.2
+16:50:12 measured slug=command-collection-aliases, mutants=33, killed=31, ablations_detected=4, examples_only=detected
+16:50:31 llm role=strength_judge, model=bedrock:global.moonshotai.kimi-k3.1, seconds=18.4, prompt_tokens=7, completion_tokens=5467
+16:50:36 llm role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0, seconds=5.2, prompt_tokens=3971, completion_tokens=885
+16:51:19 measured slug=command-collection-aliases, mutants=33, killed=31, ablations_detected=5, examples_only=detected
+16:51:19 llm-cached role=solver_alt, model=bedrock:deepseek.v3.2
+16:51:50 result slug=command-collection-aliases, status=accepted, reason=
+16:51:50 llm-cached role=proposer, model=bedrock:global.moonshotai.kimi-k3.1
+16:51:50 candidate slug=argument-envvar-fallbacks, area=core.py:Argument, axis=configuration-precedence, title=Support environment fallbacks for positional arguments
+16:51:50 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:51:50 llm-cached role=spec_writer, model=bedrock:global.moonshotai.kimi-k3.1
+16:51:50 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:51:50 result slug=argument-envvar-fallbacks, status=rejected, reason=the reference change adds only 9 lines of code (at least 12 are required), too small for a feature-development task
+16:51:50 llm-cached role=proposer, model=bedrock:global.moonshotai.kimi-k3.1
+16:51:50 candidate slug=source-aware-mutually-exclusive, area=decorators.py, axis=cross-parameter-rules, title=Add source-aware mutually exclusive parameter groups
+16:51:50 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:51:50 llm-cached role=spec_writer, model=bedrock:global.moonshotai.kimi-k3.1
+16:51:50 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:51:50 llm-cached role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0
+16:51:50 llm-cached role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0
+16:51:57 check slug=source-aware-mutually-exclusive, round=0, ok=False, kind=diagnose
+16:51:57 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:51:58 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:52:05 check slug=source-aware-mutually-exclusive, round=1, ok=False, kind=diagnose
+16:52:05 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:52:05 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:52:13 check slug=source-aware-mutually-exclusive, round=2, ok=False, kind=diagnose
+16:52:13 llm-cached role=judge, model=bedrock:deepseek.v3.2
+16:52:13 llm-cached role=solver, model=bedrock:global.moonshotai.kimi-k3.1
+16:52:21 check slug=source-aware-mutually-exclusive, round=3, ok=True, kind=
+16:52:29 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=8.0, prompt_tokens=9430, completion_tokens=475
+16:52:36 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=6.9, prompt_tokens=9464, completion_tokens=552
+16:53:16 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=40.4, prompt_tokens=9436, completion_tokens=3923
+16:53:30 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=14.3, prompt_tokens=9461, completion_tokens=1252
+16:53:42 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=11.3, prompt_tokens=9476, completion_tokens=981
+16:54:10 llm role=ablator, model=bedrock:deepseek.v3.2, seconds=28.3, prompt_tokens=9463, completion_tokens=1938
+16:54:10 llm-cached role=ablator, model=bedrock:deepseek.v3.2
+16:55:41 measured slug=source-aware-mutually-exclusive, mutants=40, killed=32, ablations_detected=4, examples_only=detected
+16:56:26 llm role=strength_judge, model=bedrock:global.moonshotai.kimi-k3.1, seconds=44.6, prompt_tokens=7, completion_tokens=13333
+16:56:28 llm role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0, seconds=2.6, prompt_tokens=3417, completion_tokens=358
+16:57:13 measured slug=source-aware-mutually-exclusive, mutants=40, killed=35, ablations_detected=4, examples_only=detected
+16:57:16 llm role=test_writer, model=bedrock:qwen.qwen3-coder-480b-a35b-v1:0, seconds=3.4, prompt_tokens=3153, completion_tokens=488
+16:58:04 measured slug=source-aware-mutually-exclusive, mutants=40, killed=35, ablations_detected=4, examples_only=detected
+16:58:04 llm-cache-retry role=solver_alt, model=bedrock:deepseek.v3.2, reason=recorded reply was cut off
+16:58:33 llm role=solver_alt, model=bedrock:deepseek.v3.2, seconds=28.9, prompt_tokens=8587, completion_tokens=2879
+16:58:44 llm role=judge, model=bedrock:deepseek.v3.2, seconds=3.3, prompt_tokens=6496, completion_tokens=177
+16:59:01 result slug=source-aware-mutually-exclusive, status=accepted, reason=
+16:59:01 done accepted=5, rejected=8, seconds=1838, published=True

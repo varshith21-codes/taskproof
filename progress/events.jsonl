@@ -1,0 +1,299 @@
+{"t": 1796574503.413, "event": "setup", "target": "click", "commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1", "models": "auto", "executor": "docker"}
+{"t": 1796574506.496, "event": "models", "removed": 0, "added": 0}
+{"t": 1796574547.432, "event": "baseline", "run": 1, "tests": 2459, "seconds": 7.13}
+{"t": 1796574554.83, "event": "baseline", "run": 2, "tests": 2459, "seconds": 7.01}
+{"t": 1796574562.26, "event": "baseline", "run": 3, "tests": 2459, "seconds": 7.09}
+{"t": 1796574562.265, "event": "baseline-ready", "passing": 2434, "flaky": 0, "preexisting_failures": 0}
+{"t": 1796574562.266, "event": "llm-cached", "role": "planner", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574562.266, "event": "plan", "round": 1, "items": 10}
+{"t": 1796574562.267, "event": "llm-cached", "role": "proposer", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574562.267, "event": "candidate", "slug": "add-json-parameter-type", "area": "types.py", "axis": "value-parsing", "title": "Add a JSON parameter type with located parse errors"}
+{"t": 1796574562.357, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796574562.372, "event": "llm-cached", "role": "spec_writer", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574562.405, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574562.44, "event": "llm-cached", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0"}
+{"t": 1796574562.445, "event": "llm-cached", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0"}
+{"t": 1796574571.018, "event": "check", "slug": "add-json-parameter-type", "round": 0, "ok": false, "kind": "diagnose"}
+{"t": 1796574571.019, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796574571.019, "event": "llm-cached", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0"}
+{"t": 1796574579.406, "event": "check", "slug": "add-json-parameter-type", "round": 1, "ok": true, "kind": ""}
+{"t": 1796574586.139, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 6.7, "prompt_tokens": 15001, "completion_tokens": 378}
+{"t": 1796574608.449, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 22.3, "prompt_tokens": 15044, "completion_tokens": 1792}
+{"t": 1796574614.893, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 6.4, "prompt_tokens": 14981, "completion_tokens": 384}
+{"t": 1796574620.608, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 5.7, "prompt_tokens": 15020, "completion_tokens": 320}
+{"t": 1796574650.894, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 30.2, "prompt_tokens": 15044, "completion_tokens": 2582}
+{"t": 1796574657.114, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 6.2, "prompt_tokens": 15057, "completion_tokens": 343}
+{"t": 1796574657.155, "event": "llm-cached", "role": "ablator", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796574671.111, "event": "measured", "slug": "add-json-parameter-type", "mutants": 4, "killed": 3, "ablations_detected": 3, "examples_only": "detected"}
+{"t": 1796574705.045, "event": "llm", "role": "strength_judge", "model": "bedrock:global.moonshotai.kimi-k3.1", "seconds": 33.9, "prompt_tokens": 7, "completion_tokens": 10133}
+{"t": 1796574708.045, "event": "llm", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0", "seconds": 3.0, "prompt_tokens": 3828, "completion_tokens": 380}
+{"t": 1796574729.1, "event": "measured", "slug": "add-json-parameter-type", "mutants": 4, "killed": 3, "ablations_detected": 4, "examples_only": "detected"}
+{"t": 1796574729.131, "event": "llm-cached", "role": "solver_alt", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796574756.377, "event": "result", "slug": "add-json-parameter-type", "status": "accepted", "reason": ""}
+{"t": 1796574756.377, "event": "llm-cached", "role": "proposer", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574756.378, "event": "candidate", "slug": "option-conflicts-with", "area": "core.py:Option", "axis": "cross-parameter-rules", "title": "Add conflicts_with for explicit option conflicts"}
+{"t": 1796574756.466, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796574756.506, "event": "llm-cached", "role": "spec_writer", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574756.564, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574756.72, "event": "solve-repair", "slug": "option-conflicts-with", "role": "solver", "problems": 1, "first": "block 1 (src/click/core.py): SEARCH text was not found exactly. Closest line in the file: 'for param in iter_params_for_processing(param_order, self.get_params("}
+{"t": 1796574756.777, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574756.923, "event": "solve-repair", "slug": "option-conflicts-with", "role": "solver", "problems": 1, "first": "block 1 (src/click/core.py): SEARCH text was not found exactly. Closest line in the file: 'for param in iter_params_for_processing(param_order, self.get_params("}
+{"t": 1796574756.981, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574757.125, "event": "result", "slug": "option-conflicts-with", "status": "rejected", "reason": "GenerationError: solver: no applicable patch after repairs: block 1 (src/click/core.py): SEARCH text was not found exactly. Closest line in the file: 'for param in iter_params_for_processing(param_ord"}
+{"t": 1796574757.125, "event": "llm-cached", "role": "proposer", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574757.125, "event": "candidate", "slug": "prompt-confirm-max-attempts", "area": "termui.py", "axis": "stateful-interaction", "title": "Add attempt limits to prompt and confirm"}
+{"t": 1796574757.183, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796574757.191, "event": "llm-cached", "role": "spec_writer", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574757.205, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574757.391, "event": "solve-repair", "slug": "prompt-confirm-max-attempts", "role": "solver", "problems": 1, "first": "block 10 (src/click/termui.py): SEARCH text was not found exactly. Closest line in the file: '\"\"\"'."}
+{"t": 1796574757.409, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574757.427, "event": "llm-cached", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0"}
+{"t": 1796574767.138, "event": "check", "slug": "prompt-confirm-max-attempts", "round": 0, "ok": false, "kind": "diagnose"}
+{"t": 1796574767.139, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796574767.14, "event": "llm-cached", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0"}
+{"t": 1796574776.075, "event": "check", "slug": "prompt-confirm-max-attempts", "round": 1, "ok": false, "kind": "diagnose"}
+{"t": 1796574776.076, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796574776.104, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574784.498, "event": "check", "slug": "prompt-confirm-max-attempts", "round": 2, "ok": false, "kind": "diagnose"}
+{"t": 1796574784.498, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796574784.53, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574793.416, "event": "check", "slug": "prompt-confirm-max-attempts", "round": 3, "ok": false, "kind": "diagnose"}
+{"t": 1796574793.417, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796574793.443, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574801.827, "event": "check", "slug": "prompt-confirm-max-attempts", "round": 4, "ok": false, "kind": "diagnose"}
+{"t": 1796574801.828, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796574801.83, "event": "result", "slug": "prompt-confirm-max-attempts", "status": "rejected", "reason": "validation still failing after 4 repair rounds: 3 hidden tests fail with the reference implementation"}
+{"t": 1796574801.83, "event": "llm-cached", "role": "proposer", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574801.831, "event": "candidate", "slug": "group-subcommand-aliases", "area": "core.py:Group", "axis": "lookup-dispatch", "title": "Add canonical subcommand aliases to Group"}
+{"t": 1796574801.936, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796574801.979, "event": "llm-cached", "role": "spec_writer", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574802.028, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574802.066, "event": "llm-cached", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0"}
+{"t": 1796574810.758, "event": "check", "slug": "group-subcommand-aliases", "round": 0, "ok": false, "kind": "diagnose"}
+{"t": 1796574810.759, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796574810.826, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574819.305, "event": "check", "slug": "group-subcommand-aliases", "round": 1, "ok": false, "kind": "diagnose"}
+{"t": 1796574819.306, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796574819.374, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574828.562, "event": "check", "slug": "group-subcommand-aliases", "round": 2, "ok": false, "kind": "diagnose"}
+{"t": 1796574828.562, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796574828.632, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574836.789, "event": "check", "slug": "group-subcommand-aliases", "round": 3, "ok": false, "kind": "diagnose"}
+{"t": 1796574836.79, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796574836.857, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574845.077, "event": "check", "slug": "group-subcommand-aliases", "round": 4, "ok": false, "kind": "diagnose"}
+{"t": 1796574845.078, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796574845.079, "event": "result", "slug": "group-subcommand-aliases", "status": "rejected", "reason": "validation still failing after 4 repair rounds: 1 hidden tests fail with the reference implementation"}
+{"t": 1796574845.08, "event": "llm-cached", "role": "proposer", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574845.08, "event": "candidate", "slug": "command-argument-file-expansion", "area": "parser.py", "axis": "input-expansion", "title": "Add opt-in argument-file expansion to Command"}
+{"t": 1796574845.184, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796574845.224, "event": "llm-cached", "role": "spec_writer", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574845.272, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574845.309, "event": "llm-cached", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0"}
+{"t": 1796574845.315, "event": "llm-cached", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0"}
+{"t": 1796574853.852, "event": "check", "slug": "command-argument-file-expansion", "round": 0, "ok": false, "kind": "diagnose"}
+{"t": 1796574853.852, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796574853.853, "event": "llm-cached", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0"}
+{"t": 1796574862.165, "event": "check", "slug": "command-argument-file-expansion", "round": 1, "ok": false, "kind": "diagnose"}
+{"t": 1796574862.166, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796574862.236, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574870.979, "event": "check", "slug": "command-argument-file-expansion", "round": 2, "ok": false, "kind": "diagnose"}
+{"t": 1796574870.98, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796574871.057, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574879.856, "event": "check", "slug": "command-argument-file-expansion", "round": 3, "ok": false, "kind": "diagnose"}
+{"t": 1796574879.857, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796574879.929, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574888.546, "event": "check", "slug": "command-argument-file-expansion", "round": 4, "ok": false, "kind": "diagnose"}
+{"t": 1796574888.547, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796574888.549, "event": "result", "slug": "command-argument-file-expansion", "status": "rejected", "reason": "validation still failing after 4 repair rounds: 2 hidden tests fail with the reference implementation"}
+{"t": 1796574888.549, "event": "llm-cached", "role": "proposer", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574888.55, "event": "candidate", "slug": "context-default-map-factories", "area": "core.py:Context", "axis": "configuration-precedence", "title": "Add context-aware default map factories"}
+{"t": 1796574888.644, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796574888.688, "event": "llm-cached", "role": "spec_writer", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574888.741, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574888.847, "event": "llm-cached", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0"}
+{"t": 1796574897.526, "event": "check", "slug": "context-default-map-factories", "round": 0, "ok": false, "kind": "diagnose"}
+{"t": 1796574897.526, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796574897.527, "event": "llm-cached", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0"}
+{"t": 1796574906.093, "event": "check", "slug": "context-default-map-factories", "round": 1, "ok": false, "kind": "coverage"}
+{"t": 1796574906.094, "event": "llm-cached", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0"}
+{"t": 1796574914.994, "event": "check", "slug": "context-default-map-factories", "round": 2, "ok": false, "kind": "diagnose"}
+{"t": 1796574914.994, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796574915.063, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796574923.757, "event": "check", "slug": "context-default-map-factories", "round": 3, "ok": false, "kind": "coverage"}
+{"t": 1796574923.758, "event": "llm-cached", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0"}
+{"t": 1796574933.061, "event": "check", "slug": "context-default-map-factories", "round": 4, "ok": true, "kind": ""}
+{"t": 1796574938.006, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 4.9, "prompt_tokens": 10388, "completion_tokens": 113}
+{"t": 1796575015.659, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 77.6, "prompt_tokens": 10352, "completion_tokens": 6618}
+{"t": 1796575048.426, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 32.7, "prompt_tokens": 10318, "completion_tokens": 2994}
+{"t": 1796575099.271, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 50.7, "prompt_tokens": 10318, "completion_tokens": 2662}
+{"t": 1796575131.763, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 32.4, "prompt_tokens": 10329, "completion_tokens": 3229}
+{"t": 1796575136.111, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 4.1, "prompt_tokens": 10384, "completion_tokens": 270}
+{"t": 1796575136.201, "event": "llm-cached", "role": "ablator", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796575177.203, "event": "measured", "slug": "context-default-map-factories", "mutants": 21, "killed": 19, "ablations_detected": 3, "examples_only": "detected"}
+{"t": 1796575222.956, "event": "llm", "role": "strength_judge", "model": "bedrock:global.moonshotai.kimi-k3.1", "seconds": 45.8, "prompt_tokens": 7, "completion_tokens": 13131}
+{"t": 1796575227.502, "event": "llm", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0", "seconds": 4.5, "prompt_tokens": 5761, "completion_tokens": 596}
+{"t": 1796575227.57, "event": "llm-cached", "role": "solver_alt", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796575239.633, "event": "llm", "role": "judge", "model": "bedrock:deepseek.v3.2", "seconds": 4.2, "prompt_tokens": 7227, "completion_tokens": 266}
+{"t": 1796575239.635, "event": "result", "slug": "context-default-map-factories", "status": "rejected", "reason": "tests are too weak: no feature test fails when these requirements are left out: R3, R4"}
+{"t": 1796575239.636, "event": "llm-cached", "role": "proposer", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575239.636, "event": "candidate", "slug": "option-help-sections", "area": "formatting.py", "axis": "output-formatting", "title": "Add custom sections for grouped option help"}
+{"t": 1796575239.729, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796575239.775, "event": "llm-cached", "role": "spec_writer", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575239.827, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575239.868, "event": "solve-repair", "slug": "option-help-sections", "role": "solver", "problems": 1, "first": "block 4 (src/click/decorators.py): SEARCH text was not found exactly. Closest line in the file: 'def option('."}
+{"t": 1796575239.935, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575239.974, "event": "llm-cached", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0"}
+{"t": 1796575248.85, "event": "check", "slug": "option-help-sections", "round": 0, "ok": false, "kind": "diagnose"}
+{"t": 1796575248.851, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796575248.922, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575257.614, "event": "check", "slug": "option-help-sections", "round": 1, "ok": false, "kind": "diagnose"}
+{"t": 1796575257.615, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796575257.687, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575266.626, "event": "check", "slug": "option-help-sections", "round": 2, "ok": false, "kind": "diagnose"}
+{"t": 1796575266.626, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796575266.701, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575275.488, "event": "check", "slug": "option-help-sections", "round": 3, "ok": false, "kind": "diagnose"}
+{"t": 1796575275.489, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796575275.561, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575275.686, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575284.329, "event": "check", "slug": "option-help-sections", "round": 4, "ok": false, "kind": "diagnose"}
+{"t": 1796575284.329, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796575284.331, "event": "result", "slug": "option-help-sections", "status": "rejected", "reason": "validation still failing after 4 repair rounds: 2 hidden tests fail with the reference implementation"}
+{"t": 1796575284.332, "event": "llm-cached", "role": "proposer", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575284.332, "event": "candidate", "slug": "powershell-completion-result-backend", "area": "shell_completion.py", "axis": "output-formatting", "title": "Add an opt-in PowerShell CompletionResult backend"}
+{"t": 1796575284.406, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796575284.409, "event": "llm-cached", "role": "spec_writer", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575284.421, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575284.437, "event": "llm-cached", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0"}
+{"t": 1796575292.802, "event": "check", "slug": "powershell-completion-result-backend", "round": 0, "ok": false, "kind": "diagnose"}
+{"t": 1796575292.803, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796575292.826, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575300.983, "event": "check", "slug": "powershell-completion-result-backend", "round": 1, "ok": true, "kind": ""}
+{"t": 1796575304.241, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 3.2, "prompt_tokens": 10265, "completion_tokens": 142}
+{"t": 1796575320.061, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 15.8, "prompt_tokens": 10390, "completion_tokens": 1485}
+{"t": 1796575337.962, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 17.9, "prompt_tokens": 10274, "completion_tokens": 1817}
+{"t": 1796575349.594, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 11.4, "prompt_tokens": 10244, "completion_tokens": 1055}
+{"t": 1796575353.375, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 3.8, "prompt_tokens": 10212, "completion_tokens": 247}
+{"t": 1796575367.852, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 14.4, "prompt_tokens": 10210, "completion_tokens": 1380}
+{"t": 1796575367.882, "event": "llm-cached", "role": "ablator", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796575384.878, "event": "measured", "slug": "powershell-completion-result-backend", "mutants": 19, "killed": 19, "ablations_detected": 5, "examples_only": "detected"}
+{"t": 1796575387.385, "event": "llm", "role": "strength_judge", "model": "bedrock:global.moonshotai.kimi-k3.1", "seconds": 2.5, "prompt_tokens": 7, "completion_tokens": 334}
+{"t": 1796575387.398, "event": "llm-cached", "role": "solver_alt", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796575387.419, "event": "solve-repair", "slug": "powershell-completion-result-backend", "role": "solver_alt", "problems": 1, "first": "block 3 (src/click/__init__.py): SEARCH text was not found exactly. Closest line in the file: 'from .decorators import option as option'."}
+{"t": 1796575387.435, "event": "llm-cached", "role": "solver_alt", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796575419.56, "event": "result", "slug": "powershell-completion-result-backend", "status": "accepted", "reason": ""}
+{"t": 1796575419.561, "event": "llm-cached", "role": "proposer", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575419.561, "event": "candidate", "slug": "bad-parameter-conversion-details", "area": "exceptions.py", "axis": "error-reporting", "title": "Attach structured conversion details to BadParameter"}
+{"t": 1796575419.639, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796575419.656, "event": "llm-cached", "role": "spec_writer", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575419.68, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575419.707, "event": "llm-cached", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0"}
+{"t": 1796575428.039, "event": "check", "slug": "bad-parameter-conversion-details", "round": 0, "ok": false, "kind": "diagnose"}
+{"t": 1796575428.04, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796575428.041, "event": "llm-cached", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0"}
+{"t": 1796575436.431, "event": "check", "slug": "bad-parameter-conversion-details", "round": 1, "ok": false, "kind": "diagnose"}
+{"t": 1796575436.432, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796575436.469, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575436.889, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575436.992, "event": "result", "slug": "bad-parameter-conversion-details", "status": "rejected", "reason": "GenerationError: solution repair failed: block 1 (src/click/core.py): SEARCH text was not found exactly. Closest line in the file: 'except BadParameter as e:'."}
+{"t": 1796575436.993, "event": "llm-cached", "role": "proposer", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575436.993, "event": "candidate", "slug": "command-get-parameter-lookup", "area": "core.py:Command", "axis": "introspection", "title": "Add Command.get_parameter for declared parameter lookup"}
+{"t": 1796575437.092, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796575437.158, "event": "llm-cached", "role": "spec_writer", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575437.219, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575437.255, "event": "llm-cached", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0"}
+{"t": 1796575437.26, "event": "llm-cached", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0"}
+{"t": 1796575445.372, "event": "check", "slug": "command-get-parameter-lookup", "round": 0, "ok": false, "kind": "diagnose"}
+{"t": 1796575445.373, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796575445.373, "event": "llm-cached", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0"}
+{"t": 1796575453.864, "event": "check", "slug": "command-get-parameter-lookup", "round": 1, "ok": false, "kind": "diagnose"}
+{"t": 1796575453.865, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796575453.865, "event": "llm-cached", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0"}
+{"t": 1796575461.855, "event": "check", "slug": "command-get-parameter-lookup", "round": 2, "ok": true, "kind": ""}
+{"t": 1796575467.622, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 5.7, "prompt_tokens": 9408, "completion_tokens": 314}
+{"t": 1796575472.441, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 4.7, "prompt_tokens": 9394, "completion_tokens": 292}
+{"t": 1796575496.521, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 24.0, "prompt_tokens": 9393, "completion_tokens": 1588}
+{"t": 1796575523.871, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 27.2, "prompt_tokens": 9403, "completion_tokens": 2684}
+{"t": 1796575535.267, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 11.3, "prompt_tokens": 9397, "completion_tokens": 900}
+{"t": 1796575561.23, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 25.7, "prompt_tokens": 9415, "completion_tokens": 2355}
+{"t": 1796575561.321, "event": "llm-cached", "role": "ablator", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796575575.238, "event": "measured", "slug": "command-get-parameter-lookup", "mutants": 12, "killed": 12, "ablations_detected": 4, "examples_only": "undetected"}
+{"t": 1796575616.89, "event": "llm", "role": "strength_judge", "model": "bedrock:global.moonshotai.kimi-k3.1", "seconds": 41.7, "prompt_tokens": 7, "completion_tokens": 12630}
+{"t": 1796575619.059, "event": "llm", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0", "seconds": 2.2, "prompt_tokens": 2585, "completion_tokens": 186}
+{"t": 1796575642.099, "event": "measured", "slug": "command-get-parameter-lookup", "mutants": 12, "killed": 12, "ablations_detected": 6, "examples_only": "undetected"}
+{"t": 1796575642.143, "event": "llm-cached", "role": "solver_alt", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796575673.786, "event": "result", "slug": "command-get-parameter-lookup", "status": "accepted", "reason": ""}
+{"t": 1796575673.787, "event": "llm-cached", "role": "planner", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575673.787, "event": "plan-skip", "area": "core.py:Command", "axis": "input-expansion"}
+{"t": 1796575673.787, "event": "plan-skip", "area": "core.py:Group", "axis": "output-formatting"}
+{"t": 1796575673.787, "event": "plan-skip", "area": "core.py:Option", "axis": "value-parsing"}
+{"t": 1796575673.787, "event": "plan-skip", "area": "parser.py", "axis": "error-reporting"}
+{"t": 1796575673.787, "event": "plan-skip", "area": "shell_completion.py", "axis": "introspection"}
+{"t": 1796575673.787, "event": "plan-skip", "area": "types.py", "axis": "introspection"}
+{"t": 1796575673.787, "event": "plan", "round": 2, "items": 4}
+{"t": 1796575673.787, "event": "llm-cached", "role": "proposer", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575673.788, "event": "candidate", "slug": "command-collection-aliases", "area": "core.py:CommandCollection", "axis": "lookup-dispatch", "title": "Add validated subcommand aliases to CommandCollection"}
+{"t": 1796575673.895, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796575673.937, "event": "llm-cached", "role": "spec_writer", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575674.104, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575674.146, "event": "llm-cached", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0"}
+{"t": 1796575674.153, "event": "llm-cached", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0"}
+{"t": 1796575683.048, "event": "check", "slug": "command-collection-aliases", "round": 0, "ok": false, "kind": "diagnose"}
+{"t": 1796575683.048, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796575683.049, "event": "llm-cached", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0"}
+{"t": 1796575692.109, "event": "check", "slug": "command-collection-aliases", "round": 1, "ok": true, "kind": ""}
+{"t": 1796575717.104, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 24.9, "prompt_tokens": 4770, "completion_tokens": 2185}
+{"t": 1796575737.563, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 20.0, "prompt_tokens": 4792, "completion_tokens": 2057}
+{"t": 1796575755.623, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 18.0, "prompt_tokens": 4800, "completion_tokens": 1893}
+{"t": 1796575758.24, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 2.5, "prompt_tokens": 4787, "completion_tokens": 114}
+{"t": 1796575761.19, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 2.9, "prompt_tokens": 4744, "completion_tokens": 161}
+{"t": 1796575764.161, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 2.9, "prompt_tokens": 4807, "completion_tokens": 173}
+{"t": 1796575764.24, "event": "llm-cached", "role": "ablator", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796575812.889, "event": "measured", "slug": "command-collection-aliases", "mutants": 33, "killed": 31, "ablations_detected": 4, "examples_only": "detected"}
+{"t": 1796575831.316, "event": "llm", "role": "strength_judge", "model": "bedrock:global.moonshotai.kimi-k3.1", "seconds": 18.4, "prompt_tokens": 7, "completion_tokens": 5467}
+{"t": 1796575836.478, "event": "llm", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0", "seconds": 5.2, "prompt_tokens": 3971, "completion_tokens": 885}
+{"t": 1796575879.488, "event": "measured", "slug": "command-collection-aliases", "mutants": 33, "killed": 31, "ablations_detected": 5, "examples_only": "detected"}
+{"t": 1796575879.531, "event": "llm-cached", "role": "solver_alt", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796575910.237, "event": "result", "slug": "command-collection-aliases", "status": "accepted", "reason": ""}
+{"t": 1796575910.238, "event": "llm-cached", "role": "proposer", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575910.238, "event": "candidate", "slug": "argument-envvar-fallbacks", "area": "core.py:Argument", "axis": "configuration-precedence", "title": "Support environment fallbacks for positional arguments"}
+{"t": 1796575910.327, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796575910.357, "event": "llm-cached", "role": "spec_writer", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575910.395, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575910.428, "event": "result", "slug": "argument-envvar-fallbacks", "status": "rejected", "reason": "the reference change adds only 9 lines of code (at least 12 are required), too small for a feature-development task"}
+{"t": 1796575910.428, "event": "llm-cached", "role": "proposer", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575910.428, "event": "candidate", "slug": "source-aware-mutually-exclusive", "area": "decorators.py", "axis": "cross-parameter-rules", "title": "Add source-aware mutually exclusive parameter groups"}
+{"t": 1796575910.48, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796575910.484, "event": "llm-cached", "role": "spec_writer", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575910.494, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575910.51, "event": "llm-cached", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0"}
+{"t": 1796575910.515, "event": "llm-cached", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0"}
+{"t": 1796575917.984, "event": "check", "slug": "source-aware-mutually-exclusive", "round": 0, "ok": false, "kind": "diagnose"}
+{"t": 1796575917.984, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796575918.007, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575925.645, "event": "check", "slug": "source-aware-mutually-exclusive", "round": 1, "ok": false, "kind": "diagnose"}
+{"t": 1796575925.645, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796575925.668, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575933.295, "event": "check", "slug": "source-aware-mutually-exclusive", "round": 2, "ok": false, "kind": "diagnose"}
+{"t": 1796575933.296, "event": "llm-cached", "role": "judge", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796575933.317, "event": "llm-cached", "role": "solver", "model": "bedrock:global.moonshotai.kimi-k3.1"}
+{"t": 1796575941.074, "event": "check", "slug": "source-aware-mutually-exclusive", "round": 3, "ok": true, "kind": ""}
+{"t": 1796575949.104, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 8.0, "prompt_tokens": 9430, "completion_tokens": 475}
+{"t": 1796575956.004, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 6.9, "prompt_tokens": 9464, "completion_tokens": 552}
+{"t": 1796575996.399, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 40.4, "prompt_tokens": 9436, "completion_tokens": 3923}
+{"t": 1796576010.737, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 14.3, "prompt_tokens": 9461, "completion_tokens": 1252}
+{"t": 1796576022.049, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 11.3, "prompt_tokens": 9476, "completion_tokens": 981}
+{"t": 1796576050.349, "event": "llm", "role": "ablator", "model": "bedrock:deepseek.v3.2", "seconds": 28.3, "prompt_tokens": 9463, "completion_tokens": 1938}
+{"t": 1796576050.379, "event": "llm-cached", "role": "ablator", "model": "bedrock:deepseek.v3.2"}
+{"t": 1796576141.394, "event": "measured", "slug": "source-aware-mutually-exclusive", "mutants": 40, "killed": 32, "ablations_detected": 4, "examples_only": "detected"}
+{"t": 1796576186.037, "event": "llm", "role": "strength_judge", "model": "bedrock:global.moonshotai.kimi-k3.1", "seconds": 44.6, "prompt_tokens": 7, "completion_tokens": 13333}
+{"t": 1796576188.639, "event": "llm", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0", "seconds": 2.6, "prompt_tokens": 3417, "completion_tokens": 358}
+{"t": 1796576233.39, "event": "measured", "slug": "source-aware-mutually-exclusive", "mutants": 40, "killed": 35, "ablations_detected": 4, "examples_only": "detected"}
+{"t": 1796576236.802, "event": "llm", "role": "test_writer", "model": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0", "seconds": 3.4, "prompt_tokens": 3153, "completion_tokens": 488}
+{"t": 1796576284.608, "event": "measured", "slug": "source-aware-mutually-exclusive", "mutants": 40, "killed": 35, "ablations_detected": 4, "examples_only": "detected"}
+{"t": 1796576284.62, "event": "llm-cache-retry", "role": "solver_alt", "model": "bedrock:deepseek.v3.2", "reason": "recorded reply was cut off"}
+{"t": 1796576313.529, "event": "llm", "role": "solver_alt", "model": "bedrock:deepseek.v3.2", "seconds": 28.9, "prompt_tokens": 8587, "completion_tokens": 2879}
+{"t": 1796576324.158, "event": "llm", "role": "judge", "model": "bedrock:deepseek.v3.2", "seconds": 3.3, "prompt_tokens": 6496, "completion_tokens": 177}
+{"t": 1796576341.403, "event": "result", "slug": "source-aware-mutually-exclusive", "status": "accepted", "reason": ""}
+{"t": 1796576341.456, "event": "done", "accepted": 5, "rejected": 8, "seconds": 1838, "published": true}

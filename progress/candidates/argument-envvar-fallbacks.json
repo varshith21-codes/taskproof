@@ -1,0 +1,127 @@
+{
+  "slug": "argument-envvar-fallbacks",
+  "area": "core.py:Argument",
+  "axis": "configuration-precedence",
+  "idea": "Add `envvar` support to `Argument` so an omitted positional value can come from the environment using the existing command-line > environment > default-map > default precedence, normal type conversion, and `ParameterSource.ENVIRONMENT` reporting.",
+  "proposal": {
+    "title": "Support environment fallbacks for positional arguments",
+    "slug": "argument-envvar-fallbacks",
+    "summary": "Users can declare `envvar=` on `click.argument` or `Argument` so an omitted positional value can come from one or more named environment variables. Environment values use normal type conversion, fit between command-line and default sources, and are reported as `ParameterSource.ENVIRONMENT`.",
+    "public_api": [
+      "Argument.__init__(self, param_decls: cabc.Sequence[str], required: bool | None = None, help: str | None = None, envvar: str | cabc.Sequence[str] | None = None, **attrs: t.Any) -> None"
+    ],
+    "touched_symbols": [
+      "Argument.__init__",
+      "Argument.consume_value",
+      "Argument.value_from_envvar"
+    ],
+    "novelty_probes": [
+      "Argument.value_from_envvar",
+      "Argument.consume_value",
+      "argument_envvar_precedence",
+      "argument_envvar_nargs",
+      "test_argument_envvar"
+    ],
+    "requirements": [
+      "Omitting a scalar argument declared with `envvar=\"APP_COUNT\"` uses a non-empty environment value, converts it with the argument's normal type, and exposes `ParameterSource.ENVIRONMENT` through `Context.get_parameter_source`.",
+      "A supplied positional value wins over the environment, an environment value wins over `Context.default_map` and `default`, and an unset or empty environment falls through to `default_map` and then `default` while preserving the existing source reporting.",
+      "The `envvar` keyword accepts either one variable name or a sequence of names, selects the first non-empty value in declaration order, and performs no lookup or behavior change when it is `None`.",
+      "For a completely omitted argument with `nargs > 1` or `nargs=-1`, the selected environment string is split using the parameter type's existing `split_envvar_value` rules and converted as the full value, while supplied positional tokens are never merged with environment items.",
+      "Environment text that fails scalar conversion or supplies the wrong number of items produces the normal `BadParameter` usage error identifying the argument, and a required argument with no value from any source still produces `MissingParameter`."
+    ]
+  },
+  "spec": {
+    "title": "Support environment fallbacks for positional arguments",
+    "background": "Click positional arguments are declared with `click.argument` or `click.Argument` and are normally required when they have no default. Their values can come from supplied command-line tokens, `Context.default_map`, or a declared default, and `Context.get_parameter_source` reports the selected source. Options already support explicit environment-variable fallbacks, including type-based splitting for multi-value parameters.",
+    "summary": "Add explicit `envvar` support to positional arguments so an omitted argument can use the first non-empty value from one or more named environment variables. Environment values must use normal type conversion, fit between command-line and default sources, support multi-value arguments, and report `ParameterSource.ENVIRONMENT`.",
+    "interface": [
+      "`Argument.__init__(self, param_decls: cabc.Sequence[str], required: bool | None = None, help: str | None = None, envvar: str | cabc.Sequence[str] | None = None, **attrs: t.Any) -> None`, defined in `src/click/core.py`. `Argument` remains a `Parameter` subclass and is exported as `click.Argument`; existing constructor arguments retain their behavior.",
+      "`click.argument(*param_decls: str, cls: type[Argument] = Argument, **attrs: t.Any)` accepts `envvar` through `attrs` and passes it to the argument constructor. Both a single variable name and a sequence of variable names are valid; the default is `None`.",
+      "`click.Context.get_parameter_source(name: str)` continues to return members of `click.core.ParameterSource`, including `COMMANDLINE`, `ENVIRONMENT`, `DEFAULT_MAP`, and `DEFAULT`."
+    ],
+    "requirements": [
+      {
+        "id": "R1",
+        "text": "An argument declared with `envvar` resolves environment names only when its positional value is omitted. A string denotes one name, not a sequence of characters; for a sequence, names are examined in declaration order and the first value that is not the empty string is selected. Empty strings are treated as unset, while other strings, including whitespace-only strings and `\"0\"`, are present values. An empty name sequence provides no fallback, and `envvar=None` causes no environment lookup or implicit fallback based on the argument name.",
+        "example": "For `envvar=[\"PRIMARY_COUNT\", \"SECONDARY_COUNT\"]`, `PRIMARY_COUNT=\"\"` and `SECONDARY_COUNT=\"5\"` select `\"5\"`. If `PRIMARY_COUNT=\"2\"`, that value is selected instead, regardless of `SECONDARY_COUNT`."
+      },
+      {
+        "id": "R2",
+        "text": "For an omitted scalar argument, a selected environment value is converted using the argument's normal type and delivered to parsing callbacks and the command callback as that converted single value. It is not whitespace-split into multiple positional values. While processing that argument, `Context.get_parameter_source` returns `ParameterSource.ENVIRONMENT`, and the environment value satisfies a required argument.",
+        "example": "An omitted `count` argument declared with `type=int` and `envvar=\"APP_COUNT\"` receives integer `4` when `APP_COUNT=\"4\"`, and its source is `ENVIRONMENT`. `APP_COUNT=\"0\"` produces integer `0`, not a fallthrough to a default."
+      },
+      {
+        "id": "R3",
+        "text": "For scalar arguments, source precedence is supplied positional value, selected non-empty environment value, `Context.default_map`, then the declared default. The corresponding sources are `COMMANDLINE`, `ENVIRONMENT`, `DEFAULT_MAP`, and `DEFAULT`. A supplied positional value is used alone; if the environment is unset or all selected values are empty, processing falls through to `default_map` when a value exists there and otherwise to the declared default, preserving normal conversion and source reporting for those existing sources.",
+        "example": "With `type=int`, `default=2`, `envvar=\"APP_COUNT\"`, and `default_map={\"count\": 3}`: positional `9` with `APP_COUNT=\"8\"` yields `9/COMMANDLINE`; no positional value with `APP_COUNT=\"8\"` yields `8/ENVIRONMENT`; an unset or empty `APP_COUNT` yields `3/DEFAULT_MAP`; without the map entry, an unset or empty `APP_COUNT` yields `2/DEFAULT`."
+      },
+      {
+        "id": "R4",
+        "text": "For a completely omitted argument with `nargs > 1` or `nargs=-1`, the selected environment string is split according to the parameter type's existing environment-value splitting rules and then converted as the argument's full value, with source `ENVIRONMENT`. Types using Click's standard splitting behavior separate values on whitespace. If any positional tokens are supplied, they form the complete command-line value and environment items are never appended, prepended, or used to fill missing positions.",
+        "example": "For `nargs=2`, `type=int`, and environment text `\"10 20\"`, omission produces `(10, 20)` with source `ENVIRONMENT`. Supplying positional tokens `7 8` while that environment text is set produces `(7, 8)` with source `COMMANDLINE`. For `nargs=-1`, omitted input with environment text `\"a b c\"` produces `(\"a\", \"b\", \"c\")`."
+      },
+      {
+        "id": "R5",
+        "text": "A present environment value that fails normal scalar conversion, or that splits into the wrong number of items for fixed `nargs`, raises `BadParameter`; it is not treated as unset and does not fall through to a default. In standalone command-line use these are usage errors with exit code 2, written using Click's normal error formatting and identifying the argument. With `standalone_mode=False`, the corresponding `BadParameter` is propagated.",
+        "example": "For required `count` with `type=int`, `envvar=\"APP_COUNT\"`, and `APP_COUNT=\"abc\"`, stderr contains `Error: Invalid value for 'COUNT': 'abc' is not a valid integer.` For required `pair` with `nargs=2`, `type=int`, and environment text `\"1\"`, stderr contains `Error: Invalid value for 'PAIR...': Takes 2 values but 1 was given.` Too many items likewise produce the normal count error using the actual number supplied."
+      },
+      {
+        "id": "R6",
+        "text": "Declaring `envvar` does not itself make an argument optional or act as a default. If a required argument has no supplied positional value, no non-empty selected environment value, no applicable `default_map` value, and no default, it raises `MissingParameter` exactly as a missing positional argument normally does. Standalone command-line use exits with code 2; `standalone_mode=False` propagates `MissingParameter`.",
+        "example": "For required `count` with `envvar=\"APP_COUNT\"`, no default, and `APP_COUNT` unset or empty, invoking without a positional value exits 2 and stderr contains `Error: Missing argument 'COUNT'.`"
+      }
+    ],
+    "messages": [
+      "Error: Invalid value for 'COUNT': 'abc' is not a valid integer.",
+      "Error: Invalid value for 'PAIR...': Takes 2 values but 1 was given.",
+      "Error: Invalid value for 'PAIR...': Takes 2 values but 3 was given.",
+      "Error: Missing argument 'COUNT'."
+    ],
+    "constraints": [
+      "When `envvar` is not supplied or is `None`, all existing positional-argument behavior remains unchanged, including parsing, requiredness inference, defaults, callbacks, conversion, parameter-source reporting, and exceptions.",
+      "When the feature is not used, existing `to_info_dict()` results must remain byte-for-byte equivalent with no added keys, and existing help, usage, metavar, error, and prompt text must remain unchanged.",
+      "Do not introduce implicit environment names or new help decorations for this feature, and do not change the behavior of option environment fallbacks.",
+      "The existing light-import test must continue to pass; do not add import-time standard-library dependencies outside its allowed set."
+    ],
+    "example": "import click\n\n@click.command()\n@click.argument(\"count\", type=int, envvar=[\"APP_COUNT\", \"FALLBACK_COUNT\"], default=1)\ndef cli(count):\n    source = click.get_current_context().get_parameter_source(\"count\")\n    click.echo(f\"{count} {source.name}\")\n\n# APP_COUNT=8, no positional argument: prints \"8 ENVIRONMENT\".\n# APP_COUNT=8, positional argument 3: prints \"3 COMMANDLINE\".\n# Both variables unset or empty, no positional argument: prints \"1 DEFAULT\"."
+  },
+  "instruction": "# Support environment fallbacks for positional arguments\n\nClick positional arguments are declared with `click.argument` or `click.Argument` and are normally required when they have no default. Their values can come from supplied command-line tokens, `Context.default_map`, or a declared default, and `Context.get_parameter_source` reports the selected source. Options already support explicit environment-variable fallbacks, including type-based splitting for multi-value parameters.\n\n## What to build\n\nAdd explicit `envvar` support to positional arguments so an omitted argument can use the first non-empty value from one or more named environment variables. Environment values must use normal type conversion, fit between command-line and default sources, support multi-value arguments, and report `ParameterSource.ENVIRONMENT`.\n\n## Interface\n\n- `Argument.__init__(self, param_decls: cabc.Sequence[str], required: bool | None = None, help: str | None = None, envvar: str | cabc.Sequence[str] | None = None, **attrs: t.Any) -> None`, defined in `src/click/core.py`. `Argument` remains a `Parameter` subclass and is exported as `click.Argument`; existing constructor arguments retain their behavior.\n- `click.argument(*param_decls: str, cls: type[Argument] = Argument, **attrs: t.Any)` accepts `envvar` through `attrs` and passes it to the argument constructor. Both a single variable name and a sequence of variable names are valid; the default is `None`.\n- `click.Context.get_parameter_source(name: str)` continues to return members of `click.core.ParameterSource`, including `COMMANDLINE`, `ENVIRONMENT`, `DEFAULT_MAP`, and `DEFAULT`.\n\n## Requirements\n\n- **R1.** An argument declared with `envvar` resolves environment names only when its positional value is omitted. A string denotes one name, not a sequence of characters; for a sequence, names are examined in declaration order and the first value that is not the empty string is selected. Empty strings are treated as unset, while other strings, including whitespace-only strings and `\"0\"`, are present values. An empty name sequence provides no fallback, and `envvar=None` causes no environment lookup or implicit fallback based on the argument name.\n  - Example: For `envvar=[\"PRIMARY_COUNT\", \"SECONDARY_COUNT\"]`, `PRIMARY_COUNT=\"\"` and `SECONDARY_COUNT=\"5\"` select `\"5\"`. If `PRIMARY_COUNT=\"2\"`, that value is selected instead, regardless of `SECONDARY_COUNT`.\n- **R2.** For an omitted scalar argument, a selected environment value is converted using the argument's normal type and delivered to parsing callbacks and the command callback as that converted single value. It is not whitespace-split into multiple positional values. While processing that argument, `Context.get_parameter_source` returns `ParameterSource.ENVIRONMENT`, and the environment value satisfies a required argument.\n  - Example: An omitted `count` argument declared with `type=int` and `envvar=\"APP_COUNT\"` receives integer `4` when `APP_COUNT=\"4\"`, and its source is `ENVIRONMENT`. `APP_COUNT=\"0\"` produces integer `0`, not a fallthrough to a default.\n- **R3.** For scalar arguments, source precedence is supplied positional value, selected non-empty environment value, `Context.default_map`, then the declared default. The corresponding sources are `COMMANDLINE`, `ENVIRONMENT`, `DEFAULT_MAP`, and `DEFAULT`. A supplied positional value is used alone; if the environment is unset or all selected values are empty, processing falls through to `default_map` when a value exists there and otherwise to the declared default, preserving normal conversion and source reporting for those existing sources.\n  - Example: With `type=int`, `default=2`, `envvar=\"APP_COUNT\"`, and `default_map={\"count\": 3}`: positional `9` with `APP_COUNT=\"8\"` yields `9/COMMANDLINE`; no positional value with `APP_COUNT=\"8\"` yields `8/ENVIRONMENT`; an unset or empty `APP_COUNT` yields `3/DEFAULT_MAP`; without the map entry, an unset or empty `APP_COUNT` yields `2/DEFAULT`.\n- **R4.** For a completely omitted argument with `nargs > 1` or `nargs=-1`, the selected environment string is split according to the parameter type's existing environment-value splitting rules and then converted as the argument's full value, with source `ENVIRONMENT`. Types using Click's standard splitting behavior separate values on whitespace. If any positional tokens are supplied, they form the complete command-line value and environment items are never appended, prepended, or used to fill missing positions.\n  - Example: For `nargs=2`, `type=int`, and environment text `\"10 20\"`, omission produces `(10, 20)` with source `ENVIRONMENT`. Supplying positional tokens `7 8` while that environment text is set produces `(7, 8)` with source `COMMANDLINE`. For `nargs=-1`, omitted input with environment text `\"a b c\"` produces `(\"a\", \"b\", \"c\")`.\n- **R5.** A present environment value that fails normal scalar conversion, or that splits into the wrong number of items for fixed `nargs`, raises `BadParameter`; it is not treated as unset and does not fall through to a default. In standalone command-line use these are usage errors with exit code 2, written using Click's normal error formatting and identifying the argument. With `standalone_mode=False`, the corresponding `BadParameter` is propagated.\n  - Example: For required `count` with `type=int`, `envvar=\"APP_COUNT\"`, and `APP_COUNT=\"abc\"`, stderr contains `Error: Invalid value for 'COUNT': 'abc' is not a valid integer.` For required `pair` with `nargs=2`, `type=int`, and environment text `\"1\"`, stderr contains `Error: Invalid value for 'PAIR...': Takes 2 values but 1 was given.` Too many items likewise produce the normal count error using the actual number supplied.\n- **R6.** Declaring `envvar` does not itself make an argument optional or act as a default. If a required argument has no supplied positional value, no non-empty selected environment value, no applicable `default_map` value, and no default, it raises `MissingParameter` exactly as a missing positional argument normally does. Standalone command-line use exits with code 2; `standalone_mode=False` propagates `MissingParameter`.\n  - Example: For required `count` with `envvar=\"APP_COUNT\"`, no default, and `APP_COUNT` unset or empty, invoking without a positional value exits 2 and stderr contains `Error: Missing argument 'COUNT'.`\n\n## Messages\n\nUse these user-visible messages exactly:\n\n- `Error: Invalid value for 'COUNT': 'abc' is not a valid integer.`\n- `Error: Invalid value for 'PAIR...': Takes 2 values but 1 was given.`\n- `Error: Invalid value for 'PAIR...': Takes 2 values but 3 was given.`\n- `Error: Missing argument 'COUNT'.`\n\n## Constraints\n\n- When `envvar` is not supplied or is `None`, all existing positional-argument behavior remains unchanged, including parsing, requiredness inference, defaults, callbacks, conversion, parameter-source reporting, and exceptions.\n- When the feature is not used, existing `to_info_dict()` results must remain byte-for-byte equivalent with no added keys, and existing help, usage, metavar, error, and prompt text must remain unchanged.\n- Do not introduce implicit environment names or new help decorations for this feature, and do not change the behavior of option environment fallbacks.\n- The existing light-import test must continue to pass; do not add import-time standard-library dependencies outside its allowed set.\n- The repository is checked out at `/app`. Change library code only; the existing tests must keep passing.\n- Do not add dependencies.\n\n## Example\n\n```python\nimport click\n\n@click.command()\n@click.argument(\"count\", type=int, envvar=[\"APP_COUNT\", \"FALLBACK_COUNT\"], default=1)\ndef cli(count):\n    source = click.get_current_context().get_parameter_source(\"count\")\n    click.echo(f\"{count} {source.name}\")\n\n# APP_COUNT=8, no positional argument: prints \"8 ENVIRONMENT\".\n# APP_COUNT=8, positional argument 3: prints \"3 COMMANDLINE\".\n# Both variables unset or empty, no positional argument: prints \"1 DEFAULT\".\n```\n",
+  "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..904e726 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -3715,6 +3715,7 @@ class Argument(Parameter):\n         param_decls: cabc.Sequence[str],\n         required: bool | None = None,\n         help: str | None = None,\n+        envvar: str | cabc.Sequence[str] | None = None,\n         **attrs: t.Any,\n     ) -> None:\n         # Auto-detect the requirement status of the argument if not explicitly set.\n@@ -3730,7 +3731,9 @@ class Argument(Parameter):\n         if \"multiple\" in attrs:\n             raise TypeError(\"__init__() got an unexpected keyword argument 'multiple'.\")\n \n-        super().__init__(param_decls, required=required, help=help, **attrs)\n+        super().__init__(\n+            param_decls, required=required, help=help, envvar=envvar, **attrs\n+        )\n \n     @property\n     def human_readable_name(self) -> str:\n@@ -3797,6 +3800,14 @@ class Argument(Parameter):\n             return f\"'{self.make_metavar(ctx)}'\"\n         return f\"'{self.human_readable_name}'\"\n \n+    def value_from_envvar(self, ctx: Context) -> t.Any:\n+        value = super().value_from_envvar(ctx)\n+\n+        if value is not None and self.nargs != 1:\n+            value = self.type.split_envvar_value(value)\n+\n+        return value\n+\n     def add_to_parser(self, parser: _OptionParser, ctx: Context) -> None:\n         parser.add_argument(dest=self.name, nargs=self.nargs, obj=self)\n \n",
+  "patch2": "",
+  "tests": "",
+  "test_name": "",
+  "f2p": [],
+  "p2p_count": 0,
+  "status": "rejected",
+  "stage": "spec",
+  "reasons": [
+    "the reference change adds only 9 lines of code (at least 12 are required), too small for a feature-development task"
+  ],
+  "history": [
+    {
+      "stage": "novelty",
+      "ok": true,
+      "reason": "The base commit shows Argument.__init__ lacks an envvar parameter, and there are no existing methods like value_from_envvar or consume_value that provide environment fallback functionality for positional arguments. The proposal introduces new behavior not present in the current API."
+    },
+    {
+      "stage": "solution",
+      "model": "bedrock:global.moonshotai.kimi-k3.1",
+      "patch_lines": 38
+    }
+  ],
+  "evidence": {
+    "novelty_hits": {},
+    "novelty_verdict": {
+      "exists": false,
+      "bug_fix": false,
+      "reason": "The base commit shows Argument.__init__ lacks an envvar parameter, and there are no existing methods like value_from_envvar or consume_value that provide environment fallback functionality for positional arguments. The proposal introduces new behavior not present in the current API."
+    },
+    "seconds": 0.2
+  },
+  "models": {
+    "proposer": "bedrock:global.moonshotai.kimi-k3.1",
+    "novelty_judge": "bedrock:deepseek.v3.2",
+    "spec_writer": "bedrock:global.moonshotai.kimi-k3.1",
+    "solver": "bedrock:global.moonshotai.kimi-k3.1"
+  }
+}

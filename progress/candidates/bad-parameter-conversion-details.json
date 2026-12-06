@@ -1,0 +1,187 @@
+{
+  "slug": "bad-parameter-conversion-details",
+  "area": "exceptions.py",
+  "axis": "error-reporting",
+  "idea": "Extend `BadParameter` with `input_value` and `param_type` fields populated during conversion failures so callers can inspect the rejected raw value and `ParamType` instance without parsing localized messages.",
+  "proposal": {
+    "title": "Attach structured conversion details to BadParameter",
+    "slug": "bad-parameter-conversion-details",
+    "summary": "Conversion failures raised as `BadParameter` can carry the exact rejected input and the `ParamType` instance that rejected it through `exc.conversion`. Callers can inspect this optional structure without parsing localized messages, while existing formatting, exception handling, and `MissingParameter.param_type` remain compatible.",
+    "public_api": [
+      "click.ConversionDetails",
+      "class ConversionDetails(t.NamedTuple): input_value: t.Any; param_type: ParamType",
+      "BadParameter.__init__(message: str, ctx: Context | None = None, param: Parameter | None = None, param_hint: cabc.Sequence[str] | str | None = None, *, conversion: ConversionDetails | None = None) -> None",
+      "BadParameter.conversion: ConversionDetails | None"
+    ],
+    "touched_symbols": [
+      "BadParameter.__init__",
+      "BadParameter._record_conversion",
+      "ParamType.__call__"
+    ],
+    "novelty_probes": [
+      "ConversionDetails",
+      "conversion: ConversionDetails | None",
+      "_record_conversion",
+      "ConversionDetails(input_value, param_type)",
+      "e.conversion is None"
+    ],
+    "requirements": [
+      "A built-in conversion failure during normal command parsing must attach `ConversionDetails` containing the raw rejected token and the exact converting type instance while leaving the exception message, parameter and context information, rendered usage error, and exit code unchanged.",
+      "Calling a custom `ParamType` directly with a false-y or non-string object that raises `BadParameter` must retain that exact object as `input_value`, preserving object identity where applicable, and the custom instance as `param_type`.",
+      "If a nested or composite conversion fails, outer converters must not replace details already attached, and multi-value conversion must identify only the failing item rather than the entire input container.",
+      "`BadParameter` instances created outside conversion and `MissingParameter` must default to `conversion is None`, and the legacy string-valued `MissingParameter.param_type` and all existing formatted messages must behave exactly as before.",
+      "`click.ConversionDetails` must be publicly constructible and accepted through the new `conversion` keyword, and a converter re-raising an already detailed `BadParameter` must preserve those details instead of overwriting them.",
+      "Successful conversions and exceptions other than `BadParameter` must pass through `ParamType.__call__` without wrapping, mutation, or new warnings."
+    ]
+  },
+  "spec": {
+    "title": "Attach structured conversion details to BadParameter",
+    "background": "ParamType instances are callable and convert non-None input, reporting conversion failures with BadParameter. BadParameter currently carries a message, optional context and parameter information, and an optional parameter hint, while MissingParameter additionally exposes its legacy string-valued param_type. There is currently no structured way to retrieve the rejected input and the exact ParamType instance without parsing the formatted message.",
+    "summary": "Add an optional, publicly constructible ConversionDetails value to BadParameter and populate it when conversion raises BadParameter. Preserve details from inner conversions, identify individual failing items in multi-value input, and leave all existing messages, rendering, exception handling, and successful conversion behavior unchanged.",
+    "interface": [
+      "`click.ConversionDetails(input_value: typing.Any, param_type: click.types.ParamType)` — a `typing.NamedTuple` with required fields `input_value` and `param_type`, defined in `src/click/exceptions.py`, available as `click.exceptions.ConversionDetails`, and re-exported as `click.ConversionDetails`.",
+      "`click.BadParameter(message: str, ctx: click.Context | None = None, param: click.Parameter | None = None, param_hint: collections.abc.Sequence[str] | str | None = None, *, conversion: click.ConversionDetails | None = None) -> None` — the existing constructor with one new keyword-only argument.",
+      "`click.BadParameter.conversion: click.ConversionDetails | None` — a readable instance attribute containing the explicitly supplied or conversion-derived details, otherwise None."
+    ],
+    "requirements": [
+      {
+        "id": "R1",
+        "text": "When a built-in parameter type rejects a scalar token during normal command parsing, the resulting BadParameter has conversion details whose input_value is the raw rejected token and whose param_type is the exact type instance configured on that parameter. The exception's message, context and parameter information, formatted and displayed error, and command exit behavior remain unchanged.",
+        "example": "For an option `--count` using `click.INT`, the token `nope` produces details with input_value `nope` and param_type identical to that option's `.type`. Normal standalone invocation exits with code 2 and prints the line `Error: Invalid value for '--count': 'nope' is not a valid integer.`"
+      },
+      {
+        "id": "R2",
+        "text": "When a custom ParamType is called directly and its conversion raises BadParameter, every input other than None is retained without stringification or copying, including False, 0, the empty string, empty containers, and arbitrary non-string objects. The raised exception's conversion.input_value is that original object, preserving identity where applicable, and conversion.param_type is the exact custom type instance that was called.",
+        "example": "If a rejecting custom type instance is called with `marker = []`, the caught BadParameter satisfies `exc.conversion.input_value is marker` and `exc.conversion.param_type is custom_type`."
+      },
+      {
+        "id": "R3",
+        "text": "A BadParameter that already has non-None conversion details retains those exact details when it passes through an enclosing conversion. Nested or composite conversions therefore report the innermost rejected input and converting type, and a converter that re-raises an already detailed BadParameter does not replace its ConversionDetails object.",
+        "example": "For `composite = click.Tuple([click.STRING, click.INT])`, calling `composite((\"ok\", \"bad\"))` raises BadParameter with conversion.input_value equal to `\"bad\"` and conversion.param_type identical to `composite.types[1]`, rather than reporting the whole tuple or the composite instance."
+      },
+      {
+        "id": "R4",
+        "text": "For multi-value parameters, including options with multiple=True and parameters with nargs greater than 1, conversion details identify only the element whose conversion raised BadParameter. input_value is that raw element, not the complete list or tuple, and param_type is the element-converting type instance.",
+        "example": "An argument declared with `nargs=2` and `type=click.INT`, receiving the values `1` and `bad`, reports input_value `\"bad\"`, not `(\"1\", \"bad\")`, and reports the argument's `.type` instance."
+      },
+      {
+        "id": "R5",
+        "text": "ConversionDetails stores its two required field values as supplied and can be passed through the new conversion keyword; BadParameter then exposes the identical object through its conversion attribute. Omitting the keyword or passing conversion=None gives a newly created BadParameter a conversion value of None, and MissingParameter also defaults to conversion=None. MissingParameter.param_type remains the legacy string or None supplied to its constructor, and its existing formatting is unchanged.",
+        "example": "Given `details = click.ConversionDetails(marker, click.INT)`, `click.BadParameter(\"bad\", conversion=details).conversion is details`. In contrast, `click.BadParameter(\"bad\").conversion is None`, and `click.MissingParameter(param_type=\"option\")` has conversion=None and param_type `\"option\"`."
+      },
+      {
+        "id": "R6",
+        "text": "ParamType calls that do not raise BadParameter behave exactly as before: a None input returns None without invoking conversion, successful conversions return their normal converted result, and exceptions of other types propagate as the same unwrapped, unmodified exception. These paths emit no new warnings.",
+        "example": "A custom type whose conversion raises `ValueError(\"boom\")` propagates that ValueError unchanged, while calling it with None returns None and does not invoke its conversion."
+      }
+    ],
+    "messages": [],
+    "constraints": [
+      "When the new attribute is not inspected, all pre-existing behavior remains unchanged, including conversion return values, exception types and messages, BadParameter context and parameter enrichment, format_message(), str(), show(), rendered usage errors, and exit codes.",
+      "Do not add keys to existing to_info_dict() output. Existing help, usage, error, and prompt text must remain byte-for-byte identical when the feature is not used.",
+      "The new BadParameter argument is keyword-only; all existing positional constructor calls and the MissingParameter constructor signature remain compatible.",
+      "`import click` must retain its light-import behavior. Do not add module-level imports of standard-library modules outside the existing allow-list: __future__, abc, codecs, collections, configparser, contextlib, datetime, enum, errno, fcntl, functools, gettext, inspect, io, itertools, os, re, stat, struct, sys, threading, types, typing, uuid, and weakref. Any additional module outside that set must be imported inside the function that uses it."
+    ],
+    "example": "import click\n\ntry:\n    click.INT(\"nope\")\nexcept click.BadParameter as exc:\n    assert exc.conversion == click.ConversionDetails(\"nope\", click.INT)\n    assert exc.format_message() == \"Invalid value: 'nope' is not a valid integer.\"\n\nmarker = []\ndetails = click.ConversionDetails(marker, click.INT)\nmanual = click.BadParameter(\"bad\", conversion=details)\nassert manual.conversion is details\nassert manual.conversion.input_value is marker\nassert click.BadParameter(\"bad\").conversion is None\nassert click.MissingParameter().conversion is None"
+  },
+  "instruction": "# Attach structured conversion details to BadParameter\n\nParamType instances are callable and convert non-None input, reporting conversion failures with BadParameter. BadParameter currently carries a message, optional context and parameter information, and an optional parameter hint, while MissingParameter additionally exposes its legacy string-valued param_type. There is currently no structured way to retrieve the rejected input and the exact ParamType instance without parsing the formatted message.\n\n## What to build\n\nAdd an optional, publicly constructible ConversionDetails value to BadParameter and populate it when conversion raises BadParameter. Preserve details from inner conversions, identify individual failing items in multi-value input, and leave all existing messages, rendering, exception handling, and successful conversion behavior unchanged.\n\n## Interface\n\n- `click.ConversionDetails(input_value: typing.Any, param_type: click.types.ParamType)` — a `typing.NamedTuple` with required fields `input_value` and `param_type`, defined in `src/click/exceptions.py`, available as `click.exceptions.ConversionDetails`, and re-exported as `click.ConversionDetails`.\n- `click.BadParameter(message: str, ctx: click.Context | None = None, param: click.Parameter | None = None, param_hint: collections.abc.Sequence[str] | str | None = None, *, conversion: click.ConversionDetails | None = None) -> None` — the existing constructor with one new keyword-only argument.\n- `click.BadParameter.conversion: click.ConversionDetails | None` — a readable instance attribute containing the explicitly supplied or conversion-derived details, otherwise None.\n\n## Requirements\n\n- **R1.** When a built-in parameter type rejects a scalar token during normal command parsing, the resulting BadParameter has conversion details whose input_value is the raw rejected token and whose param_type is the exact type instance configured on that parameter. The exception's message, context and parameter information, formatted and displayed error, and command exit behavior remain unchanged.\n  - Example: For an option `--count` using `click.INT`, the token `nope` produces details with input_value `nope` and param_type identical to that option's `.type`. Normal standalone invocation exits with code 2 and prints the line `Error: Invalid value for '--count': 'nope' is not a valid integer.`\n- **R2.** When a custom ParamType is called directly and its conversion raises BadParameter, every input other than None is retained without stringification or copying, including False, 0, the empty string, empty containers, and arbitrary non-string objects. The raised exception's conversion.input_value is that original object, preserving identity where applicable, and conversion.param_type is the exact custom type instance that was called.\n  - Example: If a rejecting custom type instance is called with `marker = []`, the caught BadParameter satisfies `exc.conversion.input_value is marker` and `exc.conversion.param_type is custom_type`.\n- **R3.** A BadParameter that already has non-None conversion details retains those exact details when it passes through an enclosing conversion. Nested or composite conversions therefore report the innermost rejected input and converting type, and a converter that re-raises an already detailed BadParameter does not replace its ConversionDetails object.\n  - Example: For `composite = click.Tuple([click.STRING, click.INT])`, calling `composite((\"ok\", \"bad\"))` raises BadParameter with conversion.input_value equal to `\"bad\"` and conversion.param_type identical to `composite.types[1]`, rather than reporting the whole tuple or the composite instance.\n- **R4.** For multi-value parameters, including options with multiple=True and parameters with nargs greater than 1, conversion details identify only the element whose conversion raised BadParameter. input_value is that raw element, not the complete list or tuple, and param_type is the element-converting type instance.\n  - Example: An argument declared with `nargs=2` and `type=click.INT`, receiving the values `1` and `bad`, reports input_value `\"bad\"`, not `(\"1\", \"bad\")`, and reports the argument's `.type` instance.\n- **R5.** ConversionDetails stores its two required field values as supplied and can be passed through the new conversion keyword; BadParameter then exposes the identical object through its conversion attribute. Omitting the keyword or passing conversion=None gives a newly created BadParameter a conversion value of None, and MissingParameter also defaults to conversion=None. MissingParameter.param_type remains the legacy string or None supplied to its constructor, and its existing formatting is unchanged.\n  - Example: Given `details = click.ConversionDetails(marker, click.INT)`, `click.BadParameter(\"bad\", conversion=details).conversion is details`. In contrast, `click.BadParameter(\"bad\").conversion is None`, and `click.MissingParameter(param_type=\"option\")` has conversion=None and param_type `\"option\"`.\n- **R6.** ParamType calls that do not raise BadParameter behave exactly as before: a None input returns None without invoking conversion, successful conversions return their normal converted result, and exceptions of other types propagate as the same unwrapped, unmodified exception. These paths emit no new warnings.\n  - Example: A custom type whose conversion raises `ValueError(\"boom\")` propagates that ValueError unchanged, while calling it with None returns None and does not invoke its conversion.\n\n## Constraints\n\n- When the new attribute is not inspected, all pre-existing behavior remains unchanged, including conversion return values, exception types and messages, BadParameter context and parameter enrichment, format_message(), str(), show(), rendered usage errors, and exit codes.\n- Do not add keys to existing to_info_dict() output. Existing help, usage, error, and prompt text must remain byte-for-byte identical when the feature is not used.\n- The new BadParameter argument is keyword-only; all existing positional constructor calls and the MissingParameter constructor signature remain compatible.\n- `import click` must retain its light-import behavior. Do not add module-level imports of standard-library modules outside the existing allow-list: __future__, abc, codecs, collections, configparser, contextlib, datetime, enum, errno, fcntl, functools, gettext, inspect, io, itertools, os, re, stat, struct, sys, threading, types, typing, uuid, and weakref. Any additional module outside that set must be imported inside the function that uses it.\n- The repository is checked out at `/app`. Change library code only; the existing tests must keep passing.\n- Do not add dependencies.\n\n## Example\n\n```python\nimport click\n\ntry:\n    click.INT(\"nope\")\nexcept click.BadParameter as exc:\n    assert exc.conversion == click.ConversionDetails(\"nope\", click.INT)\n    assert exc.format_message() == \"Invalid value: 'nope' is not a valid integer.\"\n\nmarker = []\ndetails = click.ConversionDetails(marker, click.INT)\nmanual = click.BadParameter(\"bad\", conversion=details)\nassert manual.conversion is details\nassert manual.conversion.input_value is marker\nassert click.BadParameter(\"bad\").conversion is None\nassert click.MissingParameter().conversion is None\n```\n",
+  "patch": "diff --git a/src/click/__init__.py b/src/click/__init__.py\nindex a34ab02..901adae 100644\n--- a/src/click/__init__.py\n+++ b/src/click/__init__.py\n@@ -32,6 +32,7 @@ from .exceptions import BadArgumentUsage as BadArgumentUsage\n from .exceptions import BadOptionUsage as BadOptionUsage\n from .exceptions import BadParameter as BadParameter\n from .exceptions import ClickException as ClickException\n+from .exceptions import ConversionDetails as ConversionDetails\n from .exceptions import FileError as FileError\n from .exceptions import MissingParameter as MissingParameter\n from .exceptions import NoSuchCommand as NoSuchCommand\ndiff --git a/src/click/exceptions.py b/src/click/exceptions.py\nindex 6272c38..70119c9 100644\n--- a/src/click/exceptions.py\n+++ b/src/click/exceptions.py\n@@ -14,6 +14,7 @@ if t.TYPE_CHECKING:\n     from .core import Command\n     from .core import Context\n     from .core import Parameter\n+    from .types import ParamType\n \n \n def _join_param_hints(param_hint: cabc.Sequence[str] | str | None) -> str | None:\n@@ -111,6 +112,13 @@ class UsageError(ClickException):\n         )\n \n \n+class ConversionDetails(t.NamedTuple):\n+    \"\"\"The rejected input value and the parameter type that rejected it.\"\"\"\n+\n+    input_value: t.Any\n+    param_type: ParamType\n+\n+\n class BadParameter(UsageError):\n     \"\"\"An exception that formats out a standardized error message for a\n     bad parameter.  This is useful when thrown from a callback or type as\n@@ -131,6 +139,7 @@ class BadParameter(UsageError):\n \n     param: Parameter | None\n     param_hint: cabc.Sequence[str] | str | None\n+    conversion: ConversionDetails | None\n \n     def __init__(\n         self,\n@@ -138,10 +147,13 @@ class BadParameter(UsageError):\n         ctx: Context | None = None,\n         param: Parameter | None = None,\n         param_hint: cabc.Sequence[str] | str | None = None,\n+        *,\n+        conversion: ConversionDetails | None = None,\n     ) -> None:\n         super().__init__(message, ctx)\n         self.param = param\n         self.param_hint = param_hint\n+        self.conversion = conversion\n \n     def format_message(self) -> str:\n         if self.param_hint is not None:\ndiff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..f73aa4c 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -15,6 +15,7 @@ from gettext import ngettext\n from ._compat import _get_argv_encoding\n from ._compat import open_stream\n from .exceptions import BadParameter\n+from .exceptions import ConversionDetails\n from .utils import _LazyFile\n from .utils import _safecall\n from .utils import format_filename\n@@ -163,7 +164,12 @@ class ParamType(t.Generic[_ValueT_co, _InputT_contra], abc.ABC):\n         ctx: Context | None = None,\n     ) -> _ValueT_co | None:\n         if value is not None:\n-            return self.convert(value, param, ctx)\n+            try:\n+                return self.convert(value, param, ctx)\n+            except BadParameter as exc:\n+                if exc.conversion is None:\n+                    exc.conversion = ConversionDetails(value, self)\n+                raise\n         return None\n \n     def get_metavar(self, param: Parameter, ctx: Context) -> str | None:\n",
+  "patch2": "",
+  "tests": "import pytest\n\n\ndef test_r1_scalar_token_conversion_details():\n    import click\n\n    try:\n        click.INT(\"nope\")\n    except click.BadParameter as exc:\n        assert exc.conversion is not None\n        assert exc.conversion.input_value == \"nope\"\n        assert exc.conversion.param_type is click.INT\n        # Ensure message is unchanged\n        assert exc.format_message() == \"Invalid value: 'nope' is not a valid integer.\"\n    else:\n        assert False, \"Expected BadParameter to be raised\"\n\n\ndef test_r1_option_parsing_with_conversion_details(runner):\n    import click\n\n    @click.command()\n    @click.option(\"--count\", type=click.INT)\n    def cli(count):\n        click.echo(f\"Count: {count}\")\n\n    result = runner.invoke(cli, [\"--count\", \"not_a_number\"])\n    assert result.exit_code == 2\n    assert \"Error: Invalid value for '--count': 'not_a_number' is not a valid integer.\" in result.output\n    assert isinstance(result.exc_info[1], click.BadParameter)\n    assert result.exc_info[1].conversion is not None\n    assert result.exc_info[1].conversion.input_value == \"not_a_number\"\n    assert result.exc_info[1].conversion.param_type is click.INT\n\n\ndef test_r2_custom_type_preserves_input_identity():\n    import click\n\n    class CustomType(click.ParamType):\n        name = \"custom\"\n\n        def convert(self, value, param, ctx):\n            if value == \"fail\":\n                self.fail(\"Conversion failed\")\n            return value\n\n    custom_type = CustomType()\n    marker = []\n    \n    try:\n        custom_type(marker)\n    except click.BadParameter as exc:\n        assert exc.conversion is not None\n        assert exc.conversion.input_value is marker\n        assert exc.conversion.param_type is custom_type\n    else:\n        # This should not fail since we're not triggering the fail condition\n        pass\n    \n    # Now test with the actual failure case\n    try:\n        custom_type(\"fail\")\n    except click.BadParameter as exc:\n        assert exc.conversion is not None\n        assert exc.conversion.input_value == \"fail\"\n        assert exc.conversion.param_type is custom_type\n    else:\n        assert False, \"Expected BadParameter to be raised\"\n\n\ndef test_r2_custom_type_with_various_inputs():\n    import click\n\n    class FailingType(click.ParamType):\n        name = \"failing\"\n\n        def convert(self, value, param, ctx):\n            if value is not None:\n                self.fail(\"Always fails\")\n            return value\n\n    failing_type = FailingType()\n    test_values = [False, 0, \"\", [], {}, set()]\n    \n    for val in test_values:\n        try:\n            failing_type(val)\n        except click.BadParameter as exc:\n            assert exc.conversion is not None\n            assert exc.conversion.input_value is val or exc.conversion.input_value == val\n            assert exc.conversion.param_type is failing_type\n        else:\n            assert False, f\"Expected BadParameter for value: {val}\"\n\n\ndef test_r3_nested_conversion_preserves_inner_details():\n    import click\n\n    class InnerFailingType(click.ParamType):\n        name = \"inner\"\n\n        def convert(self, value, param, ctx):\n            if value == \"bad\":\n                self.fail(\"Inner conversion failed\")\n            return value\n\n    inner_type = InnerFailingType()\n    composite = click.Tuple([click.STRING, inner_type])\n\n    try:\n        composite((\"ok\", \"bad\"))\n    except click.BadParameter as exc:\n        assert exc.conversion is not None\n        assert exc.conversion.input_value == \"bad\"\n        assert exc.conversion.param_type is inner_type\n    else:\n        assert False, \"Expected BadParameter to be raised\"\n\n\ndef test_r3_re_raised_exception_preserves_details():\n    import click\n\n    details = click.ConversionDetails(\"original\", click.INT)\n    exc = click.BadParameter(\"message\", conversion=details)\n\n    # Create a wrapper type that just re-raises\n    class WrapperType(click.ParamType):\n        name = \"wrapper\"\n\n        def convert(self, value, param, ctx):\n            raise exc\n\n    wrapper = WrapperType()\n    try:\n        wrapper(\"anything\")\n    except click.BadParameter as caught:\n        assert caught.conversion is details\n    else:\n        assert False, \"Expected BadParameter to be raised\"\n\n\ndef test_r4_multi_value_identifies_failing_element(runner):\n    import click\n\n    @click.command()\n    @click.argument('values', nargs=3, type=click.INT)\n    def cli(values):\n        click.echo(values)\n\n    result = runner.invoke(cli, [\"1\", \"2\", \"not_a_number\"])\n    assert result.exit_code == 2\n    assert isinstance(result.exc_info[1], click.BadParameter)\n    assert result.exc_info[1].conversion is not None\n    assert result.exc_info[1].conversion.input_value == \"not_a_number\"\n    assert result.exc_info[1].conversion.param_type is click.INT\n\n\ndef test_r4_multiple_option_conversion_details(runner):\n    import click\n\n    @click.command()\n    @click.option('--items', type=click.INT, multiple=True)\n    def cli(items):\n        click.echo(items)\n\n    result = runner.invoke(cli, [\"--items\", \"1\", \"--items\", \"not_a_number\"])\n    assert result.exit_code == 2\n    assert isinstance(result.exc_info[1], click.BadParameter)\n    assert result.exc_info[1].conversion is not None\n    assert result.exc_info[1].conversion.input_value == \"not_a_number\"\n    assert result.exc_info[1].conversion.param_type is click.INT\n\n\ndef test_r5_explicit_conversion_details_preserved():\n    import click\n\n    marker = object()\n    details = click.ConversionDetails(marker, click.INT)\n    exc = click.BadParameter(\"test\", conversion=details)\n    assert exc.conversion is details\n    assert exc.conversion.input_value is marker\n    assert exc.conversion.param_type is click.INT\n\n\ndef test_r5_default_conversion_is_none():\n    import click\n\n    exc = click.BadParameter(\"test\")\n    assert exc.conversion is None\n    \n    missing = click.MissingParameter()\n    assert missing.conversion is None\n    \n    missing_with_type = click.MissingParameter(param_type=\"option\")\n    assert missing_with_type.conversion is None\n    assert missing_with_type.param_type == \"option\"\n\n\ndef test_r6_none_input_returns_none():\n    import click\n\n    class TrackingType(click.ParamType):\n        name = \"tracking\"\n        \n        def convert(self, value, param, ctx):\n            if value is None:\n                raise Exception(\"Should not be called with None\")\n            return value\n\n    tracking_type = TrackingType()\n    result = tracking_type(None)\n    assert result is None\n\n\ndef test_r6_successful_conversion_unchanged():\n    import click\n\n    result = click.INT(\"42\")\n    assert result == 42\n    \n    result = click.STRING(123)\n    assert result == \"123\"\n\n\ndef test_r6_non_badparameter_exceptions_propagate():\n    import click\n\n    class ValueErrorType(click.ParamType):\n        name = \"value_error\"\n\n        def convert(self, value, param, ctx):\n            raise ValueError(\"This should propagate\")\n\n    value_error_type = ValueErrorType()\n    try:\n        value_error_type(\"anything\")\n    except ValueError as exc:\n        assert str(exc) == \"This should propagate\"\n    else:\n        assert False, \"Expected ValueError to be raised\"\n",
+  "test_name": "test_tp_bad_parameter_conversion_details.py",
+  "f2p": [],
+  "p2p_count": 0,
+  "status": "rejected",
+  "stage": "spec",
+  "reasons": [
+    "GenerationError: solution repair failed: block 1 (src/click/core.py): SEARCH text was not found exactly. Closest line in the file: 'except BadParameter as e:'."
+  ],
+  "history": [
+    {
+      "stage": "novelty",
+      "ok": true,
+      "reason": "The proposed feature introduces a new structured attribute `ConversionDetails` and modifies `BadParameter.__init__` with a new keyword argument, which are absent in the provided source excerpts and have no search hits. This adds new functionality for inspecting conversion failures without parsing messages, rather than correcting existing documented behavior."
+    },
+    {
+      "stage": "solution",
+      "model": "bedrock:global.moonshotai.kimi-k3.1",
+      "patch_lines": 86
+    },
+    {
+      "stage": "check",
+      "round": 0,
+      "ok": false,
+      "kind": "diagnose",
+      "problems": [
+        "3 hidden tests fail with the reference implementation"
+      ],
+      "hidden_tests": 13,
+      "fail_to_pass": 7,
+      "passing_on_base": [
+        "tests/test_tp_bad_parameter_conversion_details.py::test_r6_non_badparameter_exceptions_propagate",
+        "tests/test_tp_bad_parameter_conversion_details.py::test_r6_none_input_returns_none",
+        "tests/test_tp_bad_parameter_conversion_details.py::test_r6_successful_conversion_unchanged"
+      ],
+      "failing_with_patch": [
+        "tests/test_tp_bad_parameter_conversion_details.py::test_r1_option_parsing_with_conversion_details",
+        "tests/test_tp_bad_parameter_conversion_details.py::test_r4_multi_value_identifies_failing_element",
+        "tests/test_tp_bad_parameter_conversion_details.py::test_r4_multiple_option_conversion_details"
+      ],
+      "regressions": []
+    },
+    {
+      "stage": "diagnosis",
+      "round": 0,
+      "verdict": "tests",
+      "explanation": "The tests are incorrectly checking for BadParameter exceptions in the result.exception attribute when using CliRunner. When CliRunner catches a ClickException during invocation, it calls sys.exit with the exit code, and result.exception becomes SystemExit, not the original BadParameter. The specification only requires that BadParameter exceptions are raised during conversion, not that they remain accessible through result.exception after CliRunner handles them. The tests should either check result.exc_info[1] or use runner.invoke with standalone_mode=False.",
+      "fix": "Update the failing tests to use result.exc_info[1] instead of result.exception:\n1. In test_r1_option_parsing_with_conversion_details: assert isinstance(result.exc_info[1], click.BadParameter)\n2. In test_r4_multi_value_identifies_failing_element: assert isinstance(result.exc_info[1], click.BadParameter)\n3. In test_r4_multiple_option_conversion_details: assert isinstance(result.exc_info[1], click.BadParameter)",
+      "model": "bedrock:deepseek.v3.2"
+    },
+    {
+      "stage": "check",
+      "round": 1,
+      "ok": false,
+      "kind": "diagnose",
+      "problems": [
+        "3 hidden tests fail with the reference implementation"
+      ],
+      "hidden_tests": 13,
+      "fail_to_pass": 7,
+      "passing_on_base": [
+        "tests/test_tp_bad_parameter_conversion_details.py::test_r6_non_badparameter_exceptions_propagate",
+        "tests/test_tp_bad_parameter_conversion_details.py::test_r6_none_input_returns_none",
+        "tests/test_tp_bad_parameter_conversion_details.py::test_r6_successful_conversion_unchanged"
+      ],
+      "failing_with_patch": [
+        "tests/test_tp_bad_parameter_conversion_details.py::test_r1_option_parsing_with_conversion_details",
+        "tests/test_tp_bad_parameter_conversion_details.py::test_r4_multi_value_identifies_failing_element",
+        "tests/test_tp_bad_parameter_conversion_details.py::test_r4_multiple_option_conversion_details"
+      ],
+      "regressions": []
+    },
+    {
+      "stage": "diagnosis",
+      "round": 1,
+      "verdict": "solution",
+      "explanation": "The reference implementation fails to attach conversion details when BadParameter is raised during command parsing because it only modifies ParamType.__call__, not the conversion methods of composite types (like Tuple) or the parameter processing logic. The tests expect BadParameter to be caught directly, but the implementation causes SystemExit because the exception is caught and wrapped elsewhere. The specification requires that conversion details be attached when conversion raises BadParameter, but the implementation does not handle all conversion paths, particularly those in composite types and multi-value processing.",
+      "fix": "Extend the implementation to wrap conversion calls in all relevant places: 1) In ParamType.convert_to_flag_value, 2) In composite types like Tuple.convert, 3) In processing logic for nargs>1 and multiple=True options. Modify these methods to catch BadParameter, attach ConversionDetails if missing, and re-raise. Ensure the exception propagates without being wrapped in SystemExit prematurely.",
+      "model": "bedrock:deepseek.v3.2"
+    }
+  ],
+  "evidence": {
+    "novelty_hits": {},
+    "novelty_verdict": {
+      "exists": false,
+      "bug_fix": false,
+      "reason": "The proposed feature introduces a new structured attribute `ConversionDetails` and modifies `BadParameter.__init__` with a new keyword argument, which are absent in the provided source excerpts and have no search hits. This adds new functionality for inspecting conversion failures without parsing messages, rather than correcting existing documented behavior."
+    },
+    "seconds": 17.4
+  },
+  "models": {
+    "proposer": "bedrock:global.moonshotai.kimi-k3.1",
+    "novelty_judge": "bedrock:deepseek.v3.2",
+    "spec_writer": "bedrock:global.moonshotai.kimi-k3.1",
+    "solver": "bedrock:global.moonshotai.kimi-k3.1",
+    "test_writer": "bedrock:qwen.qwen3-coder-480b-a35b-v1:0"
+  }
+}
