@@ -2,10 +2,12 @@
 
 [run]
 tasks = 5                  # accepted tasks to produce
-max_candidates = 14        # stop after this many candidates even if fewer were accepted
+max_candidates = 24        # stop after this many candidates even if fewer were accepted
 plan_size = 10             # (area, axis) pairs the planner proposes per planning round
 repair_rounds = 3          # bounded repair attempts per candidate
+min_patch_lines = 12       # added lines of code (not blank, not comments) a reference change needs
 harden_rounds = 2          # rounds of new tests for gaps found by mutants and left-out requirements
+extra_harden_rounds = 2    # further rounds, only while the tests would still fail the quality gate
 min_mutation_score = 0.8   # quality gate: killed / (mutants - equivalent or unspecified ones)
 require_ablation_detection = true  # quality gate: leaving out any requirement must fail a test
 # A second implementation that breaks no existing test and passes at least this share of the

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 from collections import Counter
 from dataclasses import dataclass, field
@@ -95,6 +96,14 @@ def _collection_errors(res) -> dict:
     return {n: res.failures.get(n, "") for n, o in res.outcomes.items() if o == "collection-error"}
 
 
+def pytest_tail(log: str, limit: int = 1500) -> str:
+    """The end of a pytest log with run times and object addresses removed, so the same
+    failure gives the same repair prompt (and recorded reply) on every run."""
+    text = re.sub(r"\bin \d+(?:\.\d+)?s\b", "in N s", log.strip())
+    text = re.sub(r"0x[0-9a-fA-F]{6,}", "0x?", text)
+    return text[-limit:]
+
+
 def check(f, cand) -> Check:
     """Hidden tests on the base commit, then the full suite with the reference patch."""
     t = f.target
@@ -115,6 +124,13 @@ def check(f, cand) -> Check:
         return result
     if oracle.error:
         result.kind, result.problems = "solution", [f"grading failed with the reference patch: {oracle.error}"]
+        return result
+    if not oracle.outcomes:
+        # pytest stopped before running a single test (for example an ImportError while it
+        # loaded conftest.py), so there is no per-test failure text; its output says why.
+        result.kind = "solution"
+        result.problems = [f"no test ran with the reference patch (pytest exit code {oracle.data.get('pytest_exit')}); "
+                           f"the pytest output ends with:\n{pytest_tail(oracle.log)}"]
         return result
     result.oracle = _hidden(oracle.outcomes, prefix)
     missing = [n for n in hidden_base if n not in result.oracle]

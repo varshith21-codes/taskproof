@@ -31,6 +31,43 @@ def _clip(text: str, n: int = 700) -> str:
     return text if len(text) <= n else text[:200] + "\n...\n" + text[-(n - 200):]
 
 
+def added_code_lines(patch: str) -> int:
+    """Lines a patch adds that are neither blank nor comments."""
+    return sum(1 for line in patch.splitlines()
+               if line.startswith("+") and not line.startswith("+++")
+               and line[1:].strip() and not line[1:].strip().startswith("#"))
+
+
+def scored_mutation(mutants: list[dict], classes: dict) -> dict:
+    """Mutation evidence: survivors a judge found equivalent or unspecified are not scored."""
+    rows = [{**m, "class": "killed" if m["killed"] else classes.get(m["id"], {}).get("class", "unclassified"),
+             "reason": "" if m["killed"] else classes.get(m["id"], {}).get("reason", "")} for m in mutants]
+    excluded = sum(1 for m in rows if m["class"] in ("equivalent", "unspecified"))
+    killed = sum(1 for m in rows if m["killed"])
+    scored = len(rows) - excluded
+    return {"total": len(rows), "killed": killed, "equivalent_or_unspecified": excluded,
+            "score": round(killed / scored, 3) if scored else None,
+            "raw_score": round(killed / len(rows), 3) if rows else None,
+            "mutants": [{k: v for k, v in m.items() if k != "diff"} for m in rows]}
+
+
+def strength_problems(run_cfg: dict, mutation: dict, ablation: list[dict], classes: dict) -> list[str]:
+    """The test-strength part of the quality gate: mutation score and left-out requirements."""
+    problems = []
+    minimum = float(run_cfg.get("min_mutation_score", 0.8))
+    if mutation.get("score") is not None and mutation["score"] < minimum:
+        gaps = [m["id"] for m in mutation.get("mutants", []) if not m.get("killed") and m.get("class") == "gap"]
+        problems.append(f"mutation score {mutation['score']:.2f} is below {minimum:.2f}"
+                        + (f"; test gaps remain for {', '.join(gaps[:8])}" if gaps else ""))
+    if run_cfg.get("require_ablation_detection", True):
+        missed = [a["requirement"] for a in ablation
+                  if a.get("status") == "undetected"
+                  and classes.get(f"ablation-{a['requirement']}", {}).get("class") not in ("equivalent", "unspecified")]
+        if missed:
+            problems.append("no feature test fails when these requirements are left out: " + ", ".join(missed))
+    return problems
+
+
 class Factory:
     def __init__(self, root: Path, target: str = "click", *, model_mode: str = "auto", executor: str = "auto",
                  fixture: Path | None = None, publish: bool | None = None,
@@ -112,6 +149,7 @@ class Factory:
         want = int(tasks or self.run_cfg["tasks"])
         max_candidates = int(self.run_cfg["max_candidates"])
         accepted, rejected, prints, tried, queue = [], [], [], [], []
+        processed: list[Candidate] = []   # every candidate in the order it was processed
         plan_round = 0
         while len(accepted) < want and len(accepted) + len(rejected) < max_candidates:
             if max_minutes and (time.time() - started) / 60 > max_minutes:
@@ -131,7 +169,8 @@ class Factory:
                 self.events("plan", round=plan_round, items=len(queue))
             item = queue.pop(0)
             tried.append((item["area"], item["axis"]))
-            cand = self.process(item, accepted, rejected, prints)
+            cand = self.process(item, processed, prints)
+            processed.append(cand)
             (accepted if cand.status == "accepted" else rejected).append(cand)
         return self.finish(accepted, rejected, prints, time.time() - started, want)
 
@@ -143,12 +182,14 @@ class Factory:
         self.slugs.add(slug)
         return slug
 
-    def process(self, item: dict, accepted: list, rejected: list, prints: list) -> Candidate:
+    def process(self, item: dict, processed: list, prints: list) -> Candidate:
         cand = Candidate(slug=slugify(f"plan-{item['area']}-{item['axis']}", 60), area=item["area"],
                          axis=item["axis"], idea=item["idea"])
         started = time.time()
         try:
-            taken = [c.proposal.get("title", "") for c in accepted + rejected if c.proposal]
+            # Earlier proposals in processing order, whatever their outcome, so a changed
+            # result for one candidate does not change the prompts (and recorded replies) of the next.
+            taken = [c.proposal.get("title", "") for c in processed if c.proposal]
             cand = generate.propose(self, item, taken)
             cand.slug = self._unique_slug(cand.slug)
             self.events("candidate", slug=cand.slug, area=cand.area, axis=cand.axis, title=cand.proposal["title"])
@@ -213,10 +254,20 @@ class Factory:
             if lint:
                 raise Rejected("repaired tests break the test-writing rules: " + "; ".join(lint[:4]))
 
+    def _require_size(self, cand: Candidate) -> None:
+        """A feature task needs a change of some substance; a few lines (an alias for existing
+        data, a renamed flag) make a weak task however well it is tested."""
+        minimum = int(self.run_cfg.get("min_patch_lines", 0))
+        size = added_code_lines(cand.patch)
+        if size < minimum:
+            raise Rejected(f"the reference change adds only {size} lines of code (at least {minimum} are "
+                           "required), too small for a feature-development task")
+
     def build(self, cand: Candidate) -> validate.Check:
         ws = self.workspace("solve")
         cand.patch = generate.solve(self, cand, ws)
         cand.note("solution", model=cand.models.get("solver"), patch_lines=cand.patch.count("\n"))
+        self._require_size(cand)
         self._tests_with_lint(cand)
         rounds = int(self.run_cfg["repair_rounds"])
         spec_rewrites = 0
@@ -226,6 +277,7 @@ class Factory:
             cand.note("check", round=round_no, **chk.summary())
             self.events("check", slug=cand.slug, round=round_no, ok=chk.ok, kind=chk.kind)
             if chk.ok:
+                self._require_size(cand)
                 cand.f2p = chk.f2p
                 cand.evidence["check"] = chk.summary()
                 return chk
@@ -249,7 +301,47 @@ class Factory:
                 generate.write_spec(self, cand, feedback="\n".join(details[-2:]))
                 cand.patch = generate.solve(self, cand, ws, note="- The specification was revised; implement it as written.")
                 self._tests_with_lint(cand)
+        if chk.kind == "diagnose" and chk.oracle and not chk.regressions:
+            rescued = self._drop_unfixable(cand, chk)
+            if rescued is not None:
+                self._require_size(cand)
+                return rescued
         raise Rejected(f"validation still failing after {rounds} repair rounds: " + "; ".join(chk.problems[:2]))
+
+    def _drop_unfixable(self, cand: Candidate, chk: validate.Check) -> validate.Check | None:
+        """After the last repair round, hidden tests that still fail with the reference are removed
+        when they are a minority and a judge attributes them to the tests. The remaining suite must
+        pass every check again (each requirement keeps a test that fails on the base commit), and
+        the quality gate later decides whether it is strong enough. A failure blamed on the
+        specification is not rescued: removing tests would leave the faulty instruction in place."""
+        failing = sorted(n for n in set(chk.base) | set(chk.oracle) if chk.oracle.get(n) != "passed")
+        if not failing or 2 * len(failing) > len(chk.base):
+            return None
+        try:
+            verdict = generate.diagnose(self, cand, chk.failures, cand.patch)
+        except RECOVERABLE as exc:
+            if isinstance(exc, ReplayMiss):
+                raise
+            self.events("rescue-failed", slug=cand.slug, error=f"{type(exc).__name__}: {str(exc)[:200]}")
+            return None
+        cand.note("diagnosis", round="final", **verdict)
+        if verdict["verdict"] != "tests":
+            return None
+        names = {n.split("::")[-1].split("[")[0] for n in failing}
+        backup = (cand.tests, list(cand.f2p))
+        cand.tests = testfile.drop_tests(cand.tests, names)
+        again = validate.check(self, cand)
+        self.events("check", slug=cand.slug, round="final", ok=again.ok, kind=again.kind)
+        if not again.ok:
+            cand.tests, cand.f2p = backup
+            cand.note("check", round="final", **again.summary())
+            return None
+        cand.note("tests-dropped", tests=", ".join(sorted(names)),
+                  reason="still failing with the reference after the repair rounds; the judge blamed the tests")
+        cand.note("check", round="final", **again.summary())
+        cand.f2p = again.f2p
+        cand.evidence["check"] = again.summary()
+        return again
 
     # -- test strength: ablation, mutation, hardening, a second solution ------------
     def _variants(self, cand: Candidate) -> dict[str, tuple[str, str]]:
@@ -286,12 +378,19 @@ class Factory:
 
     def strengthen(self, cand: Candidate) -> None:
         """Measure the tests (mutants, left-out requirements), let a judge sort what they miss,
-        add tests for real gaps (up to `harden_rounds` times) and try a second solution."""
+        add tests for real gaps (`harden_rounds` times, then up to `extra_harden_rounds` more while
+        the tests would still fail the quality gate) and try a second solution."""
         variants = self._variants(cand)
         mutants, ablations = self.measure(cand, variants)
         texts = {r["id"]: r["text"] for r in cand.spec["requirements"]}
         classes: dict = {}
-        for round_no in range(int(self.run_cfg.get("harden_rounds", 2))):
+        rounds = int(self.run_cfg.get("harden_rounds", 2))
+        # Extra rounds run only while the tests would still fail the quality gate's strength checks.
+        extra = int(self.run_cfg.get("extra_harden_rounds", 0))
+        for round_no in range(rounds + extra):
+            if round_no >= rounds and not strength_problems(self.run_cfg, scored_mutation(mutants, classes),
+                                                            ablations, classes):
+                break
             survivors = [m for m in mutants if not m["killed"]]
             undetected = [a for a in ablations if a.get("status") == "undetected"]
             items = [{"id": m["id"], "description": m["description"], "diff": m["diff"]} for m in survivors]
@@ -307,6 +406,8 @@ class Factory:
                     for it in items if classes.get(it["id"], {}).get("class") == "gap"]
             if not gaps or not self._harden(cand, gaps):
                 break
+            if round_no >= rounds:
+                cand.note("extra-hardening", round=round_no + 1, gaps=len(gaps))
             mutants, ablations = self.measure(cand, variants)
         cand.evidence["hardening_classes"] = classes
         self._second_solution(cand)
@@ -316,20 +417,8 @@ class Factory:
 
     def quality_gate(self, cand: Candidate) -> list[str]:
         """Reasons the measured test strength is not good enough (empty when it is)."""
-        problems = []
-        mut = cand.evidence.get("mutation", {})
-        minimum = float(self.run_cfg.get("min_mutation_score", 0.8))
-        if mut.get("score") is not None and mut["score"] < minimum:
-            gaps = [m["id"] for m in mut.get("mutants", []) if not m.get("killed") and m.get("class") == "gap"]
-            problems.append(f"mutation score {mut['score']:.2f} is below {minimum:.2f}"
-                            + (f"; test gaps remain for {', '.join(gaps[:8])}" if gaps else ""))
-        if self.run_cfg.get("require_ablation_detection", True):
-            classes = cand.evidence.get("hardening_classes", {})
-            missed = [a["requirement"] for a in cand.evidence.get("ablation", [])
-                      if a.get("status") == "undetected"
-                      and classes.get(f"ablation-{a['requirement']}", {}).get("class") not in ("equivalent", "unspecified")]
-            if missed:
-                problems.append("no feature test fails when these requirements are left out: " + ", ".join(missed))
+        problems = strength_problems(self.run_cfg, cand.evidence.get("mutation", {}),
+                                     cand.evidence.get("ablation", []), cand.evidence.get("hardening_classes", {}))
         second = cand.evidence.get("second_solution", {})
         verdict = (second.get("diagnosis") or {}).get("verdict")
         if second.get("status") == "failed" and verdict in ("tests", "spec") \
@@ -460,17 +549,7 @@ class Factory:
                   failing=len(result.get("failing", [])), verdict=(result.get("diagnosis") or {}).get("verdict", ""))
 
     def _record_strength(self, cand: Candidate, mutants: list, ablations: list, classes: dict) -> None:
-        for m in mutants:
-            m["class"] = "killed" if m["killed"] else classes.get(m["id"], {}).get("class", "unclassified")
-            m["reason"] = "" if m["killed"] else classes.get(m["id"], {}).get("reason", "")
-        excluded = sum(1 for m in mutants if m["class"] in ("equivalent", "unspecified"))
-        killed = sum(1 for m in mutants if m["killed"])
-        scored = len(mutants) - excluded
-        cand.evidence["mutation"] = {
-            "total": len(mutants), "killed": killed, "equivalent_or_unspecified": excluded,
-            "score": round(killed / scored, 3) if scored else None,
-            "raw_score": round(killed / len(mutants), 3) if mutants else None,
-            "mutants": [{k: v for k, v in m.items() if k != "diff"} for m in mutants]}
+        cand.evidence["mutation"] = scored_mutation(mutants, classes)
         cand.evidence["ablation"] = [{k: v for k, v in a.items() if k != "diff"} for a in ablations]
 
     # -- acceptance ----------------------------------------------------------------
