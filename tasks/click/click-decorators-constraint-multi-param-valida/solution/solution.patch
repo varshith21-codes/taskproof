@@ -1,0 +1,80 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..9284cc4 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -18,6 +18,7 @@ from .core import ParameterSource as ParameterSource
+ from .decorators import argument as argument
+ from .decorators import command as command
+ from .decorators import confirmation_option as confirmation_option
++from .decorators import constraint as constraint
+ from .decorators import custom_version_option as custom_version_option
+ from .decorators import group as group
+ from .decorators import help_option as help_option
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..e2c7e6d 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1047,6 +1047,7 @@ class Command:
+         no_args_is_help: bool = False,
+         hidden: bool = False,
+         deprecated: bool | str = False,
++        constraints: list[t.Callable[[Context, dict[str, t.Any]], None]] | None = None,
+     ) -> None:
+         #: the name the command thinks it has.  Upon registering a command
+         #: on a :class:`Group` the group will default the command name
+@@ -1076,6 +1077,9 @@ class Command:
+         self.no_args_is_help = no_args_is_help
+         self.hidden = hidden
+         self.deprecated = deprecated
++        self.constraints: list[t.Callable[[Context, dict[str, t.Any]], None]] = (
++            list(constraints) if constraints is not None else []
++        )
+ 
+     def to_info_dict(self, ctx: Context) -> dict[str, t.Any]:
+         return {
+@@ -1410,6 +1414,14 @@ class Command:
+             )
+             echo(style(message, fg="red"), err=True)
+ 
++        for validator in self.constraints:
++            try:
++                validator(ctx, ctx.params)
++            except ClickException as e:
++                if e.ctx is None:
++                    e.ctx = ctx
++                raise
++
+         if self.callback is not None:
+             return ctx.invoke(self.callback, **ctx.params)
+ 
+diff --git a/src/click/decorators.py b/src/click/decorators.py
+index 0c7b6c4..90c26ab 100644
+--- a/src/click/decorators.py
++++ b/src/click/decorators.py
+@@ -130,6 +130,26 @@ def pass_meta_key(
+     return decorator
+ 
+ 
++def constraint(
++    validator: t.Callable[[Context, dict[str, t.Any]], None],
++) -> t.Callable[[FC], FC]:
++    """Attaches a cross-parameter validation constraint to a command or group.
++
++    :param validator: A callback with signature ``(ctx, params) -> None``.
++    """
++
++    def decorator(cmd: FC) -> FC:
++        if not isinstance(cmd, Command):
++            raise TypeError(
++                "The @constraint decorator can only be applied to a Command or Group instance."
++            )
++
++        cmd.constraints.insert(0, validator)
++        return cmd
++
++    return decorator
++
++
+ CmdType = t.TypeVar("CmdType", bound=Command)
+ 
+ 

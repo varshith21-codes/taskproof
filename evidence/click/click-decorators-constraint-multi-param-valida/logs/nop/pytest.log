@@ -1,0 +1,282 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+........................................................................ [ 28%]
+........................................................................ [ 31%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 54%]
+........................................................................ [ 57%]
+........................................................................ [ 60%]
+....................................sssssssssssssssssssss............... [ 63%]
+...ss................................................................... [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+.......s...........FFFFFFFFFFFFFFFFFFFFFFFF.FFFFFFF..................... [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 80%]
+........................................................................ [ 83%]
+........................................................................ [ 86%]
+........................................................................ [ 89%]
+........................................................................ [ 92%]
+........................................................................ [ 95%]
+........................................................................ [ 98%]
+...........................................                              [100%]
+=================================== FAILURES ===================================
+____________________ test_r1_decorator_attaches_to_command _____________________
+tests/test_tp_decorators_constraint_multi_param_valida.py:10: in test_r1_decorator_attaches_to_command
+    @click.constraint(validator)
+     ^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: constraint
+_____________________ test_r1_decorator_attaches_to_group ______________________
+tests/test_tp_decorators_constraint_multi_param_valida.py:25: in test_r1_decorator_attaches_to_group
+    @click.constraint(validator)
+     ^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: constraint
+______________ test_r1_decorator_raises_typeerror_on_raw_function ______________
+tests/test_tp_decorators_constraint_multi_param_valida.py:42: in test_r1_decorator_raises_typeerror_on_raw_function
+    @click.constraint(validator)
+     ^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: constraint
+___________ test_r1_decorator_raises_typeerror_on_non_command_object ___________
+tests/test_tp_decorators_constraint_multi_param_valida.py:54: in test_r1_decorator_raises_typeerror_on_non_command_object
+    click.constraint(validator)("not a command")
+    ^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: constraint
+_________ test_r2_params_contains_final_evaluated_params_with_defaults _________
+tests/test_tp_decorators_constraint_multi_param_valida.py:66: in test_r2_params_contains_final_evaluated_params_with_defaults
+    @click.constraint(validator)
+     ^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: constraint
+________________ test_r2_params_includes_callback_modifications ________________
+tests/test_tp_decorators_constraint_multi_param_valida.py:91: in test_r2_params_includes_callback_modifications
+    @click.constraint(validator)
+     ^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: constraint
+_____________________ test_r3_usage_error_halts_execution ______________________
+tests/test_tp_decorators_constraint_multi_param_valida.py:112: in test_r3_usage_error_halts_execution
+    @click.constraint(validator)
+     ^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: constraint
+_______________________ test_r3_usage_error_exit_code_2 ________________________
+tests/test_tp_decorators_constraint_multi_param_valida.py:133: in test_r3_usage_error_exit_code_2
+    @click.constraint(validator)
+     ^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: constraint
+___________________ test_r3_usage_error_prints_error_message ___________________
+tests/test_tp_decorators_constraint_multi_param_valida.py:152: in test_r3_usage_error_prints_error_message
+    @click.constraint(validator)
+     ^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: constraint
+________________ test_r4_multiple_constraints_execute_in_order _________________
+tests/test_tp_decorators_constraint_multi_param_valida.py:179: in test_r4_multiple_constraints_execute_in_order
+    @click.constraint(validator1)
+     ^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: constraint
+_______________ test_r4_first_error_stops_remaining_constraints ________________
+tests/test_tp_decorators_constraint_multi_param_valida.py:209: in test_r4_first_error_stops_remaining_constraints
+    @click.constraint(validator1)
+     ^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: constraint
+_______________ test_r5_group_constraints_run_before_subcommand ________________
+tests/test_tp_decorators_constraint_multi_param_valida.py:235: in test_r5_group_constraints_run_before_subcommand
+    @click.constraint(group_validator)
+     ^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: constraint
+_____________ test_r5_group_constraints_run_before_group_callback ______________
+tests/test_tp_decorators_constraint_multi_param_valida.py:262: in test_r5_group_constraints_run_before_group_callback
+    @click.constraint(group_validator)
+     ^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: constraint
+_____________ test_r5_group_constraint_with_invoke_without_command _____________
+tests/test_tp_decorators_constraint_multi_param_valida.py:287: in test_r5_group_constraint_with_invoke_without_command
+    @click.constraint(group_validator)
+     ^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: constraint
+_______________ test_r1_command_constructor_accepts_constraints ________________
+tests/test_tp_decorators_constraint_multi_param_valida.py:305: in test_r1_command_constructor_accepts_constraints
+    cmd = click.Command("test", constraints=[validator])
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: Command.__init__() got an unexpected keyword argument 'constraints'
+________________ test_r1_group_constructor_accepts_constraints _________________
+tests/test_tp_decorators_constraint_multi_param_valida.py:315: in test_r1_group_constructor_accepts_constraints
+    grp = click.Group("test", constraints=[validator])
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:1743: in __init__
+    super().__init__(name, **kwargs)
+E   TypeError: Command.__init__() got an unexpected keyword argument 'constraints'
+__________________ test_r1_constraints_defaults_to_empty_list __________________
+tests/test_tp_decorators_constraint_multi_param_valida.py:323: in test_r1_constraints_defaults_to_empty_list
+    assert cmd.constraints == []
+           ^^^^^^^^^^^^^^^
+E   AttributeError: 'Command' object has no attribute 'constraints'
+____________________ test_r2_params_identical_to_ctx_params ____________________
+tests/test_tp_decorators_constraint_multi_param_valida.py:339: in test_r2_params_identical_to_ctx_params
+    @click.constraint(validator)
+     ^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: constraint
+______________ test_r3_usage_error_message_formatted_with_context ______________
+tests/test_tp_decorators_constraint_multi_param_valida.py:358: in test_r3_usage_error_message_formatted_with_context
+    @click.constraint(validator)
+     ^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: constraint
+_____________ test_r4_constraints_on_group_and_subcommand_both_run _____________
+tests/test_tp_decorators_constraint_multi_param_valida.py:382: in test_r4_constraints_on_group_and_subcommand_both_run
+    @click.constraint(group_validator)
+     ^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: constraint
+______________ test_r4_group_constraint_error_prevents_subcommand ______________
+tests/test_tp_decorators_constraint_multi_param_valida.py:411: in test_r4_group_constraint_error_prevents_subcommand
+    @click.constraint(group_validator)
+     ^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: constraint
+______________________ test_r2_validator_receives_context ______________________
+tests/test_tp_decorators_constraint_multi_param_valida.py:437: in test_r2_validator_receives_context
+    @click.constraint(validator)
+     ^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: constraint
+________________ test_r1_decorator_returns_same_command_object _________________
+tests/test_tp_decorators_constraint_multi_param_valida.py:456: in test_r1_decorator_returns_same_command_object
+    @click.constraint(validator)
+     ^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: constraint
+_____________ test_r1_decorator_on_group_returns_same_group_object _____________
+tests/test_tp_decorators_constraint_multi_param_valida.py:471: in test_r1_decorator_on_group_returns_same_group_object
+    @click.constraint(validator)
+     ^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: constraint
+________________ test_r5_group_constraint_with_chained_commands ________________
+tests/test_tp_decorators_constraint_multi_param_valida.py:503: in test_r5_group_constraint_with_chained_commands
+    @click.constraint(group_validator)
+     ^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: constraint
+________________ test_r2_validator_can_access_and_modify_params ________________
+tests/test_tp_decorators_constraint_multi_param_valida.py:531: in test_r2_validator_can_access_and_modify_params
+    @click.constraint(validator)
+     ^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: constraint
+____________________ test_r4_multiple_constraints_on_group _____________________
+tests/test_tp_decorators_constraint_multi_param_valida.py:556: in test_r4_multiple_constraints_on_group
+    @click.constraint(validator1)
+     ^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: constraint
+__________________ test_r1_typeerror_message_mentions_command __________________
+tests/test_tp_decorators_constraint_multi_param_valida.py:580: in test_r1_typeerror_message_mentions_command
+    @click.constraint(validator)
+     ^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: constraint
+___________ test_r3_usage_error_from_validator_not_caught_by_command ___________
+tests/test_tp_decorators_constraint_multi_param_valida.py:594: in test_r3_usage_error_from_validator_not_caught_by_command
+    @click.constraint(validator)
+     ^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: constraint
+__________ test_r3_usage_error_shows_usage_hint_when_context_attached __________
+tests/test_tp_decorators_constraint_multi_param_valida.py:614: in test_r3_usage_error_shows_usage_hint_when_context_attached
+    @click.constraint(validator)
+     ^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: constraint
+____________ test_r3_group_constraint_error_shows_group_usage_hint _____________
+tests/test_tp_decorators_constraint_multi_param_valida.py:638: in test_r3_group_constraint_error_shows_group_usage_hint
+    @click.constraint(validator)
+     ^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: constraint
+=========================== short test summary info ============================
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_attaches_to_command
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_attaches_to_group
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_raises_typeerror_on_raw_function
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_raises_typeerror_on_non_command_object
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r2_params_contains_final_evaluated_params_with_defaults
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r2_params_includes_callback_modifications
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_usage_error_halts_execution
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_usage_error_exit_code_2
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_usage_error_prints_error_message
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r4_multiple_constraints_execute_in_order
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r4_first_error_stops_remaining_constraints
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r5_group_constraints_run_before_subcommand
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r5_group_constraints_run_before_group_callback
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r5_group_constraint_with_invoke_without_command
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_command_constructor_accepts_constraints
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_group_constructor_accepts_constraints
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_constraints_defaults_to_empty_list
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r2_params_identical_to_ctx_params
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_usage_error_message_formatted_with_context
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r4_constraints_on_group_and_subcommand_both_run
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r4_group_constraint_error_prevents_subcommand
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r2_validator_receives_context
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_returns_same_command_object
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_on_group_returns_same_group_object
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r5_group_constraint_with_chained_commands
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r2_validator_can_access_and_modify_params
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r4_multiple_constraints_on_group
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_typeerror_message_mentions_command
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_usage_error_from_validator_not_caught_by_command
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_usage_error_shows_usage_hint_when_context_attached
+FAILED tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_group_constraint_error_shows_group_usage_hint
+31 failed, 2435 passed, 24 skipped, 31000 deselected, 1 xfailed in 4.20s

@@ -1,0 +1,675 @@
+{
+  "task_id": "click-decorators-constraint-multi-param-valida",
+  "title": "Add @constraint decorator for multi-parameter validation",
+  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "repository": "https://github.com/pallets/click",
+  "release": "8.5.1",
+  "axis": "cross-parameter-rules",
+  "area": "decorators.py",
+  "difficulty": "hard",
+  "difficulty_explanation": "26 added lines in 3 file(s), 5 requirements, 31 feature tests; score 6.2 = added/40 + files + requirements/2 (easy < 3.5 <= medium < 5.5 <= hard)",
+  "models": {
+    "proposer": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+    "novelty_judge": "gemini:gemini-3.5-flash-lite",
+    "spec_writer": "gemini:gemini-3.6-flash",
+    "solver": "gemini:gemini-3.6-flash",
+    "test_writer": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+    "ablator": "gemini:gemini-3.5-flash-lite",
+    "solver_alt": "nvidia:nvidia/nemotron-3-ultra-550b-a55b"
+  },
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "The `@click.constraint(validator)` decorator accepts a callable with signature `validator(ctx: Context, params: dict[str, Any]) -> None` and attaches it to a `Command` or `Group` object. Applying `@constraint` to an object that is not an instance of `click.Command` (such as a plain Python function before `@click.command()` has been applied) must raise a `TypeError` at decoration time.",
+      "example": "Applying `@click.constraint(val)` to a raw function `def f(): pass` raises `TypeError`."
+    },
+    {
+      "id": "R2",
+      "text": "Constraint validators are executed during command invocation after all parameter parsing, default values, and parameter callbacks have completed. The `params` dictionary passed to each validator contains the final evaluated parameters (identical to `ctx.params`), including default values and callback modifications.",
+      "example": "Given an option `--foo` defaulting to `'default'` and `--bar` provided as `'custom'`, the validator receives `params={'foo': 'default', 'bar': 'custom'}`."
+    },
+    {
+      "id": "R3",
+      "text": "If a constraint validator raises a `click.UsageError`, command execution halts immediately and the command callback is not invoked. When invoked via `main()`, the command exits with status code 2 and outputs the usage error message formatted with command context.",
+      "example": "If validator raises `click.UsageError('Option --foo requires --bar.')`, invocation exits with code 2 and prints `Error: Option --foo requires --bar.`."
+    },
+    {
+      "id": "R4",
+      "text": "Multiple `@constraint` decorators can be applied to a single command and execute in top-to-bottom declaration order as written in source code. If a validator raises `click.UsageError`, execution stops and remaining constraints are not evaluated.",
+      "example": ""
+    },
+    {
+      "id": "R5",
+      "text": "Constraints can be attached to both `@click.command()` and `@click.group()` instances. When a group command is invoked, group-level constraints run before the group callback or subcommand execution.",
+      "example": ""
+    }
+  ],
+  "tests_by_requirement": {
+    "R1": [
+      "test_r1_command_constructor_accepts_constraints",
+      "test_r1_constraints_defaults_to_empty_list",
+      "test_r1_decorator_attaches_to_command",
+      "test_r1_decorator_attaches_to_group",
+      "test_r1_decorator_on_group_returns_same_group_object",
+      "test_r1_decorator_raises_typeerror_on_non_command_object",
+      "test_r1_decorator_raises_typeerror_on_raw_function",
+      "test_r1_decorator_returns_same_command_object",
+      "test_r1_group_constructor_accepts_constraints",
+      "test_r1_typeerror_message_mentions_command"
+    ],
+    "R2": [
+      "test_r2_params_contains_final_evaluated_params_with_defaults",
+      "test_r2_params_identical_to_ctx_params",
+      "test_r2_params_includes_callback_modifications",
+      "test_r2_validator_can_access_and_modify_params",
+      "test_r2_validator_receives_context"
+    ],
+    "R3": [
+      "test_r3_group_constraint_error_shows_group_usage_hint",
+      "test_r3_usage_error_exit_code_2",
+      "test_r3_usage_error_from_validator_not_caught_by_command",
+      "test_r3_usage_error_halts_execution",
+      "test_r3_usage_error_message_formatted_with_context",
+      "test_r3_usage_error_prints_error_message",
+      "test_r3_usage_error_shows_usage_hint_when_context_attached"
+    ],
+    "R4": [
+      "test_r4_constraints_on_group_and_subcommand_both_run",
+      "test_r4_first_error_stops_remaining_constraints",
+      "test_r4_group_constraint_error_prevents_subcommand",
+      "test_r4_multiple_constraints_execute_in_order",
+      "test_r4_multiple_constraints_on_group"
+    ],
+    "R5": [
+      "test_r5_group_constraint_with_chained_commands",
+      "test_r5_group_constraint_with_invoke_without_command",
+      "test_r5_group_constraints_run_before_group_callback",
+      "test_r5_group_constraints_run_before_subcommand"
+    ]
+  },
+  "fail_to_pass": 31,
+  "pass_to_pass": 2434,
+  "novelty_hits": {
+    "ctx.params@base": 15,
+    "ctx.params@upstream": 15
+  },
+  "novelty_verdict": {
+    "exists": false,
+    "bug_fix": false,
+    "reason": "The @constraint decorator and associated multi-parameter validation mechanisms do not exist in click and represent a new feature request."
+  },
+  "check": {
+    "ok": true,
+    "kind": "",
+    "problems": [],
+    "hidden_tests": 32,
+    "fail_to_pass": 31,
+    "passing_on_base": [
+      "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_no_constraints_normal_execution"
+    ],
+    "failing_with_patch": [],
+    "regressions": []
+  },
+  "hardening_classes": {
+    "m10": {
+      "class": "gap",
+      "reason": "Changing `e.ctx is None` to `e.ctx is not None` prevents setting `e.ctx = ctx` when a constraint raises a `ClickException` without a context, causing the error message to not be formatted with the command context as required by R3.",
+      "input": "A command with a constraint that raises `click.UsageError('error')`, invoked via `main()`. The output will lack command context formatting.",
+      "model": "gemini:gemini-3.5-flash-lite"
+    },
+    "m11": {
+      "class": "gap",
+      "reason": "Negating the condition (`not (e.ctx is None)`) is identical to `e.ctx is not None`, which similarly prevents attaching the current context to exceptions raised by validators, violating R3.",
+      "input": "A command with a constraint that raises `click.UsageError('error')`, invoked via `main()`.",
+      "model": "gemini:gemini-3.5-flash-lite"
+    },
+    "ablation-R3": {
+      "class": "gap",
+      "reason": "Removing the try-except block that assigns `e.ctx = ctx` on caught `ClickException`s means exceptions raised inside constraints do not get the command context attached, violating the requirement that usage errors are formatted with command context.",
+      "input": "A command with a constraint raising `click.UsageError('invalid')`, invoked via `main()`.",
+      "model": "gemini:gemini-3.5-flash-lite"
+    }
+  },
+  "second_solution": {
+    "status": "not-generated",
+    "error": "solver_alt: no applicable patch after repairs: block 1 (src/click/core.py): SEARCH text was not found exactly. Closest line in the file: 'self.short_help = short_help'.; src/click/core.py, line 1078: SyntaxError: invalid syntax",
+    "model": "nvidia:nvidia/nemotron-3-ultra-550b-a55b"
+  },
+  "mutation": {
+    "total": 13,
+    "killed": 13,
+    "equivalent_or_unspecified": 0,
+    "score": 1.0,
+    "raw_score": 1.0,
+    "mutants": [
+      {
+        "id": "m1",
+        "kind": "remove-raise",
+        "where": "src/click/core.py:1423",
+        "description": "src/click/core.py:1423 remove-raise: `raise` -> `pass`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_group_constraint_error_shows_group_usage_hint",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_usage_error_exit_code_2",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_usage_error_from_validator_not_caught_by_command",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_usage_error_halts_execution",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_usage_error_message_formatted_with_context"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m2",
+        "kind": "remove-raise",
+        "where": "src/click/decorators.py:143",
+        "description": "src/click/decorators.py:143 remove-raise: `raise TypeError(\n                \"The @constraint decorator can only be applied to a Comma` -> `pass`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_raises_typeerror_on_non_command_object",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_raises_typeerror_on_raw_function",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_typeerror_message_mentions_command"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m3",
+        "kind": "compare",
+        "where": "src/click/core.py:1081",
+        "description": "src/click/core.py:1081 compare: `constraints is not None` -> `(constraints is None)`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_command_constructor_accepts_constraints",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_constraints_defaults_to_empty_list",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_attaches_to_command",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_attaches_to_group",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_on_group_returns_same_group_object"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m4",
+        "kind": "negate-condition",
+        "where": "src/click/core.py:1081",
+        "description": "src/click/core.py:1081 negate-condition: `constraints is not None` -> `(not (constraints is not None))`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_command_constructor_accepts_constraints",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_constraints_defaults_to_empty_list",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_attaches_to_command",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_attaches_to_group",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_on_group_returns_same_group_object"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m5",
+        "kind": "negate-condition",
+        "where": "src/click/decorators.py:142",
+        "description": "src/click/decorators.py:142 negate-condition: `not isinstance(cmd, Command)` -> `(not (not isinstance(cmd, Command)))`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_attaches_to_command",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_attaches_to_group",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_on_group_returns_same_group_object",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_raises_typeerror_on_non_command_object",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_raises_typeerror_on_raw_function"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m6",
+        "kind": "return-none",
+        "where": "src/click/decorators.py:148",
+        "description": "src/click/decorators.py:148 return-none: `return cmd` -> `return None`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_attaches_to_command",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_attaches_to_group",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_on_group_returns_same_group_object",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_returns_same_command_object",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r2_params_contains_final_evaluated_params_with_defaults"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m7",
+        "kind": "constant",
+        "where": "src/click/decorators.py:147",
+        "description": "src/click/decorators.py:147 constant: `0` -> `1`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r4_first_error_stops_remaining_constraints",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r4_multiple_constraints_execute_in_order",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r4_multiple_constraints_on_group"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m8",
+        "kind": "remove-call",
+        "where": "src/click/core.py:1419",
+        "description": "src/click/core.py:1419 remove-call: `validator(ctx, ctx.params)` -> `pass`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r2_params_contains_final_evaluated_params_with_defaults",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r2_params_identical_to_ctx_params",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r2_params_includes_callback_modifications",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r2_validator_receives_context",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_group_constraint_error_shows_group_usage_hint"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m9",
+        "kind": "remove-call",
+        "where": "src/click/decorators.py:147",
+        "description": "src/click/decorators.py:147 remove-call: `cmd.constraints.insert(0, validator)` -> `pass`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_attaches_to_command",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_attaches_to_group",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r2_params_contains_final_evaluated_params_with_defaults",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r2_params_identical_to_ctx_params",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r2_params_includes_callback_modifications"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m10",
+        "kind": "compare",
+        "where": "src/click/core.py:1421",
+        "description": "src/click/core.py:1421 compare: `e.ctx is None` -> `(e.ctx is not None)`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_group_constraint_error_shows_group_usage_hint",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_usage_error_shows_usage_hint_when_context_attached"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m11",
+        "kind": "negate-condition",
+        "where": "src/click/core.py:1421",
+        "description": "src/click/core.py:1421 negate-condition: `e.ctx is None` -> `(not (e.ctx is None))`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_group_constraint_error_shows_group_usage_hint",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_usage_error_shows_usage_hint_when_context_attached"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m12",
+        "kind": "negate-condition",
+        "where": "src/click/decorators.py:142",
+        "description": "src/click/decorators.py:142 negate-condition: `not isinstance(cmd, Command)` -> `(isinstance(cmd, Command))`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_attaches_to_command",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_attaches_to_group",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_on_group_returns_same_group_object",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_raises_typeerror_on_non_command_object",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_raises_typeerror_on_raw_function"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m13",
+        "kind": "return-none",
+        "where": "src/click/decorators.py:150",
+        "description": "src/click/decorators.py:150 return-none: `return decorator` -> `return None`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_attaches_to_command",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_attaches_to_group",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_on_group_returns_same_group_object",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_returns_same_command_object",
+          "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_typeerror_message_mentions_command"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      }
+    ]
+  },
+  "ablation": [
+    {
+      "requirement": "R1",
+      "tests": 10,
+      "failed_own": 3,
+      "failed_other": {},
+      "reward": 0.9032,
+      "isolated": true,
+      "status": "detected",
+      "error": null
+    },
+    {
+      "requirement": "R2",
+      "tests": 5,
+      "failed_own": 4,
+      "failed_other": {},
+      "reward": 0.871,
+      "isolated": true,
+      "status": "detected",
+      "error": null
+    },
+    {
+      "requirement": "R3",
+      "tests": 7,
+      "failed_own": 2,
+      "failed_other": {},
+      "reward": 0.9355,
+      "isolated": true,
+      "status": "detected",
+      "error": null
+    },
+    {
+      "requirement": "R4",
+      "tests": 5,
+      "failed_own": 3,
+      "failed_other": {},
+      "reward": 0.9032,
+      "isolated": true,
+      "status": "detected",
+      "error": null
+    },
+    {
+      "requirement": "R5",
+      "tests": 4,
+      "failed_own": 4,
+      "failed_other": {
+        "R1": 2,
+        "R3": 1,
+        "R4": 3
+      },
+      "reward": 0.6774,
+      "isolated": false,
+      "status": "detected",
+      "error": null
+    }
+  ],
+  "quality_gate": {
+    "passed": true,
+    "problems": [],
+    "min_mutation_score": 0.8
+  },
+  "examples": {
+    "checked": [
+      "example"
+    ],
+    "error": null,
+    "removed": {
+      "example": "/app/tests/test_tp_examples.py:22: in test_example\n    exec(compile(code, \"<\" + name + \">\", \"exec\"), namespace)\n<example>:10: in <module>\n    ???\n/app/src/click/decorators.py:143: in decorator\n    raise TypeError(\nE   TypeError: The @constraint decorator can only be applied to a Command or Group instance."
+    }
+  },
+  "similarity": {
+    "closest": "group-command-aliases",
+    "score": 0.148,
+    "symbols": [
+      "src/click/__init__.py:<module>",
+      "src/click/core.py:Command.__init__",
+      "src/click/core.py:Command.invoke",
+      "src/click/decorators.py:<module>",
+      "src/click/decorators.py:constraint"
+    ]
+  },
+  "hardcoding_check": {
+    "R1": [
+      "not a command"
+    ],
+    "R2": [
+      ", bar=",
+      ", extra=",
+      "--name",
+      "0",
+      "HELLO",
+      "added_by_validator",
+      "ctx_params",
+      "default_bar",
+      "default_foo",
+      "extra",
+      "foo=",
+      "foo=bar"
+    ],
+    "R3": [
+      "--csv",
+      "--flag",
+      "--json",
+      "--xml",
+      "0",
+      "Cannot specify both --json and --csv.",
+      "Custom error message",
+      "Error: Cannot specify both --json and --csv.",
+      "Error: Custom error message",
+      "Error: Group validation failed",
+      "Error: Mutually exclusive options used",
+      "Error: Validation failed"
+    ],
+    "R4": [
+      "--flag",
+      "0",
+      "Group constraint failed",
+      "Stop here",
+      "group_callback",
+      "group_validator",
+      "sub_callback",
+      "sub_validator",
+      "validator1",
+      "validator2",
+      "validator3"
+    ],
+    "R5": [
+      "--group-opt",
+      "--sub-opt",
+      "0",
+      "cmd1",
+      "cmd2",
+      "group_callback",
+      "group_default",
+      "group_val",
+      "group_validator",
+      "sub_callback",
+      "sub_default",
+      "sub_val"
+    ]
+  },
+  "leaks": [],
+  "package_validation": {
+    "nop": {
+      "mode": "full",
+      "reward": 0.0,
+      "error": null,
+      "fail_to_pass_passed": 0,
+      "fail_to_pass_total": 31,
+      "pass_to_pass_failed": 0,
+      "pass_to_pass_total": 2434,
+      "seconds": 6.5
+    },
+    "oracle": [
+      {
+        "mode": "full",
+        "reward": 1.0,
+        "error": null,
+        "fail_to_pass_passed": 31,
+        "fail_to_pass_total": 31,
+        "pass_to_pass_failed": 0,
+        "pass_to_pass_total": 2434,
+        "seconds": 5.98
+      },
+      {
+        "mode": "feature",
+        "reward": 1.0,
+        "error": null,
+        "fail_to_pass_passed": 31,
+        "fail_to_pass_total": 31,
+        "pass_to_pass_failed": 0,
+        "pass_to_pass_total": 0,
+        "seconds": 0.26
+      },
+      {
+        "mode": "feature",
+        "reward": 1.0,
+        "error": null,
+        "fail_to_pass_passed": 31,
+        "fail_to_pass_total": 31,
+        "pass_to_pass_failed": 0,
+        "pass_to_pass_total": 0,
+        "seconds": 0.25
+      }
+    ],
+    "ok": true
+  },
+  "history": [
+    {
+      "stage": "novelty",
+      "ok": true,
+      "reason": "The @constraint decorator and associated multi-parameter validation mechanisms do not exist in click and represent a new feature request."
+    },
+    {
+      "stage": "solution",
+      "model": "gemini:gemini-3.6-flash",
+      "patch_lines": 80
+    },
+    {
+      "stage": "check",
+      "round": 0,
+      "ok": false,
+      "kind": "diagnose",
+      "problems": [
+        "23 hidden tests fail with the reference implementation"
+      ],
+      "hidden_tests": 30,
+      "fail_to_pass": 6,
+      "passing_on_base": [
+        "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_no_constraints_normal_execution"
+      ],
+      "failing_with_patch": [
+        "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_attaches_to_command",
+        "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_attaches_to_group",
+        "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r2_params_contains_final_evaluated_params_with_defaults",
+        "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r2_params_includes_callback_modifications",
+        "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_usage_error_halts_execution",
+        "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_usage_error_exit_code_2",
+        "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_usage_error_prints_error_message",
+        "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r4_multiple_constraints_execute_in_order",
+        "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r4_first_error_stops_remaining_constraints",
+        "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r5_group_constraints_run_before_subcommand",
+        "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r5_group_constraints_run_before_group_callback",
+        "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r5_group_constraint_with_invoke_without_command",
+        "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r2_params_identical_to_ctx_params",
+        "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_usage_error_message_formatted_with_context",
+        "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r4_constraints_on_group_and_subcommand_both_run",
+        "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r4_group_constraint_error_prevents_subcommand",
+        "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r2_validator_receives_context",
+        "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_returns_same_command_object",
+        "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_on_group_returns_same_group_object",
+        "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r5_group_constraint_with_chained_commands",
+        "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r2_validator_can_access_and_modify_params",
+        "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r4_multiple_constraints_on_group",
+        "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_usage_error_from_validator_not_caught_by_command"
+      ],
+      "regressions": []
+    },
+    {
+      "stage": "diagnosis",
+      "round": 0,
+      "verdict": "tests",
+      "explanation": "In Python, decorators execute from bottom to top (closest to the function definition first). In the failing tests, `@click.constraint(validator)` is placed below `@click.command()`, meaning it receives the raw Python function rather than the `Command` instance. According to requirement R1 and the specification, applying `@constraint` to a raw function must raise a `TypeError`. To correctly decorate a command, `@click.constraint` must be placed above `@click.command()`.",
+      "fix": "Update the tests to place `@click.constraint(...)` above `@click.command()` (i.e., `@click.constraint(...)` followed by `@click.command()`), or adjust the tests that verify successful attachment so they pass a `Command` object or correctly ordered decorators.",
+      "model": "gemini:gemini-3.5-flash-lite"
+    },
+    {
+      "stage": "check",
+      "round": 1,
+      "ok": false,
+      "kind": "diagnose",
+      "problems": [
+        "1 hidden tests fail with the reference implementation"
+      ],
+      "hidden_tests": 30,
+      "fail_to_pass": 28,
+      "passing_on_base": [
+        "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_no_constraints_normal_execution"
+      ],
+      "failing_with_patch": [
+        "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r5_group_constraints_run_before_subcommand"
+      ],
+      "regressions": []
+    },
+    {
+      "stage": "diagnosis",
+      "round": 1,
+      "verdict": "tests",
+      "explanation": "The test `test_r5_group_constraints_run_before_subcommand` incorrectly omits 'group_callback' from the expected execution order. Since `grp` defines a group callback function, Click invokes it before dispatching to the subcommand, just like in `test_r5_group_constraints_run_before_group_callback`.",
+      "fix": "Update `test_r5_group_constraints_run_before_subcommand` in the hidden tests so that the expected execution order includes 'group_callback': `assert execution_order == [\"group_validator\", \"group_callback\", \"subcommand_validator\", \"sub_callback\"]`.",
+      "model": "gemini:gemini-3.5-flash-lite"
+    },
+    {
+      "stage": "check",
+      "round": 2,
+      "ok": true,
+      "kind": "",
+      "problems": [],
+      "hidden_tests": 30,
+      "fail_to_pass": 29,
+      "passing_on_base": [
+        "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_no_constraints_normal_execution"
+      ],
+      "failing_with_patch": [],
+      "regressions": []
+    },
+    {
+      "stage": "harden",
+      "gaps": 3,
+      "tests_added": "test_r3_usage_error_shows_usage_hint_when_context_attached, test_r3_group_constraint_error_shows_group_usage_hint, test_r3_click_exception_subclass_gets_context_attached, test_r3_constraint_error_formatting_via_main_direct",
+      "kept": 2
+    },
+    {
+      "stage": "second-solution",
+      "status": "not-generated",
+      "reward": null,
+      "failing": 0,
+      "verdict": ""
+    },
+    {
+      "stage": "examples-removed",
+      "examples": "example"
+    }
+  ]
+}

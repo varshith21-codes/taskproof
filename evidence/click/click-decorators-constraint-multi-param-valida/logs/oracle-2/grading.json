@@ -1,0 +1,51 @@
+{
+ "mode": "feature",
+ "reward": 1.0,
+ "error": null,
+ "pytest_exit": 0,
+ "seconds": 0.26,
+ "fail_to_pass": {
+  "total": 31,
+  "passed": 31,
+  "failing": []
+ },
+ "pass_to_pass": {
+  "total": 0,
+  "failed": 0,
+  "failing": []
+ },
+ "failures": {},
+ "outcomes": {
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_command_constructor_accepts_constraints": "passed",
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_constraints_defaults_to_empty_list": "passed",
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_attaches_to_command": "passed",
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_attaches_to_group": "passed",
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_on_group_returns_same_group_object": "passed",
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_raises_typeerror_on_non_command_object": "passed",
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_raises_typeerror_on_raw_function": "passed",
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_decorator_returns_same_command_object": "passed",
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_group_constructor_accepts_constraints": "passed",
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r1_typeerror_message_mentions_command": "passed",
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r2_params_contains_final_evaluated_params_with_defaults": "passed",
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r2_params_identical_to_ctx_params": "passed",
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r2_params_includes_callback_modifications": "passed",
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r2_validator_can_access_and_modify_params": "passed",
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r2_validator_receives_context": "passed",
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_group_constraint_error_shows_group_usage_hint": "passed",
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_usage_error_exit_code_2": "passed",
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_usage_error_from_validator_not_caught_by_command": "passed",
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_usage_error_halts_execution": "passed",
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_usage_error_message_formatted_with_context": "passed",
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_usage_error_prints_error_message": "passed",
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r3_usage_error_shows_usage_hint_when_context_attached": "passed",
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r4_constraints_on_group_and_subcommand_both_run": "passed",
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r4_first_error_stops_remaining_constraints": "passed",
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r4_group_constraint_error_prevents_subcommand": "passed",
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r4_multiple_constraints_execute_in_order": "passed",
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r4_multiple_constraints_on_group": "passed",
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r5_group_constraint_with_chained_commands": "passed",
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r5_group_constraint_with_invoke_without_command": "passed",
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r5_group_constraints_run_before_group_callback": "passed",
+  "tests/test_tp_decorators_constraint_multi_param_valida.py::test_r5_group_constraints_run_before_subcommand": "passed"
+ }
+}

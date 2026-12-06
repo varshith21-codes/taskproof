@@ -16,13 +16,13 @@ category = "feature"
 language = "python"
 test_runner = "pytest"
 difficulty = "medium"
-difficulty_explanation = "53 added lines in 2 file(s), 4 requirements, 26 feature tests; score 5.3 = added/40 + files + requirements/2 (easy < 3.5 <= medium < 5.5 <= hard)"
+difficulty_explanation = "53 added lines in 2 file(s), 4 requirements, 25 feature tests; score 5.3 = added/40 + files + requirements/2 (easy < 3.5 <= medium < 5.5 <= hard)"
 axis = "value-parsing"
 area = "types.py"
 requirements = 4
-fail_to_pass = 26
+fail_to_pass = 25
 pass_to_pass = 2434
-reference_solutions = 1
+reference_solutions = 2
 generator = "taskproof 0.1.0"
 models = { ablator = "gemini:gemini-3.1-flash-lite", novelty_judge = "gemini:gemini-3.5-flash", proposer = "gemini:gemini-3.6-flash", solver = "gemini:gemini-3.6-flash", solver_alt = "gemini:gemini-3.5-flash-lite", spec_writer = "gemini:gemini-3.6-flash", test_writer = "nvidia:nvidia/nemotron-3-ultra-550b-a55b" }
 

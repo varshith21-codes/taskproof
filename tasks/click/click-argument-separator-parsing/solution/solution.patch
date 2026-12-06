@@ -1,0 +1,43 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..04c8018 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -3715,6 +3715,7 @@ class Argument(Parameter):
+         param_decls: cabc.Sequence[str],
+         required: bool | None = None,
+         help: str | None = None,
++        separator: str | None = None,
+         **attrs: t.Any,
+     ) -> None:
+         # Auto-detect the requirement status of the argument if not explicitly set.
+@@ -3730,8 +3731,30 @@ class Argument(Parameter):
+         if "multiple" in attrs:
+             raise TypeError("__init__() got an unexpected keyword argument 'multiple'.")
+ 
++        self.separator = separator
+         super().__init__(param_decls, required=required, help=help, **attrs)
+ 
++    def process_value(self, ctx: Context, value: t.Any) -> t.Any:
++        if self.separator is not None and isinstance(value, str):
++            parts = value.split(self.separator)
++            # Empty string input returns empty list
++            if len(parts) == 1 and parts[0] == "":
++                return []
++            result = []
++            for part in parts:
++                try:
++                    converted = super().process_value(ctx, part)
++                    result.append(converted)
++                except BadParameter as e:
++                    type_name = getattr(self.type, "name", "value")
++                    raise BadParameter(
++                        f"Invalid value for '{self.name}': '{part}' is not a valid {type_name}: {e}",
++                        ctx=ctx,
++                        param=self,
++                    ) from e
++            return result
++        return super().process_value(ctx, value)
++
+     @property
+     def human_readable_name(self) -> str:
+         if self.metavar is not None:

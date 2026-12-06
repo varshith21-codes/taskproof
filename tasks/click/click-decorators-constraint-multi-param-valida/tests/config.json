@@ -1,0 +1,14 @@
+{
+  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "restore_paths": [
+    "tests",
+    "pyproject.toml"
+  ],
+  "test_dir": "tests",
+  "hidden_test_dir": "tests",
+  "hidden_tests": [
+    "test_tp_decorators_constraint_multi_param_valida.py"
+  ],
+  "pytest_config": "pyproject.toml",
+  "timeout_sec": 900
+}

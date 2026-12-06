@@ -1,0 +1,45 @@
+schema_version = "1.4"
+
+[task]
+name = "taskproof/click-decorators-constraint-multi-param-valida"
+description = "Add @constraint decorator for multi-parameter validation"
+authors = [{ name = "taskproof" }]
+keywords = ["click", "python", "feature", "cross-parameter-rules"]
+
+[metadata]
+base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+repository = "https://github.com/pallets/click"
+repo = "pallets/click"
+release = "8.5.1"
+license = "BSD-3-Clause"
+category = "feature"
+language = "python"
+test_runner = "pytest"
+difficulty = "hard"
+difficulty_explanation = "26 added lines in 3 file(s), 5 requirements, 31 feature tests; score 6.2 = added/40 + files + requirements/2 (easy < 3.5 <= medium < 5.5 <= hard)"
+axis = "cross-parameter-rules"
+area = "decorators.py"
+requirements = 5
+fail_to_pass = 31
+pass_to_pass = 2434
+reference_solutions = 1
+generator = "taskproof 0.1.0"
+models = { ablator = "gemini:gemini-3.5-flash-lite", novelty_judge = "gemini:gemini-3.5-flash-lite", proposer = "nvidia:nvidia/nemotron-3-ultra-550b-a55b", solver = "gemini:gemini-3.6-flash", solver_alt = "nvidia:nvidia/nemotron-3-ultra-550b-a55b", spec_writer = "gemini:gemini-3.6-flash", test_writer = "nvidia:nvidia/nemotron-3-ultra-550b-a55b" }
+
+# The grader needs the agent's working tree, so it runs in the agent's container,
+# as Harbor's own feature-task example does. Before grading it resets the repository's
+# tests and pytest configuration to the base commit.
+[metadata.harbor.lint]
+ignore = ["shared-verifier"]
+
+[verifier]
+timeout_sec = 900.0
+
+[agent]
+timeout_sec = 3600.0
+
+[environment]
+build_timeout_sec = 1200.0
+cpus = 2
+memory_mb = 4096
+storage_mb = 10240

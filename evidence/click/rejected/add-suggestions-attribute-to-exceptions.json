@@ -1,0 +1,133 @@
+{
+  "slug": "add-suggestions-attribute-to-exceptions",
+  "area": "exceptions.py",
+  "axis": "error-reporting",
+  "idea": "Add a suggestions attribute to NoSuchCommand and NoSuchOption exceptions to expose close matching names programmatically.",
+  "proposal": {
+    "title": "Add suggestions attribute to NoSuchCommand and NoSuchOption exceptions",
+    "slug": "add-suggestions-attribute-to-exceptions",
+    "summary": "NoSuchCommand and NoSuchOption exceptions will expose a suggestions attribute containing close matching names as a list, allowing programmatic access to the same suggestions shown in error messages. Existing code continues to work unchanged.",
+    "public_api": [
+      "NoSuchOption.suggestions: list[str]",
+      "NoSuchCommand.suggestions: list[str]"
+    ],
+    "touched_symbols": [
+      "NoSuchOption.__init__",
+      "NoSuchOption.format_message",
+      "NoSuchCommand.__init__",
+      "NoSuchCommand.format_message"
+    ],
+    "novelty_probes": [
+      "self.suggestions",
+      "suggestions: list[str]",
+      "NoSuchOption.suggestions",
+      "NoSuchCommand.suggestions"
+    ],
+    "requirements": [
+      "NoSuchOption stores the possibilities parameter as a suggestions attribute accessible as a list of strings",
+      "NoSuchCommand stores the possibilities parameter as a suggestions attribute accessible as a list of strings",
+      "When possibilities is None, suggestions returns an empty list",
+      "When possibilities is provided, suggestions returns a list of the provided strings",
+      "The format_message method continues to work exactly as before, showing suggestions in error messages",
+      "Existing code that catches NoSuchOption or NoSuchCommand continues to work without modification"
+    ]
+  },
+  "spec": {
+    "title": "Add suggestions attribute to NoSuchCommand and NoSuchOption exceptions",
+    "background": "Click's NoSuchOption and NoSuchCommand exceptions currently store close-matching option/command names in a `possibilities` attribute (which is `list[str] | None`). When an invalid option or command is provided, these exceptions are raised and their `format_message` method includes the close matches in the error message. There is currently no public attribute that reliably exposes these suggestions as a list (the existing `possibilities` attribute can be `None`).",
+    "summary": "Add a `suggestions` attribute to both `NoSuchOption` and `NoSuchCommand` exception classes. This attribute must always be a `list[str]` containing the same close-matching names that appear in the formatted error message. When no close matches exist or no possibilities were provided, `suggestions` must be an empty list. The existing `possibilities` attribute and `format_message` behavior must remain unchanged.",
+    "interface": [
+      "`click.exceptions.NoSuchOption` defined in `src/click/exceptions.py` and exported from `click`",
+      "`click.exceptions.NoSuchCommand` defined in `src/click/exceptions.py` and exported from `click`",
+      "`NoSuchOption(option_name: str, message: str | None = None, possibilities: Iterable[str] | None = None, ctx: Context | None = None)`",
+      "`NoSuchCommand(command_name: str, message: str | None = None, possibilities: Iterable[str] | None = None, ctx: Context | None = None)`",
+      "`NoSuchOption.suggestions: list[str]` — read-only attribute containing close matches",
+      "`NoSuchCommand.suggestions: list[str]` — read-only attribute containing close matches"
+    ],
+    "requirements": [
+      {
+        "id": "R1",
+        "text": "NoSuchOption.suggestions returns a list of close-matching option names when the possibilities parameter is provided and close matches exist.",
+        "example": "exc = NoSuchOption('--hepl', possibilities=['--help', '--version', '--verbose']); exc.suggestions == ['--help']"
+      },
+      {
+        "id": "R2",
+        "text": "NoSuchOption.suggestions returns an empty list when the possibilities parameter is None or no close matches are found.",
+        "example": "exc = NoSuchOption('--xyz', possibilities=None); exc.suggestions == []"
+      },
+      {
+        "id": "R3",
+        "text": "NoSuchCommand.suggestions returns a list of close-matching command names when the possibilities parameter is provided and close matches exist.",
+        "example": "exc = NoSuchCommand('rnu', possibilities=['run', 'build', 'test']); exc.suggestions == ['run']"
+      },
+      {
+        "id": "R4",
+        "text": "NoSuchCommand.suggestions returns an empty list when the possibilities parameter is None or no close matches are found.",
+        "example": "exc = NoSuchCommand('xyz', possibilities=[]); exc.suggestions == []"
+      },
+      {
+        "id": "R5",
+        "text": "The format_message method of both exceptions continues to produce exactly the same output as before, including suggestions in the error message when available.",
+        "example": "exc = NoSuchOption('--hepl', possibilities=['--help']); exc.format_message() == \"No such option '--hepl'. Did you mean '--help'?\""
+      },
+      {
+        "id": "R6",
+        "text": "Existing code that catches NoSuchOption or NoSuchCommand and accesses existing attributes (option_name, command_name, possibilities, message, ctx) continues to work without modification.",
+        "example": "try: raise NoSuchOption('--foo', possibilities=['--bar']) except NoSuchOption as e: assert e.option_name == '--foo'; assert e.possibilities == ['--bar']"
+      }
+    ],
+    "messages": [
+      "No such option {name!r}.",
+      "No such command {name!r}.",
+      "Did you mean {possibility}?",
+      "(Did you mean one of: {possibilities}?)"
+    ],
+    "constraints": [
+      "The suggestions attribute must be a list[str] (never None).",
+      "The existing possibilities attribute must remain unchanged (list[str] | None).",
+      "The format_message method must not be altered in its output.",
+      "No changes to exception constructors' signatures or parameter defaults.",
+      "No changes to base classes or other exception types."
+    ],
+    "example": "from click.exceptions import NoSuchOption, NoSuchCommand\n\n# NoSuchOption example\ntry:\n    raise NoSuchOption('--hepl', possibilities=['--help', '--version'])\nexcept NoSuchOption as e:\n    print(e.suggestions)  # ['--help']\n    print(e.format_message())  # \"No such option '--hepl'. Did you mean '--help'?\"\n\n# NoSuchCommand example\ntry:\n    raise NoSuchCommand('rnu', possibilities=['run', 'build', 'test'])\nexcept NoSuchCommand as e:\n    print(e.suggestions)  # ['run']\n    print(e.format_message())  # \"No such command 'rnu'. Did you mean 'run'?\"\n\n# Empty suggestions when no matches\nexc = NoSuchOption('--xyz', possibilities=['--help'])\nprint(exc.suggestions)  # []\nprint(exc.format_message())  # \"No such option '--xyz'.\""
+  },
+  "instruction": "# Add suggestions attribute to NoSuchCommand and NoSuchOption exceptions\n\nClick's NoSuchOption and NoSuchCommand exceptions currently store close-matching option/command names in a `possibilities` attribute (which is `list[str] | None`). When an invalid option or command is provided, these exceptions are raised and their `format_message` method includes the close matches in the error message. There is currently no public attribute that reliably exposes these suggestions as a list (the existing `possibilities` attribute can be `None`).\n\n## What to build\n\nAdd a `suggestions` attribute to both `NoSuchOption` and `NoSuchCommand` exception classes. This attribute must always be a `list[str]` containing the same close-matching names that appear in the formatted error message. When no close matches exist or no possibilities were provided, `suggestions` must be an empty list. The existing `possibilities` attribute and `format_message` behavior must remain unchanged.\n\n## Interface\n\n- `click.exceptions.NoSuchOption` defined in `src/click/exceptions.py` and exported from `click`\n- `click.exceptions.NoSuchCommand` defined in `src/click/exceptions.py` and exported from `click`\n- `NoSuchOption(option_name: str, message: str | None = None, possibilities: Iterable[str] | None = None, ctx: Context | None = None)`\n- `NoSuchCommand(command_name: str, message: str | None = None, possibilities: Iterable[str] | None = None, ctx: Context | None = None)`\n- `NoSuchOption.suggestions: list[str]` — read-only attribute containing close matches\n- `NoSuchCommand.suggestions: list[str]` — read-only attribute containing close matches\n\n## Requirements\n\n- **R1.** NoSuchOption.suggestions returns a list of close-matching option names when the possibilities parameter is provided and close matches exist.\n  - Example: exc = NoSuchOption('--hepl', possibilities=['--help', '--version', '--verbose']); exc.suggestions == ['--help']\n- **R2.** NoSuchOption.suggestions returns an empty list when the possibilities parameter is None or no close matches are found.\n  - Example: exc = NoSuchOption('--xyz', possibilities=None); exc.suggestions == []\n- **R3.** NoSuchCommand.suggestions returns a list of close-matching command names when the possibilities parameter is provided and close matches exist.\n  - Example: exc = NoSuchCommand('rnu', possibilities=['run', 'build', 'test']); exc.suggestions == ['run']\n- **R4.** NoSuchCommand.suggestions returns an empty list when the possibilities parameter is None or no close matches are found.\n  - Example: exc = NoSuchCommand('xyz', possibilities=[]); exc.suggestions == []\n- **R5.** The format_message method of both exceptions continues to produce exactly the same output as before, including suggestions in the error message when available.\n  - Example: exc = NoSuchOption('--hepl', possibilities=['--help']); exc.format_message() == \"No such option '--hepl'. Did you mean '--help'?\"\n- **R6.** Existing code that catches NoSuchOption or NoSuchCommand and accesses existing attributes (option_name, command_name, possibilities, message, ctx) continues to work without modification.\n  - Example: try: raise NoSuchOption('--foo', possibilities=['--bar']) except NoSuchOption as e: assert e.option_name == '--foo'; assert e.possibilities == ['--bar']\n\n## Messages\n\nUse these user-visible messages exactly:\n\n- `No such option {name!r}.`\n- `No such command {name!r}.`\n- `Did you mean {possibility}?`\n- `(Did you mean one of: {possibilities}?)`\n\n## Constraints\n\n- The suggestions attribute must be a list[str] (never None).\n- The existing possibilities attribute must remain unchanged (list[str] | None).\n- The format_message method must not be altered in its output.\n- No changes to exception constructors' signatures or parameter defaults.\n- No changes to base classes or other exception types.\n- The repository is checked out at `/app`. Change library code only; the existing tests must keep passing.\n- Do not add dependencies.\n\n## Example\n\n```python\nfrom click.exceptions import NoSuchOption, NoSuchCommand\n\n# NoSuchOption example\ntry:\n    raise NoSuchOption('--hepl', possibilities=['--help', '--version'])\nexcept NoSuchOption as e:\n    print(e.suggestions)  # ['--help']\n    print(e.format_message())  # \"No such option '--hepl'. Did you mean '--help'?\"\n\n# NoSuchCommand example\ntry:\n    raise NoSuchCommand('rnu', possibilities=['run', 'build', 'test'])\nexcept NoSuchCommand as e:\n    print(e.suggestions)  # ['run']\n    print(e.format_message())  # \"No such command 'rnu'. Did you mean 'run'?\"\n\n# Empty suggestions when no matches\nexc = NoSuchOption('--xyz', possibilities=['--help'])\nprint(exc.suggestions)  # []\nprint(exc.format_message())  # \"No such option '--xyz'.\"\n```\n",
+  "patch": "diff --git a/src/click/exceptions.py b/src/click/exceptions.py\nindex 6272c38..68fa824 100644\n--- a/src/click/exceptions.py\n+++ b/src/click/exceptions.py\n@@ -237,6 +237,7 @@ class NoSuchOption(UsageError):\n \n     option_name: t.Final[str]\n     possibilities: t.Final[list[str] | None]\n+    suggestions: t.Final[list[str]]\n \n     def __init__(\n         self,\n@@ -258,6 +259,7 @@ class NoSuchOption(UsageError):\n         else:\n             possibilities_ = None\n         self.possibilities = possibilities_\n+        self.suggestions = possibilities_ if possibilities_ is not None else []\n \n     def format_message(self) -> str:\n         if not self.possibilities:\n@@ -273,6 +275,7 @@ class NoSuchCommand(UsageError):\n \n     command_name: t.Final[str]\n     possibilities: t.Final[list[str] | None]\n+    suggestions: t.Final[list[str]]\n \n     def __init__(\n         self,\n@@ -294,6 +297,7 @@ class NoSuchCommand(UsageError):\n         else:\n             possibilities_ = None\n         self.possibilities = possibilities_\n+        self.suggestions = possibilities_ if possibilities_ is not None else []\n \n     def format_message(self) -> str:\n         if not self.possibilities:\n",
+  "patch2": "",
+  "tests": "",
+  "test_name": "",
+  "f2p": [],
+  "p2p_count": 0,
+  "status": "rejected",
+  "stage": "spec",
+  "reasons": [
+    "the reference change adds only 4 lines of code (at least 12 are required), too small for a feature-development task"
+  ],
+  "history": [
+    {
+      "stage": "novelty",
+      "ok": true,
+      "reason": "The proposed `suggestions` attribute does not exist on `NoSuchOption` or `NoSuchCommand` at the base commit (which use `possibilities` instead), making this a new feature request."
+    },
+    {
+      "stage": "solution",
+      "model": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+      "patch_lines": 36
+    }
+  ],
+  "evidence": {
+    "novelty_hits": {},
+    "novelty_verdict": {
+      "exists": false,
+      "bug_fix": false,
+      "reason": "The proposed `suggestions` attribute does not exist on `NoSuchOption` or `NoSuchCommand` at the base commit (which use `possibilities` instead), making this a new feature request."
+    },
+    "seconds": 0.1
+  },
+  "models": {
+    "proposer": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+    "novelty_judge": "gemini:gemini-3.5-flash-lite",
+    "spec_writer": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+    "solver": "nvidia:nvidia/nemotron-3-ultra-550b-a55b"
+  }
+}

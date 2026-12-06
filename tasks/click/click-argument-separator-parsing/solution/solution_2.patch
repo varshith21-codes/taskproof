@@ -1,0 +1,65 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..e6b8eb4 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -3715,6 +3715,7 @@ class Argument(Parameter):
+         param_decls: cabc.Sequence[str],
+         required: bool | None = None,
+         help: str | None = None,
++        separator: str | None = None,
+         **attrs: t.Any,
+     ) -> None:
+         # Auto-detect the requirement status of the argument if not explicitly set.
+@@ -3730,8 +3731,52 @@ class Argument(Parameter):
+         if "multiple" in attrs:
+             raise TypeError("__init__() got an unexpected keyword argument 'multiple'.")
+ 
++        self.separator = separator
+         super().__init__(param_decls, required=required, help=help, **attrs)
+ 
++    def process_value(self, ctx: Context, value: t.Any) -> t.Any:
++        if self.separator is None:
++            return super().process_value(ctx, value)
++
++        if self.nargs == 1:
++            if not value:
++                return []
++            parts = value.split(self.separator)
++            res = []
++            for part in parts:
++                try:
++                    res.append(self.type.convert(part, self, ctx))
++                except (BadParameter, ValueError, TypeError) as e:
++                    msg = getattr(e, "message", str(e))
++                    raise BadParameter(
++                        f"'{part}' is not a valid {getattr(self.type, 'name', 'text')}: {msg}",
++                        ctx=ctx,
++                        param=self,
++                    ) from e
++            return res
++        else:
++            if value is None:
++                return None
++            res = []
++            for item in value:
++                if not item:
++                    res.append([])
++                    continue
++                parts = item.split(self.separator)
++                item_res = []
++                for part in parts:
++                    try:
++                        item_res.append(self.type.convert(part, self, ctx))
++                    except (BadParameter, ValueError, TypeError) as e:
++                        msg = getattr(e, "message", str(e))
++                        raise BadParameter(
++                            f"'{part}' is not a valid {getattr(self.type, 'name', 'text')}: {msg}",
++                            ctx=ctx,
++                            param=self,
++                        ) from e
++                res.append(item_res)
++            return tuple(res)
++
+     @property
+     def human_readable_name(self) -> str:
+         if self.metavar is not None:

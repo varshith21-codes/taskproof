@@ -7,127 +7,101 @@
   "axis": "lookup-dispatch",
   "area": "core.py:Group",
   "difficulty": "medium",
-  "difficulty_explanation": "34 added lines in 1 file(s), 6 requirements, 26 feature tests; score 4.8 = added/40 + files + requirements/2 (easy < 3.5 <= medium < 5.5 <= hard)",
+  "difficulty_explanation": "35 added lines in 1 file(s), 6 requirements, 13 feature tests; score 4.9 = added/40 + files + requirements/2 (easy < 3.5 <= medium < 5.5 <= hard)",
   "models": {
-    "proposer": "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
-    "novelty_judge": "openrouter:openrouter/free",
-    "spec_writer": "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
-    "solver": "gemini:gemini-3.6-flash",
+    "proposer": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+    "novelty_judge": "gemini:gemini-3.5-flash-lite",
+    "spec_writer": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+    "solver": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
     "test_writer": "gemini:gemini-3.5-flash-lite",
-    "ablator": "gemini:gemini-3.1-flash-lite",
-    "solver_alt": "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b"
+    "ablator": "gemini:gemini-3.5-flash-lite",
+    "solver_alt": "nvidia:minimaxai/minimax-m3.1-flash"
   },
   "requirements": [
     {
       "id": "R1",
-      "text": "Group.__init__ accepts an optional aliases parameter (dict[str, str] | None = None) mapping alias names to command names, and exposes it as the aliases attribute. When aliases is None, the attribute is an empty dict. The existing commands parameter and all other parameters work unchanged.",
+      "text": "Group.__init__ accepts an optional aliases parameter (Mapping[str, str] | None = None) and stores it as a mutable dict attribute self.aliases. When aliases is None, self.aliases is an empty dict. The aliases mapping maps alias names to canonical command names.",
       "example": ""
     },
     {
       "id": "R2",
-      "text": "Group.add_alias(alias, command_name) registers a new alias mapping. Raises UsageError if the alias already exists (as an alias or command name) or if the target command_name does not exist in self.commands. The alias is added to self.aliases.",
+      "text": "Group.add_alias(alias, command_name) registers a new alias mapping. If alias already exists in self.aliases and maps to a different command_name, raises click.UsageError with message 'Alias {alias!r} already exists for command {existing_command!r}.'. If alias maps to the same command_name, the call succeeds silently. The command_name does not need to exist in self.commands at registration time.",
       "example": ""
     },
     {
       "id": "R3",
-      "text": "Group.get_command(ctx, cmd_name) returns the target Command when cmd_name is an alias (looking up self.aliases[cmd_name] then self.commands[target]). Returns None for unknown names without raising. Command names take precedence over aliases if there is a collision.",
+      "text": "Group.get_command(ctx, cmd_name) returns the command for cmd_name if it is a canonical command name. If cmd_name is not a canonical command but is a key in self.aliases, returns the command for the aliased canonical name (self.commands[self.aliases[cmd_name]]). Returns None if neither a command nor an alias matches. The original self.commands dict is not modified.",
       "example": ""
     },
     {
       "id": "R4",
-      "text": "Group.resolve_command(ctx, args) resolves aliases before dispatch. When the first argument is an alias, it returns the original alias name as the command name in the tuple (preserving it for context), the target Command, and the remaining args. If the alias target does not exist, it behaves as if the command was not found (raises NoSuchCommand in non-resilient parsing).",
+      "text": "Group.resolve_command(ctx, args) resolves an alias in args[0] before looking up the command. If args[0] is an alias, the returned tuple contains the canonical command name (not the alias) as the first element, the command object as the second, and args[1:] as the third. The original args list is not modified. If args[0] is not an alias or command, existing behavior applies (token normalization, NoSuchCommand error).",
       "example": ""
     },
     {
       "id": "R5",
-      "text": "Group.format_commands(ctx, formatter) displays aliases next to their commands in help output. Each command row shows the primary name followed by its aliases separated by commas (e.g., 'cmd, c, run  Description'). Only visible commands are shown; hidden commands and their aliases are omitted.",
+      "text": "Group.list_commands(ctx) returns only canonical command names (keys of self.commands), sorted. Aliases are not included in the returned list. This maintains backward compatibility with help and completion.",
       "example": ""
     },
     {
       "id": "R6",
-      "text": "Group.shell_complete(ctx, incomplete) includes aliases in completion suggestions alongside real command names. Each alias appears as a CompletionItem with the alias name and the target command's short help. Aliases that match the incomplete prefix are included.",
-      "example": ""
+      "text": "Group.format_commands(ctx, formatter) displays each canonical command with its help text as before. Additionally, for each alias that points to a displayed command, a row is added with the alias name and help text '{alias} (alias for {canonical})'. Aliases are listed after their canonical command. Hidden commands and their aliases are not displayed.",
+      "example": "Group with commands={'remove': cmd(help='Remove file')}, aliases={'rm': 'remove', 'del': 'remove'} shows rows: ('remove', 'Remove file'), ('rm', 'rm (alias for remove)'), ('del', 'del (alias for remove)')"
     }
   ],
   "tests_by_requirement": {
     "R1": [
-      "test_r1_aliases_attribute_mutable",
-      "test_r1_init_aliases_none",
-      "test_r1_init_aliases_provided"
+      "test_r1_init_explicit",
+      "test_r1_init_none"
     ],
     "R2": [
-      "test_r2_add_alias_after_add_command",
-      "test_r2_add_alias_error_alias_conflicts_with_command",
-      "test_r2_add_alias_error_duplicate",
-      "test_r2_add_alias_error_target_missing",
-      "test_r2_add_alias_success"
+      "test_r2_add_alias_conflict",
+      "test_r2_add_alias_new",
+      "test_r2_add_alias_same"
     ],
     "R3": [
       "test_r3_get_command_alias",
-      "test_r3_get_command_alias_case_sensitive",
-      "test_r3_get_command_precedence",
-      "test_r3_get_command_unknown_returns_none"
+      "test_r3_get_command_missing"
     ],
     "R4": [
-      "test_r4_resolve_command_alias",
-      "test_r4_resolve_command_alias_with_args",
-      "test_r4_resolve_command_missing_target",
-      "test_r4_resolve_command_preserves_alias_in_chain"
+      "test_r4_resolve_command_alias"
     ],
     "R5": [
-      "test_r5_format_commands_alias",
-      "test_r5_format_commands_hidden",
-      "test_r5_format_commands_multiple_aliases_sorted",
-      "test_r5_format_commands_no_crash_on_broken_alias"
+      "test_r5_list_commands_empty",
+      "test_r5_list_commands_sorted_canonical_only"
     ],
     "R6": [
-      "test_r6_shell_complete_alias",
-      "test_r6_shell_complete_alias_shows_target_help",
-      "test_r6_shell_complete_hidden_command_excludes_aliases",
-      "test_r6_shell_complete_matching",
-      "test_r6_shell_complete_no_crash_on_broken_alias",
-      "test_r6_shell_complete_no_duplicate_aliases"
+      "test_r6_format_commands_alias_column_width",
+      "test_r6_format_commands_hides_hidden",
+      "test_r6_format_commands_shows_alias_help"
     ]
   },
-  "fail_to_pass": 26,
+  "fail_to_pass": 13,
   "pass_to_pass": 2434,
-  "novelty_hits": {
-    "alias@base": 23,
-    "alias@upstream": 24
-  },
+  "novelty_hits": {},
   "novelty_verdict": {
     "exists": false,
     "bug_fix": false,
-    "reason": "The proposed alias functionality (aliases dict, add_alias method, alias resolution in get_command/resolve_command/format_commands/shell_complete) is not present in the Group class at release 8.5.1 or upstream; the code has no such attributes or methods."
+    "reason": "Command alias support is a new feature that is not present in click 8.5.1, requiring new public methods and attributes on Group."
   },
   "check": {
     "ok": true,
     "kind": "",
     "problems": [],
-    "hidden_tests": 26,
-    "fail_to_pass": 26,
-    "passing_on_base": [],
+    "hidden_tests": 14,
+    "fail_to_pass": 13,
+    "passing_on_base": [
+      "tests/test_tp_group_command_aliases.py::test_r4_resolve_command_fallback"
+    ],
     "failing_with_patch": [],
     "regressions": []
   },
   "hardening_classes": {
-    "m10": {
+    "m11": {
       "class": "gap",
-      "reason": "The original logic filters aliases to only show those associated with the current command. By changing the 'and' to an 'or' and assuming 'alias != subcommand' is always true (due to the constraint that aliases cannot collide with command names), the condition becomes effectively 'True'. This causes every alias in the group to be displayed in the help output of every command.",
-      "input": "Create a Group with two commands, 'cmd1' and 'cmd2', and an alias 'a1' for 'cmd1'. Running help for 'cmd2' will incorrectly display 'a1' as an alias for 'cmd2'.",
-      "model": "gemini:gemini-3.1-flash-lite"
-    },
-    "m16": {
-      "class": "gap",
-      "reason": "The 'seen' set is used to track processed aliases to prevent duplicates in shell completion or help formatting. Removing the 'seen.add(alias)' call allows the same alias to be processed multiple times if the logic iterates over the alias list in a way that encounters the same alias again, leading to duplicate entries in the output.",
-      "input": "Register an alias and trigger shell completion or help formatting in a scenario where the iteration logic might visit the same alias entry multiple times (e.g., if the implementation iterates over a collection that includes the alias multiple times or if the loop structure is redundant).",
-      "model": "gemini:gemini-3.1-flash-lite"
-    },
-    "m19": {
-      "class": "gap",
-      "reason": "The original code correctly checks that a command exists before accessing its 'hidden' attribute. The mutated code uses an 'or' operator, which causes the interpreter to evaluate 'not cmd.hidden' even when 'cmd' is None. Accessing 'None.hidden' raises an AttributeError, causing the application to crash when a command is not found.",
-      "input": "Call 'format_commands' or 'shell_complete' in a context where 'get_command' returns None (e.g., when an alias points to a non-existent command or an invalid command name is provided).",
-      "model": "gemini:gemini-3.1-flash-lite"
+      "reason": "The list all_names is used to compute the maximum name length for column width padding in format_commands. Omitting aliases from all_names causes long aliases to be ignored in the width calculation, resulting in misaligned help output.",
+      "input": "A Group with command 'a' and alias 'very-long-alias-name' for 'a', calling format_commands to observe the column width padding calculation.",
+      "model": "gemini:gemini-3.5-flash-lite"
     }
   },
   "second_solution": {
@@ -136,24 +110,24 @@
     "failing": [],
     "p2p_failed": [],
     "status": "passed",
-    "model": "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b"
+    "model": "nvidia:minimaxai/minimax-m3.1-flash"
   },
   "mutation": {
-    "total": 29,
-    "killed": 28,
+    "total": 20,
+    "killed": 19,
     "equivalent_or_unspecified": 0,
-    "score": 0.966,
-    "raw_score": 0.966,
+    "score": 0.95,
+    "raw_score": 0.95,
     "mutants": [
       {
         "id": "m1",
         "kind": "remove-raise",
-        "where": "src/click/core.py:1823",
-        "description": "src/click/core.py:1823 remove-raise: `raise UsageError(_('Command \"{command_name}\" does not exist.').format(command_name=command` -> `pass`",
+        "where": "src/click/core.py:1975",
+        "description": "src/click/core.py:1975 remove-raise: `raise UsageError(\n                f\"Alias {alias!r} already exists for command {existing!r` -> `pass`",
         "killed": true,
         "killed_by_suite": "feature tests",
         "killed_by": [
-          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_error_target_missing"
+          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_conflict"
         ],
         "error": null,
         "class": "killed",
@@ -162,16 +136,16 @@
       {
         "id": "m2",
         "kind": "compare",
-        "where": "src/click/core.py:1754",
-        "description": "src/click/core.py:1754 compare: `aliases is None` -> `(aliases is not None)`",
+        "where": "src/click/core.py:1755",
+        "description": "src/click/core.py:1755 compare: `aliases is not None` -> `(aliases is None)`",
         "killed": true,
         "killed_by_suite": "feature tests",
         "killed_by": [
-          "tests/test_tp_group_command_aliases.py::test_r1_aliases_attribute_mutable",
-          "tests/test_tp_group_command_aliases.py::test_r1_init_aliases_none",
-          "tests/test_tp_group_command_aliases.py::test_r1_init_aliases_provided",
-          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_after_add_command",
-          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_error_alias_conflicts_with_command"
+          "tests/test_tp_group_command_aliases.py::test_r1_init_explicit",
+          "tests/test_tp_group_command_aliases.py::test_r1_init_none",
+          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_conflict",
+          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_new",
+          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_same"
         ],
         "error": null,
         "class": "killed",
@@ -180,16 +154,16 @@
       {
         "id": "m3",
         "kind": "negate-condition",
-        "where": "src/click/core.py:1754",
-        "description": "src/click/core.py:1754 negate-condition: `aliases is None` -> `(not (aliases is None))`",
+        "where": "src/click/core.py:1755",
+        "description": "src/click/core.py:1755 negate-condition: `aliases is not None` -> `(not (aliases is not None))`",
         "killed": true,
         "killed_by_suite": "feature tests",
         "killed_by": [
-          "tests/test_tp_group_command_aliases.py::test_r1_aliases_attribute_mutable",
-          "tests/test_tp_group_command_aliases.py::test_r1_init_aliases_none",
-          "tests/test_tp_group_command_aliases.py::test_r1_init_aliases_provided",
-          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_after_add_command",
-          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_error_alias_conflicts_with_command"
+          "tests/test_tp_group_command_aliases.py::test_r1_init_explicit",
+          "tests/test_tp_group_command_aliases.py::test_r1_init_none",
+          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_conflict",
+          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_new",
+          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_same"
         ],
         "error": null,
         "class": "killed",
@@ -198,13 +172,14 @@
       {
         "id": "m4",
         "kind": "boolop",
-        "where": "src/click/core.py:1824",
-        "description": "src/click/core.py:1824 boolop: `alias in self.aliases or alias in self.commands` -> `(alias in self.aliases and alias in self.commands)`",
+        "where": "src/click/core.py:1974",
+        "description": "src/click/core.py:1974 boolop: `existing is not None and existing != command_name` -> `(existing is not None or existing != command_name)`",
         "killed": true,
         "killed_by_suite": "feature tests",
         "killed_by": [
-          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_error_alias_conflicts_with_command",
-          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_error_duplicate"
+          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_conflict",
+          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_new",
+          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_same"
         ],
         "error": null,
         "class": "killed",
@@ -212,17 +187,14 @@
       },
       {
         "id": "m5",
-        "kind": "return-none",
-        "where": "src/click/core.py:1980",
-        "description": "src/click/core.py:1980 return-none: `return cmd` -> `return None`",
+        "kind": "constant",
+        "where": "src/click/core.py:2026",
+        "description": "src/click/core.py:2026 constant: `0` -> `1`",
         "killed": true,
         "killed_by_suite": "feature tests",
         "killed_by": [
-          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_after_add_command",
-          "tests/test_tp_group_command_aliases.py::test_r3_get_command_precedence",
-          "tests/test_tp_group_command_aliases.py::test_r5_format_commands_alias",
-          "tests/test_tp_group_command_aliases.py::test_r5_format_commands_multiple_aliases_sorted",
-          "tests/test_tp_group_command_aliases.py::test_r5_format_commands_no_crash_on_broken_alias"
+          "tests/test_tp_group_command_aliases.py::test_r6_format_commands_alias_column_width",
+          "tests/test_tp_group_command_aliases.py::test_r6_format_commands_shows_alias_help"
         ],
         "error": null,
         "class": "killed",
@@ -231,14 +203,13 @@
       {
         "id": "m6",
         "kind": "remove-call",
-        "where": "src/click/core.py:2017",
-        "description": "src/click/core.py:2017 remove-call: `commands.append((subcommand_str, cmd))` -> `pass`",
+        "where": "src/click/core.py:2021",
+        "description": "src/click/core.py:2021 remove-call: `alias_map.setdefault(canonical, []).append(alias)` -> `pass`",
         "killed": true,
         "killed_by_suite": "feature tests",
         "killed_by": [
-          "tests/test_tp_group_command_aliases.py::test_r5_format_commands_alias",
-          "tests/test_tp_group_command_aliases.py::test_r5_format_commands_multiple_aliases_sorted",
-          "tests/test_tp_group_command_aliases.py::test_r5_format_commands_no_crash_on_broken_alias"
+          "tests/test_tp_group_command_aliases.py::test_r6_format_commands_alias_column_width",
+          "tests/test_tp_group_command_aliases.py::test_r6_format_commands_shows_alias_help"
         ],
         "error": null,
         "class": "killed",
@@ -246,14 +217,13 @@
       },
       {
         "id": "m7",
-        "kind": "remove-raise",
-        "where": "src/click/core.py:1825",
-        "description": "src/click/core.py:1825 remove-raise: `raise UsageError(_('Alias \"{alias}\" already exists.').format(alias=alias))` -> `pass`",
+        "kind": "binop",
+        "where": "src/click/core.py:2029",
+        "description": "src/click/core.py:2029 binop: `formatter.width - 6 - max(len(name) for name in all_names)` -> `(formatter.width - 6 + max((len(name) for name in all_names)))`",
         "killed": true,
-        "killed_by_suite": "feature tests",
+        "killed_by_suite": "existing tests",
         "killed_by": [
-          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_error_alias_conflicts_with_command",
-          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_error_duplicate"
+          "tests/test_commands.py::test_auto_shorthelp"
         ],
         "error": null,
         "class": "killed",
@@ -262,15 +232,14 @@
       {
         "id": "m8",
         "kind": "compare",
-        "where": "src/click/core.py:1822",
-        "description": "src/click/core.py:1822 compare: `command_name not in self.commands` -> `(command_name in self.commands)`",
+        "where": "src/click/core.py:1974",
+        "description": "src/click/core.py:1974 compare: `existing is not None` -> `(existing is None)`",
         "killed": true,
         "killed_by_suite": "feature tests",
         "killed_by": [
-          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_error_alias_conflicts_with_command",
-          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_error_duplicate",
-          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_error_target_missing",
-          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_success"
+          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_conflict",
+          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_new",
+          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_same"
         ],
         "error": null,
         "class": "killed",
@@ -279,15 +248,14 @@
       {
         "id": "m9",
         "kind": "negate-condition",
-        "where": "src/click/core.py:1822",
-        "description": "src/click/core.py:1822 negate-condition: `command_name not in self.commands` -> `(not (command_name not in self.commands))`",
+        "where": "src/click/core.py:1974",
+        "description": "src/click/core.py:1974 negate-condition: `existing is not None and existing != command_name` -> `(not (existing is not None and existing != command_name))`",
         "killed": true,
         "killed_by_suite": "feature tests",
         "killed_by": [
-          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_error_alias_conflicts_with_command",
-          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_error_duplicate",
-          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_error_target_missing",
-          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_success"
+          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_conflict",
+          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_new",
+          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_same"
         ],
         "error": null,
         "class": "killed",
@@ -295,13 +263,13 @@
       },
       {
         "id": "m10",
-        "kind": "boolop",
-        "where": "src/click/core.py:2014",
-        "description": "src/click/core.py:2014 boolop: `target == subcommand and alias != subcommand` -> `(target == subcommand or alias != subcommand)`",
+        "kind": "constant",
+        "where": "src/click/core.py:2029",
+        "description": "src/click/core.py:2029 constant: `6` -> `7`",
         "killed": true,
-        "killed_by_suite": "feature tests",
+        "killed_by_suite": "existing tests",
         "killed_by": [
-          "tests/test_tp_group_command_aliases.py::test_r5_format_commands_no_crash_on_broken_alias"
+          "tests/test_commands.py::test_auto_shorthelp"
         ],
         "error": null,
         "class": "killed",
@@ -309,35 +277,25 @@
       },
       {
         "id": "m11",
-        "kind": "return-none",
-        "where": "src/click/core.py:1982",
-        "description": "src/click/core.py:1982 return-none: `return self.commands.get(self.aliases[cmd_name])` -> `return None`",
-        "killed": true,
-        "killed_by_suite": "feature tests",
-        "killed_by": [
-          "tests/test_tp_group_command_aliases.py::test_r1_aliases_attribute_mutable",
-          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_after_add_command",
-          "tests/test_tp_group_command_aliases.py::test_r3_get_command_alias",
-          "tests/test_tp_group_command_aliases.py::test_r3_get_command_alias_case_sensitive",
-          "tests/test_tp_group_command_aliases.py::test_r4_resolve_command_alias"
-        ],
+        "kind": "remove-call",
+        "where": "src/click/core.py:2028",
+        "description": "src/click/core.py:2028 remove-call: `all_names.extend(aliases)` -> `pass`",
+        "killed": false,
+        "killed_by_suite": null,
+        "killed_by": [],
         "error": null,
-        "class": "killed",
-        "reason": ""
+        "class": "gap",
+        "reason": "The list all_names is used to compute the maximum name length for column width padding in format_commands. Omitting aliases from all_names causes long aliases to be ignored in the width calculation, resulting in misaligned help output."
       },
       {
         "id": "m12",
-        "kind": "remove-call",
-        "where": "src/click/core.py:2162",
-        "description": "src/click/core.py:2162 remove-call: `results.append(\n                        CompletionItem(alias, help=cmd.get_short_help_str(` -> `pass`",
+        "kind": "binop",
+        "where": "src/click/core.py:2029",
+        "description": "src/click/core.py:2029 binop: `formatter.width - 6` -> `(formatter.width + 6)`",
         "killed": true,
-        "killed_by_suite": "feature tests",
+        "killed_by_suite": "existing tests",
         "killed_by": [
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_alias",
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_alias_shows_target_help",
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_hidden_command_excludes_aliases",
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_matching",
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_no_duplicate_aliases"
+          "tests/test_commands.py::test_auto_shorthelp"
         ],
         "error": null,
         "class": "killed",
@@ -346,13 +304,13 @@
       {
         "id": "m13",
         "kind": "compare",
-        "where": "src/click/core.py:1824",
-        "description": "src/click/core.py:1824 compare: `alias in self.aliases` -> `(alias not in self.aliases)`",
+        "where": "src/click/core.py:1974",
+        "description": "src/click/core.py:1974 compare: `existing != command_name` -> `(existing == command_name)`",
         "killed": true,
         "killed_by_suite": "feature tests",
         "killed_by": [
-          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_error_duplicate",
-          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_success"
+          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_conflict",
+          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_same"
         ],
         "error": null,
         "class": "killed",
@@ -361,14 +319,16 @@
       {
         "id": "m14",
         "kind": "negate-condition",
-        "where": "src/click/core.py:1824",
-        "description": "src/click/core.py:1824 negate-condition: `alias in self.aliases or alias in self.commands` -> `(not (alias in self.aliases or alias in self.commands))`",
+        "where": "src/click/core.py:1985",
+        "description": "src/click/core.py:1985 negate-condition: `cmd_name in self.aliases` -> `(not (cmd_name in self.aliases))`",
         "killed": true,
         "killed_by_suite": "feature tests",
         "killed_by": [
-          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_error_alias_conflicts_with_command",
-          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_error_duplicate",
-          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_success"
+          "tests/test_tp_group_command_aliases.py::test_r3_get_command_alias",
+          "tests/test_tp_group_command_aliases.py::test_r3_get_command_missing",
+          "tests/test_tp_group_command_aliases.py::test_r4_resolve_command_alias",
+          "tests/test_tp_group_command_aliases.py::test_r6_format_commands_alias_column_width",
+          "tests/test_tp_group_command_aliases.py::test_r6_format_commands_hides_hidden"
         ],
         "error": null,
         "class": "killed",
@@ -376,13 +336,14 @@
       },
       {
         "id": "m15",
-        "kind": "boolop",
-        "where": "src/click/core.py:2159",
-        "description": "src/click/core.py:2159 boolop: `alias.startswith(incomplete) and alias not in seen` -> `(alias.startswith(incomplete) or alias not in seen)`",
+        "kind": "remove-call",
+        "where": "src/click/core.py:2037",
+        "description": "src/click/core.py:2037 remove-call: `rows.append((alias, f\"{alias} (alias for {subcommand})\"))` -> `pass`",
         "killed": true,
         "killed_by_suite": "feature tests",
         "killed_by": [
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_matching"
+          "tests/test_tp_group_command_aliases.py::test_r6_format_commands_alias_column_width",
+          "tests/test_tp_group_command_aliases.py::test_r6_format_commands_shows_alias_help"
         ],
         "error": null,
         "class": "killed",
@@ -390,26 +351,32 @@
       },
       {
         "id": "m16",
-        "kind": "remove-call",
-        "where": "src/click/core.py:2165",
-        "description": "src/click/core.py:2165 remove-call: `seen.add(alias)` -> `pass`",
-        "killed": false,
-        "killed_by_suite": null,
-        "killed_by": [],
-        "error": null,
-        "class": "gap",
-        "reason": "The 'seen' set is used to track processed aliases to prevent duplicates in shell completion or help formatting. Removing the 'seen.add(alias)' call allows the same alias to be processed multiple times if the logic iterates over the alias list in a way that encounters the same alias again, leading to duplicate entries in the output."
-      },
-      {
-        "id": "m17",
         "kind": "compare",
-        "where": "src/click/core.py:1824",
-        "description": "src/click/core.py:1824 compare: `alias in self.commands` -> `(alias not in self.commands)`",
+        "where": "src/click/core.py:1985",
+        "description": "src/click/core.py:1985 compare: `cmd_name in self.aliases` -> `(cmd_name not in self.aliases)`",
         "killed": true,
         "killed_by_suite": "feature tests",
         "killed_by": [
-          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_error_alias_conflicts_with_command",
-          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_success"
+          "tests/test_tp_group_command_aliases.py::test_r3_get_command_alias",
+          "tests/test_tp_group_command_aliases.py::test_r3_get_command_missing",
+          "tests/test_tp_group_command_aliases.py::test_r4_resolve_command_alias",
+          "tests/test_tp_group_command_aliases.py::test_r6_format_commands_alias_column_width",
+          "tests/test_tp_group_command_aliases.py::test_r6_format_commands_hides_hidden"
+        ],
+        "error": null,
+        "class": "killed",
+        "reason": ""
+      },
+      {
+        "id": "m17",
+        "kind": "negate-condition",
+        "where": "src/click/core.py:2020",
+        "description": "src/click/core.py:2020 negate-condition: `canonical in {name for name, _ in commands}` -> `(not (canonical in {name for name, _ in commands}))`",
+        "killed": true,
+        "killed_by_suite": "feature tests",
+        "killed_by": [
+          "tests/test_tp_group_command_aliases.py::test_r6_format_commands_alias_column_width",
+          "tests/test_tp_group_command_aliases.py::test_r6_format_commands_shows_alias_help"
         ],
         "error": null,
         "class": "killed",
@@ -417,17 +384,14 @@
       },
       {
         "id": "m18",
-        "kind": "negate-condition",
-        "where": "src/click/core.py:1979",
-        "description": "src/click/core.py:1979 negate-condition: `cmd is not None` -> `(not (cmd is not None))`",
+        "kind": "compare",
+        "where": "src/click/core.py:2020",
+        "description": "src/click/core.py:2020 compare: `canonical in {name for name, _ in commands}` -> `(canonical not in {name for name, _ in commands})`",
         "killed": true,
         "killed_by_suite": "feature tests",
         "killed_by": [
-          "tests/test_tp_group_command_aliases.py::test_r1_aliases_attribute_mutable",
-          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_after_add_command",
-          "tests/test_tp_group_command_aliases.py::test_r3_get_command_alias",
-          "tests/test_tp_group_command_aliases.py::test_r3_get_command_alias_case_sensitive",
-          "tests/test_tp_group_command_aliases.py::test_r3_get_command_precedence"
+          "tests/test_tp_group_command_aliases.py::test_r6_format_commands_alias_column_width",
+          "tests/test_tp_group_command_aliases.py::test_r6_format_commands_shows_alias_help"
         ],
         "error": null,
         "class": "killed",
@@ -435,13 +399,13 @@
       },
       {
         "id": "m19",
-        "kind": "boolop",
-        "where": "src/click/core.py:2161",
-        "description": "src/click/core.py:2161 boolop: `cmd is not None and not cmd.hidden` -> `(cmd is not None or not cmd.hidden)`",
+        "kind": "negate-condition",
+        "where": "src/click/core.py:2131",
+        "description": "src/click/core.py:2131 negate-condition: `cmd_name in self.aliases` -> `(not (cmd_name in self.aliases))`",
         "killed": true,
         "killed_by_suite": "feature tests",
         "killed_by": [
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_hidden_command_excludes_aliases"
+          "tests/test_tp_group_command_aliases.py::test_r4_resolve_command_alias"
         ],
         "error": null,
         "class": "killed",
@@ -450,173 +414,12 @@
       {
         "id": "m20",
         "kind": "compare",
-        "where": "src/click/core.py:1979",
-        "description": "src/click/core.py:1979 compare: `cmd is not None` -> `(cmd is None)`",
+        "where": "src/click/core.py:2131",
+        "description": "src/click/core.py:2131 compare: `cmd_name in self.aliases` -> `(cmd_name not in self.aliases)`",
         "killed": true,
         "killed_by_suite": "feature tests",
         "killed_by": [
-          "tests/test_tp_group_command_aliases.py::test_r1_aliases_attribute_mutable",
-          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_after_add_command",
-          "tests/test_tp_group_command_aliases.py::test_r3_get_command_alias",
-          "tests/test_tp_group_command_aliases.py::test_r3_get_command_alias_case_sensitive",
-          "tests/test_tp_group_command_aliases.py::test_r3_get_command_precedence"
-        ],
-        "error": null,
-        "class": "killed",
-        "reason": ""
-      },
-      {
-        "id": "m21",
-        "kind": "negate-condition",
-        "where": "src/click/core.py:1981",
-        "description": "src/click/core.py:1981 negate-condition: `cmd_name in self.aliases` -> `(not (cmd_name in self.aliases))`",
-        "killed": true,
-        "killed_by_suite": "feature tests",
-        "killed_by": [
-          "tests/test_tp_group_command_aliases.py::test_r1_aliases_attribute_mutable",
-          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_after_add_command",
-          "tests/test_tp_group_command_aliases.py::test_r3_get_command_alias",
-          "tests/test_tp_group_command_aliases.py::test_r3_get_command_alias_case_sensitive",
-          "tests/test_tp_group_command_aliases.py::test_r3_get_command_unknown_returns_none"
-        ],
-        "error": null,
-        "class": "killed",
-        "reason": ""
-      },
-      {
-        "id": "m22",
-        "kind": "compare",
-        "where": "src/click/core.py:1981",
-        "description": "src/click/core.py:1981 compare: `cmd_name in self.aliases` -> `(cmd_name not in self.aliases)`",
-        "killed": true,
-        "killed_by_suite": "feature tests",
-        "killed_by": [
-          "tests/test_tp_group_command_aliases.py::test_r1_aliases_attribute_mutable",
-          "tests/test_tp_group_command_aliases.py::test_r2_add_alias_after_add_command",
-          "tests/test_tp_group_command_aliases.py::test_r3_get_command_alias",
-          "tests/test_tp_group_command_aliases.py::test_r3_get_command_alias_case_sensitive",
-          "tests/test_tp_group_command_aliases.py::test_r3_get_command_unknown_returns_none"
-        ],
-        "error": null,
-        "class": "killed",
-        "reason": ""
-      },
-      {
-        "id": "m23",
-        "kind": "negate-condition",
-        "where": "src/click/core.py:2159",
-        "description": "src/click/core.py:2159 negate-condition: `alias.startswith(incomplete) and alias not in seen` -> `(not (alias.startswith(incomplete) and alias not in seen))`",
-        "killed": true,
-        "killed_by_suite": "feature tests",
-        "killed_by": [
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_alias",
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_alias_shows_target_help",
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_hidden_command_excludes_aliases",
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_matching",
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_no_duplicate_aliases"
-        ],
-        "error": null,
-        "class": "killed",
-        "reason": ""
-      },
-      {
-        "id": "m24",
-        "kind": "compare",
-        "where": "src/click/core.py:2014",
-        "description": "src/click/core.py:2014 compare: `target == subcommand` -> `(target != subcommand)`",
-        "killed": true,
-        "killed_by_suite": "feature tests",
-        "killed_by": [
-          "tests/test_tp_group_command_aliases.py::test_r5_format_commands_alias",
-          "tests/test_tp_group_command_aliases.py::test_r5_format_commands_multiple_aliases_sorted",
-          "tests/test_tp_group_command_aliases.py::test_r5_format_commands_no_crash_on_broken_alias"
-        ],
-        "error": null,
-        "class": "killed",
-        "reason": ""
-      },
-      {
-        "id": "m25",
-        "kind": "negate-condition",
-        "where": "src/click/core.py:2161",
-        "description": "src/click/core.py:2161 negate-condition: `cmd is not None and not cmd.hidden` -> `(not (cmd is not None and not cmd.hidden))`",
-        "killed": true,
-        "killed_by_suite": "feature tests",
-        "killed_by": [
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_alias",
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_alias_shows_target_help",
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_hidden_command_excludes_aliases",
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_matching",
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_no_duplicate_aliases"
-        ],
-        "error": null,
-        "class": "killed",
-        "reason": ""
-      },
-      {
-        "id": "m26",
-        "kind": "compare",
-        "where": "src/click/core.py:2014",
-        "description": "src/click/core.py:2014 compare: `alias != subcommand` -> `(alias == subcommand)`",
-        "killed": true,
-        "killed_by_suite": "feature tests",
-        "killed_by": [
-          "tests/test_tp_group_command_aliases.py::test_r5_format_commands_alias",
-          "tests/test_tp_group_command_aliases.py::test_r5_format_commands_multiple_aliases_sorted"
-        ],
-        "error": null,
-        "class": "killed",
-        "reason": ""
-      },
-      {
-        "id": "m27",
-        "kind": "negate-condition",
-        "where": "src/click/core.py:2161",
-        "description": "src/click/core.py:2161 negate-condition: `not cmd.hidden` -> `(cmd.hidden)`",
-        "killed": true,
-        "killed_by_suite": "feature tests",
-        "killed_by": [
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_alias",
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_alias_shows_target_help",
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_hidden_command_excludes_aliases",
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_matching",
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_no_duplicate_aliases"
-        ],
-        "error": null,
-        "class": "killed",
-        "reason": ""
-      },
-      {
-        "id": "m28",
-        "kind": "compare",
-        "where": "src/click/core.py:2159",
-        "description": "src/click/core.py:2159 compare: `alias not in seen` -> `(alias in seen)`",
-        "killed": true,
-        "killed_by_suite": "feature tests",
-        "killed_by": [
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_alias",
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_alias_shows_target_help",
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_hidden_command_excludes_aliases",
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_matching",
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_no_duplicate_aliases"
-        ],
-        "error": null,
-        "class": "killed",
-        "reason": ""
-      },
-      {
-        "id": "m29",
-        "kind": "compare",
-        "where": "src/click/core.py:2161",
-        "description": "src/click/core.py:2161 compare: `cmd is not None` -> `(cmd is None)`",
-        "killed": true,
-        "killed_by_suite": "feature tests",
-        "killed_by": [
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_alias",
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_alias_shows_target_help",
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_hidden_command_excludes_aliases",
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_matching",
-          "tests/test_tp_group_command_aliases.py::test_r6_shell_complete_no_duplicate_aliases"
+          "tests/test_tp_group_command_aliases.py::test_r4_resolve_command_alias"
         ],
         "error": null,
         "class": "killed",
@@ -627,58 +430,23 @@
   "ablation": [
     {
       "requirement": "R1",
-      "tests": 3,
+      "tests": 2,
       "failed_own": 2,
       "failed_other": {
-        "R2": 2,
-        "R3": 4,
-        "R4": 4,
-        "R5": 4,
-        "R6": 6
+        "R3": 2,
+        "R4": 1,
+        "R5": 2,
+        "R6": 3
       },
-      "reward": 0.1538,
+      "reward": 0.2308,
       "isolated": false,
       "status": "detected",
       "error": null
     },
     {
       "requirement": "R2",
-      "tests": 5,
-      "failed_own": 3,
-      "failed_other": {},
-      "reward": 0.8846,
-      "isolated": true,
-      "status": "detected",
-      "error": null
-    },
-    {
-      "requirement": "R3",
-      "tests": 4,
-      "failed_own": 2,
-      "failed_other": {
-        "R1": 1,
-        "R2": 1,
-        "R4": 3
-      },
-      "reward": 0.7308,
-      "isolated": false,
-      "status": "detected",
-      "error": null
-    },
-    {
-      "requirement": "R4",
-      "tests": 4,
-      "failed_own": 3,
-      "failed_other": {},
-      "reward": 0.8846,
-      "isolated": true,
-      "status": "detected",
-      "error": null
-    },
-    {
-      "requirement": "R5",
-      "tests": 4,
-      "failed_own": 2,
+      "tests": 3,
+      "failed_own": 1,
       "failed_other": {},
       "reward": 0.9231,
       "isolated": true,
@@ -686,90 +454,112 @@
       "error": null
     },
     {
-      "requirement": "R6",
-      "tests": 6,
-      "failed_own": 5,
+      "requirement": "R3",
+      "tests": 2,
+      "failed_own": 1,
       "failed_other": {},
-      "reward": 0.8077,
+      "reward": 0.9231,
+      "isolated": true,
+      "status": "detected",
+      "error": null
+    },
+    {
+      "requirement": "R4",
+      "tests": 1,
+      "failed_own": 1,
+      "failed_other": {},
+      "reward": 0.9231,
+      "isolated": true,
+      "status": "detected",
+      "error": null
+    },
+    {
+      "requirement": "R5",
+      "tests": 2,
+      "failed_own": 2,
+      "failed_other": {},
+      "reward": 0.8462,
+      "isolated": true,
+      "status": "detected",
+      "error": null
+    },
+    {
+      "requirement": "R6",
+      "tests": 3,
+      "failed_own": 2,
+      "failed_other": {},
+      "reward": 0.8462,
       "isolated": true,
       "status": "detected",
       "error": null
     }
   ],
+  "quality_gate": {
+    "passed": true,
+    "problems": [],
+    "min_mutation_score": 0.8
+  },
+  "examples": {
+    "checked": [
+      "R1",
+      "R2",
+      "R3",
+      "R4",
+      "R5",
+      "example"
+    ],
+    "error": null,
+    "removed": {
+      "R1": "/app/tests/test_tp_examples.py:22: in test_example\n    exec(compile(code, \"<\" + name + \">\", \"exec\"), namespace)\n<R1>:1: in <module>\n    ???\nE   NameError: name 'Group' is not defined",
+      "R2": "/app/tests/test_tp_examples.py:22: in test_example\n    exec(compile(code, \"<\" + name + \">\", \"exec\"), namespace)\n<R2>:1: in <module>\n    ???\nE   NameError: name 'Group' is not defined",
+      "R3": "/app/tests/test_tp_examples.py:22: in test_example\n    exec(compile(code, \"<\" + name + \">\", \"exec\"), namespace)\n<R3>:1: in <module>\n    ???\nE   NameError: name 'Group' is not defined",
+      "R4": "/app/tests/test_tp_examples.py:22: in test_example\n    exec(compile(code, \"<\" + name + \">\", \"exec\"), namespace)\n<R4>:1: in <module>\n    ???\nE   NameError: name 'Group' is not defined",
+      "R5": "/app/tests/test_tp_examples.py:22: in test_example\n    exec(compile(code, \"<\" + name + \">\", \"exec\"), namespace)\n<R5>:1: in <module>\n    ???\nE   NameError: name 'Group' is not defined"
+    }
+  },
   "similarity": {
     "closest": "add-regex-param-type",
-    "score": 0.017,
+    "score": 0.014,
     "symbols": [
       "src/click/core.py:Group",
       "src/click/core.py:Group.__init__",
       "src/click/core.py:Group.add_alias",
       "src/click/core.py:Group.format_commands",
       "src/click/core.py:Group.get_command",
-      "src/click/core.py:Group.shell_complete"
+      "src/click/core.py:Group.resolve_command"
     ]
   },
   "hardcoding_check": {
-    "R1": [
-      "The aliases attribute is a mutable dict; direct modifications affect resolution.",
-      "custom_cmd"
-    ],
+    "R1": [],
     "R2": [
-      "Adding a command after aliases exist should not affect existing aliases.",
-      "Alias \"b\" already exists.",
-      "Alias \"existing\" already exists.",
-      "Command \"gamma\" does not exist.",
-      "alpha",
-      "beta",
-      "gamma",
-      "second"
+      "Alias 'st' already exists for command 'status'.",
+      "stat",
+      "status"
     ],
     "R3": [
-      "Alias resolution is case-sensitive.",
-      "del",
-      "delta",
-      "eps",
-      "epsilon",
-      "get_command should return None for unknown names without raising."
+      "mc",
+      "mycmd",
+      "unknown"
     ],
     "R4": [
-      "--flag",
-      "--help",
-      "arg1",
-      "arg2",
-      "fake",
-      "nonexistent",
-      "resolve_command with alias should preserve remaining args correctly.",
-      "second",
-      "z",
-      "zeta"
+      "extra",
+      "mc",
+      "mycmd"
     ],
     "R5": [
-      "--help",
-      "Commands:",
-      "Eta command.",
-      "Multi-alias command.",
-      "Multiple aliases for a command should all appear in help, comma-separated.",
-      "Valid command.",
-      "broken",
-      "eta, e",
-      "format_commands should not crash when an alias points to a non-existent command.",
-      "multi",
-      "multi, a, b, c",
-      "multi, a, c, b"
+      "alias_b",
+      "bar",
+      "foo"
     ],
     "R6": [
-      "Alias completion items should show the target command's short help.",
-      "Aliases of a hidden command should not appear in shell completion.",
-      "Iota help.",
-      "Kappa help.",
-      "Shell completion should not return duplicate alias entries.",
-      "Target help text.",
-      "Valid help.",
-      "Visible help.",
-      "broken",
-      "iota",
-      "ka",
-      "kap"
+      "(alias for a)",
+      "80",
+      "Canonical help",
+      "Do stuff",
+      "do-stuff",
+      "ds (alias for do-stuff)",
+      "secret",
+      "very-long-alias-name"
     ]
   },
   "leaks": [],
@@ -779,52 +569,52 @@
       "reward": 0.0,
       "error": null,
       "fail_to_pass_passed": 0,
-      "fail_to_pass_total": 26,
+      "fail_to_pass_total": 13,
       "pass_to_pass_failed": 0,
       "pass_to_pass_total": 2434,
-      "seconds": 7.56
+      "seconds": 6.43
     },
     "oracle": [
       {
         "mode": "full",
         "reward": 1.0,
         "error": null,
-        "fail_to_pass_passed": 26,
-        "fail_to_pass_total": 26,
+        "fail_to_pass_passed": 13,
+        "fail_to_pass_total": 13,
         "pass_to_pass_failed": 0,
         "pass_to_pass_total": 2434,
-        "seconds": 6.77
+        "seconds": 6.04
       },
       {
         "mode": "feature",
         "reward": 1.0,
         "error": null,
-        "fail_to_pass_passed": 26,
-        "fail_to_pass_total": 26,
+        "fail_to_pass_passed": 13,
+        "fail_to_pass_total": 13,
         "pass_to_pass_failed": 0,
         "pass_to_pass_total": 0,
-        "seconds": 0.33
+        "seconds": 0.24
       },
       {
         "mode": "feature",
         "reward": 1.0,
         "error": null,
-        "fail_to_pass_passed": 26,
-        "fail_to_pass_total": 26,
+        "fail_to_pass_passed": 13,
+        "fail_to_pass_total": 13,
         "pass_to_pass_failed": 0,
         "pass_to_pass_total": 0,
-        "seconds": 0.35
+        "seconds": 0.22
       }
     ],
     "oracle_solution_2": {
       "mode": "full",
       "reward": 1.0,
       "error": null,
-      "fail_to_pass_passed": 26,
-      "fail_to_pass_total": 26,
+      "fail_to_pass_passed": 13,
+      "fail_to_pass_total": 13,
       "pass_to_pass_failed": 0,
       "pass_to_pass_total": 2434,
-      "seconds": 6.66
+      "seconds": 6.12
     },
     "ok": true
   },
@@ -832,12 +622,12 @@
     {
       "stage": "novelty",
       "ok": true,
-      "reason": "The proposed alias functionality (aliases dict, add_alias method, alias resolution in get_command/resolve_command/format_commands/shell_complete) is not present in the Group class at release 8.5.1 or upstream; the code has no such attributes or methods."
+      "reason": "Command alias support is a new feature that is not present in click 8.5.1, requiring new public methods and attributes on Group."
     },
     {
       "stage": "solution",
-      "model": "gemini:gemini-3.6-flash",
-      "patch_lines": 87
+      "model": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+      "patch_lines": 93
     },
     {
       "stage": "check",
@@ -848,19 +638,21 @@
         "1 hidden tests fail with the reference implementation"
       ],
       "hidden_tests": 13,
-      "fail_to_pass": 12,
-      "passing_on_base": [],
+      "fail_to_pass": 11,
+      "passing_on_base": [
+        "tests/test_tp_group_command_aliases.py::test_r4_resolve_command_fallback"
+      ],
       "failing_with_patch": [
-        "tests/test_tp_group_command_aliases.py::test_r5_format_commands_hidden"
+        "tests/test_tp_group_command_aliases.py::test_r6_format_commands_shows_alias_help"
       ],
       "regressions": []
     },
     {
       "stage": "diagnosis",
       "round": 0,
-      "verdict": "tests",
-      "explanation": "The test asserts that the substring 'th' is not present anywhere in the help output. However, 'th' is a common letter combination that appears naturally in standard help text (such as in the word 'this' within 'Show this message and exit.'), causing a false positive.",
-      "fix": "Modify the test to check that the specific alias 'th' does not appear as a command/alias entry in the commands section of the help output, rather than asserting against the entire output string for a generic substring.",
+      "verdict": "solution",
+      "explanation": "In `src/click/core.py`, the reference implementation attempts to access `.name` on `c` within the comprehension `if canonical in {c.name for c, _ in commands}:`. However, `commands` contains tuples of `(subcommand, cmd)` where `subcommand` is a string, so unpacking it as `c, _` makes `c` a string, resulting in an `AttributeError: 'str' object has no attribute 'name'`.",
+      "fix": "In `src/click/core.py`, fix the comprehension to check against the subcommand name directly, e.g., `if canonical in {subcommand for subcommand, _ in commands}:` or `if canonical in {name for name, _ in commands}:`.",
       "model": "gemini:gemini-3.5-flash-lite"
     },
     {
@@ -870,16 +662,24 @@
       "kind": "",
       "problems": [],
       "hidden_tests": 13,
-      "fail_to_pass": 13,
-      "passing_on_base": [],
+      "fail_to_pass": 12,
+      "passing_on_base": [
+        "tests/test_tp_group_command_aliases.py::test_r4_resolve_command_fallback"
+      ],
       "failing_with_patch": [],
       "regressions": []
     },
     {
       "stage": "harden",
-      "gaps": 3,
-      "tests_added": "test_r5_format_commands_alias_not_shown_for_other_commands, test_r6_shell_complete_no_duplicate_aliases, test_r5_format_commands_no_crash_on_broken_alias, test_r6_shell_complete_no_crash_on_broken_alias, test_r4_resolve_command_preserves_alias_in_chain, test_r2_add_alias_error_alias_conflicts_with_command, test_r3_get_command_unknown_returns_none, test_r1_aliases_attribute_mutable, test_r5_format_commands_multiple_aliases_sorted, test_r6_shell_complete_alias_shows_target_help, test_r4_resolve_command_alias_with_args, test_r2_add_alias_after_add_command, test_r3_get_command_alias_case_sensitive, test_r5_format_commands_hidden_command_hides_aliases, test_r6_shell_complete_hidden_command_excludes_aliases",
-      "kept": 13
+      "gaps": 1,
+      "tests_added": "test_r6_format_commands_alias_column_width",
+      "kept": 1
+    },
+    {
+      "stage": "harden",
+      "gaps": 1,
+      "tests_added": "test_r6_format_commands_long_alias_column_alignment, test_r6_format_commands_alias_width_shared_across_commands",
+      "kept": 0
     },
     {
       "stage": "second-solution",
@@ -887,6 +687,10 @@
       "reward": 1.0,
       "failing": 0,
       "verdict": ""
+    },
+    {
+      "stage": "examples-removed",
+      "examples": "R1, R2, R3, R4, R5"
     }
   ]
 }

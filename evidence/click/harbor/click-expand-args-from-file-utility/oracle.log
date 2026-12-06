@@ -1,0 +1,27 @@
+  1/1 Mean: 1.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:00:18 0:00:00
+adhoc • oracle
+┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┓
+┃ Trials ┃ Exceptions ┃  Mean ┃
+┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━┩
+│      1 │          0 │ 1.000 │
+└────────┴────────────┴───────┘
+
+┏━━━━━━━━┳━━━━━━━┓
+┃ Reward ┃ Count ┃
+┡━━━━━━━━╇━━━━━━━┩
+│ 1.0    │     1 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 19s
+Results written to 
+/home/runner/work/taskproof/taskproof/jobs/click-expand-args-from-file-utility/o
+racle/2026-12-06__10-54-36/result.json
+Inspect results by running `harbor view 
+/home/runner/work/taskproof/taskproof/jobs/click-expand-args-from-file-utility/o
+racle`
+Share results by running `harbor upload 
+/home/runner/work/taskproof/taskproof/jobs/click-expand-args-from-file-utility/o
+racle/2026-12-06__10-54-36`
+
+

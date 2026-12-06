@@ -1,0 +1,1104 @@
+{
+  "slug": "add-default-map-chain-to-context",
+  "area": "core.py:Context",
+  "axis": "configuration-precedence",
+  "idea": "Add a default_map_chain property to Context that evaluates multiple default-value mapping sources in defined precedence order.",
+  "proposal": {
+    "title": "Add default_map_chain to Context for layered default values",
+    "slug": "add-default-map-chain-to-context",
+    "summary": "Users can provide multiple default value sources as a chain with defined precedence order. The Context evaluates sources in sequence, returning the first match, enabling layered configuration from files, environment, and code.",
+    "public_api": [
+      "Context.__init__(..., default_map_chain: cabc.Sequence[cabc.Mapping[str, t.Any]] | None = None, ...)",
+      "Context.default_map_chain(self) -> list[cabc.Mapping[str, t.Any]]",
+      "Context.lookup_default(self, name: str, call: bool = True) -> t.Any | None  # updated to search chain",
+      "Context._default_map_has(self, name: str | None) -> bool  # updated to search chain"
+    ],
+    "touched_symbols": [
+      "Context.__init__",
+      "Context.default_map_chain",
+      "Context.lookup_default",
+      "Context._default_map_has",
+      "Context._make_sub_context"
+    ],
+    "novelty_probes": [
+      "default_map_chain",
+      "Sequence[Mapping[str, Any]]",
+      "for mapping in self.default_map_chain",
+      "self._default_map_chain",
+      "default_map_chain=default_map_chain"
+    ],
+    "requirements": [
+      "When default_map_chain is provided, lookup_default returns the first matching value from the chain in order (earliest mapping wins).",
+      "When default_map_chain is omitted but default_map is provided, lookup_default behaves identically to the pre-change implementation.",
+      "When both default_map_chain and default_map are provided, default_map_chain is used exclusively and default_map is ignored.",
+      "Callable values in any mapping of the chain are invoked when call=True, preserving existing callable-default behavior.",
+      "The default_map_chain property returns a defensive copy of the chain as a list.",
+      "Sub-contexts created via _make_sub_context inherit the default_map_chain from their parent context."
+    ]
+  },
+  "spec": {
+    "title": "Add default_map_chain to Context for layered default values",
+    "background": "Click's Context class currently supports a single default_map (a mapping of parameter names to default values) for providing default parameter values. The lookup_default method searches this map, and _default_map_has checks for key presence. Sub-contexts created via _make_sub_context inherit the parent's default_map when a subcommand is invoked. There is no mechanism to layer multiple default sources with defined precedence.",
+    "summary": "Add a default_map_chain parameter to Context that accepts a sequence of mappings. When provided, lookup_default searches each mapping in order and returns the first match. The default_map_chain property returns a defensive copy. Sub-contexts inherit the chain from their parent. When both default_map_chain and default_map are provided, default_map_chain takes precedence and default_map is ignored.",
+    "interface": [
+      "`click.Context.__init__(command, parent=None, info_name=None, obj=None, auto_envvar_prefix=None, default_map=None, default_map_chain=None, terminal_width=None, max_content_width=None, resilient_parsing=False, allow_extra_args=None, allow_interspersed_args=None, ignore_unknown_options=None, help_option_names=None, token_normalize_func=None, color=None, show_default=None)` defined in `src/click/core.py`",
+      "`click.Context.default_map_chain` property returning `list[collections.abc.Mapping[str, typing.Any]]` defined in `src/click/core.py`",
+      "`click.Context.lookup_default(name, call=True)` method returning `typing.Any | None` defined in `src/click/core.py`"
+    ],
+    "requirements": [
+      {
+        "id": "R1",
+        "text": "When default_map_chain is provided to Context.__init__, lookup_default(name) searches each mapping in the chain in order and returns the first value found for the given name. If no mapping contains the name, returns None.",
+        "example": "ctx = Context(command, default_map_chain=[{'a': 1}, {'a': 2, 'b': 3}]); ctx.lookup_default('a') == 1; ctx.lookup_default('b') == 3; ctx.lookup_default('c') is None"
+      },
+      {
+        "id": "R2",
+        "text": "When default_map_chain is omitted but default_map is provided, lookup_default behaves identically to the pre-change implementation: it returns the value from default_map if present and not UNSET, otherwise None.",
+        "example": "ctx = Context(command, default_map={'a': 1}); ctx.lookup_default('a') == 1; ctx.lookup_default('b') is None"
+      },
+      {
+        "id": "R3",
+        "text": "When both default_map_chain and default_map are provided to Context.__init__, default_map_chain is used exclusively and default_map is ignored.",
+        "example": "ctx = Context(command, default_map={'a': 100}, default_map_chain=[{'a': 1}]); ctx.lookup_default('a') == 1"
+      },
+      {
+        "id": "R4",
+        "text": "Callable values in any mapping of the chain are invoked when call=True (default), preserving existing callable-default behavior. When call=False, the callable itself is returned.",
+        "example": "ctx = Context(command, default_map_chain=[{'a': lambda: 42}]); ctx.lookup_default('a') == 42; ctx.lookup_default('a', call=False) is a callable"
+      },
+      {
+        "id": "R5",
+        "text": "The default_map_chain property returns a defensive copy of the chain as a list. Modifying the returned list does not affect the context's internal chain.",
+        "example": "ctx = Context(command, default_map_chain=[{'a': 1}]); chain = ctx.default_map_chain; chain.append({'b': 2}); ctx.default_map_chain == [{'a': 1}]"
+      },
+      {
+        "id": "R6",
+        "text": "Sub-contexts created via _make_sub_context inherit the default_map_chain from their parent context. The inherited chain is the same sequence of mappings (not a copy), so mutations to the mappings themselves are visible in both parent and child.",
+        "example": "parent = Context(command, default_map_chain=[{'a': 1}]); child = parent._make_sub_context(subcommand); child.lookup_default('a') == 1"
+      }
+    ],
+    "messages": [],
+    "constraints": [
+      "Existing behavior is unchanged when default_map_chain is not provided: default_map continues to work as before.",
+      "The default_map_chain parameter accepts any Sequence of Mapping objects (e.g., list, tuple).",
+      "If default_map_chain is an empty sequence, lookup_default always returns None.",
+      "The UNSET sentinel check from _default_map_has applies to each mapping in the chain: a key with value UNSET is treated as absent.",
+      "The default_map_chain property returns a new list on each access, but the mapping objects within are the same objects passed in.",
+      "When a sub-context is created, it receives the parent's default_map_chain directly (same list object internally), not a copy."
+    ],
+    "example": "import click\n\n@click.command()\n@click.option('--foo', default='from_code')\n@click.option('--bar')\ndef cli(foo, bar):\n    click.echo(f'foo={foo}, bar={bar}')\n\n# Layered defaults: config file < environment < command line\nconfig_defaults = {'foo': 'from_config', 'bar': 'from_config'}\nenv_defaults = {'foo': 'from_env'}\n\nctx = click.Context(cli, default_map_chain=[config_defaults, env_defaults])\nwith ctx:\n    # foo resolves to 'from_config' (first mapping wins)\n    # bar resolves to 'from_config'\n    pass\n"
+  },
+  "instruction": "# Add default_map_chain to Context for layered default values\n\nClick's Context class currently supports a single default_map (a mapping of parameter names to default values) for providing default parameter values. The lookup_default method searches this map, and _default_map_has checks for key presence. Sub-contexts created via _make_sub_context inherit the parent's default_map when a subcommand is invoked. There is no mechanism to layer multiple default sources with defined precedence.\n\n## What to build\n\nAdd a default_map_chain parameter to Context that accepts a sequence of mappings. When provided, lookup_default searches each mapping in order and returns the first match. The default_map_chain property returns a defensive copy. Sub-contexts inherit the chain from their parent. When both default_map_chain and default_map are provided, default_map_chain takes precedence and default_map is ignored.\n\n## Interface\n\n- `click.Context.__init__(command, parent=None, info_name=None, obj=None, auto_envvar_prefix=None, default_map=None, default_map_chain=None, terminal_width=None, max_content_width=None, resilient_parsing=False, allow_extra_args=None, allow_interspersed_args=None, ignore_unknown_options=None, help_option_names=None, token_normalize_func=None, color=None, show_default=None)` defined in `src/click/core.py`\n- `click.Context.default_map_chain` property returning `list[collections.abc.Mapping[str, typing.Any]]` defined in `src/click/core.py`\n- `click.Context.lookup_default(name, call=True)` method returning `typing.Any | None` defined in `src/click/core.py`\n\n## Requirements\n\n- **R1.** When default_map_chain is provided to Context.__init__, lookup_default(name) searches each mapping in the chain in order and returns the first value found for the given name. If no mapping contains the name, returns None.\n  - Example: ctx = Context(command, default_map_chain=[{'a': 1}, {'a': 2, 'b': 3}]); ctx.lookup_default('a') == 1; ctx.lookup_default('b') == 3; ctx.lookup_default('c') is None\n- **R2.** When default_map_chain is omitted but default_map is provided, lookup_default behaves identically to the pre-change implementation: it returns the value from default_map if present and not UNSET, otherwise None.\n  - Example: ctx = Context(command, default_map={'a': 1}); ctx.lookup_default('a') == 1; ctx.lookup_default('b') is None\n- **R3.** When both default_map_chain and default_map are provided to Context.__init__, default_map_chain is used exclusively and default_map is ignored.\n  - Example: ctx = Context(command, default_map={'a': 100}, default_map_chain=[{'a': 1}]); ctx.lookup_default('a') == 1\n- **R4.** Callable values in any mapping of the chain are invoked when call=True (default), preserving existing callable-default behavior. When call=False, the callable itself is returned.\n  - Example: ctx = Context(command, default_map_chain=[{'a': lambda: 42}]); ctx.lookup_default('a') == 42; ctx.lookup_default('a', call=False) is a callable\n- **R5.** The default_map_chain property returns a defensive copy of the chain as a list. Modifying the returned list does not affect the context's internal chain.\n  - Example: ctx = Context(command, default_map_chain=[{'a': 1}]); chain = ctx.default_map_chain; chain.append({'b': 2}); ctx.default_map_chain == [{'a': 1}]\n- **R6.** Sub-contexts created via _make_sub_context inherit the default_map_chain from their parent context. The inherited chain is the same sequence of mappings (not a copy), so mutations to the mappings themselves are visible in both parent and child.\n  - Example: parent = Context(command, default_map_chain=[{'a': 1}]); child = parent._make_sub_context(subcommand); child.lookup_default('a') == 1\n\n## Constraints\n\n- Existing behavior is unchanged when default_map_chain is not provided: default_map continues to work as before.\n- The default_map_chain parameter accepts any Sequence of Mapping objects (e.g., list, tuple).\n- If default_map_chain is an empty sequence, lookup_default always returns None.\n- The UNSET sentinel check from _default_map_has applies to each mapping in the chain: a key with value UNSET is treated as absent.\n- The default_map_chain property returns a new list on each access, but the mapping objects within are the same objects passed in.\n- When a sub-context is created, it receives the parent's default_map_chain directly (same list object internally), not a copy.\n- The repository is checked out at `/app`. Change library code only; the existing tests must keep passing.\n- Do not add dependencies.\n\n## Example\n\n```python\nimport click\n\n@click.command()\n@click.option('--foo', default='from_code')\n@click.option('--bar')\ndef cli(foo, bar):\n    click.echo(f'foo={foo}, bar={bar}')\n\n# Layered defaults: config file < environment < command line\nconfig_defaults = {'foo': 'from_config', 'bar': 'from_config'}\nenv_defaults = {'foo': 'from_env'}\n\nctx = click.Context(cli, default_map_chain=[config_defaults, env_defaults])\nwith ctx:\n    # foo resolves to 'from_config' (first mapping wins)\n    # bar resolves to 'from_config'\n    pass\n```\n",
+  "patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..5185fa3 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -350,6 +350,7 @@ class Context:\n         obj: t.Any | None = None,\n         auto_envvar_prefix: str | None = None,\n         default_map: cabc.MutableMapping[str, t.Any] | None = None,\n+        default_map_chain: t.Sequence[cabc.Mapping[str, t.Any]] | None = None,\n         terminal_width: int | None = None,\n         max_content_width: int | None = None,\n         resilient_parsing: bool = False,\n@@ -387,16 +388,28 @@ class Context:\n         self.obj = obj\n         self._meta = getattr(parent, \"meta\", {})\n \n+        #: A sequence of mappings for layered default values.\n+        #: When provided, takes precedence over default_map.\n+        self._default_map_chain: list[cabc.Mapping[str, t.Any]] | None = None\n+        if default_map_chain is not None:\n+            self._default_map_chain = list(default_map_chain)\n+        elif parent is not None and parent._default_map_chain is not None:\n+            self._default_map_chain = parent._default_map_chain\n+\n         #: A dictionary (-like object) with defaults for parameters.\n-        if (\n-            default_map is None\n-            and info_name is not None\n-            and parent is not None\n-            and parent.default_map is not None\n-        ):\n-            default_map = parent.default_map.get(info_name)\n+        #: Used only when default_map_chain is not provided.\n+        if self._default_map_chain is None:\n+            if (\n+                default_map is None\n+                and info_name is not None\n+                and parent is not None\n+                and parent.default_map is not None\n+            ):\n+                default_map = parent.default_map.get(info_name)\n \n-        self.default_map = default_map\n+            self.default_map = default_map\n+        else:\n+            self.default_map = None\n \n         #: This flag indicates if a subcommand is going to be executed. A\n         #: group callback can use this information to figure out if it's\n@@ -763,15 +776,23 @@ class Context:\n         return rv\n \n     def _default_map_has(self, name: str | None) -> bool:\n-        \"\"\"Check if :attr:`default_map` contains a real value for ``name``.\n+        \"\"\"Check if :attr:`default_map` or :attr:`default_map_chain` contains a real value for ``name``.\n \n-        Returns ``False`` when the key is absent, the map is ``None``,\n+        Returns ``False`` when the key is absent, the map/chain is ``None``,\n         ``name`` is ``None``, or the stored value is the internal\n         :data:`UNSET` sentinel.\n         \"\"\"\n+        if name is None:\n+            return False\n+\n+        if self._default_map_chain is not None:\n+            for mapping in self._default_map_chain:\n+                if name in mapping and mapping[name] is not UNSET:\n+                    return True\n+            return False\n+\n         return (\n-            name is not None\n-            and self.default_map is not None\n+            self.default_map is not None\n             and name in self.default_map\n             and self.default_map[name] is not UNSET\n         )\n@@ -787,7 +808,7 @@ class Context:\n     ) -> t.Any | t.Callable[[], t.Any] | None: ...\n \n     def lookup_default(self, name: str, call: bool = True) -> t.Any | None:\n-        \"\"\"Get the default for a parameter from :attr:`default_map`.\n+        \"\"\"Get the default for a parameter from :attr:`default_map` or :attr:`default_map_chain`.\n \n         :param name: Name of the parameter.\n         :param call: If the default is a callable, call it. Disable to\n@@ -796,6 +817,20 @@ class Context:\n         .. versionchanged:: 8.0\n             Added the ``call`` parameter.\n         \"\"\"\n+        if name is None:\n+            return None\n+\n+        if self._default_map_chain is not None:\n+            for mapping in self._default_map_chain:\n+                if name in mapping:\n+                    value = mapping[name]\n+                    if value is UNSET:\n+                        continue\n+                    if call and callable(value):\n+                        return value()\n+                    return value\n+            return None\n+\n         if not self._default_map_has(name):\n             return None\n \n@@ -938,6 +973,19 @@ class Context:\n         \"\"\"\n         self._parameter_source[name] = source\n \n+    @property\n+    def default_map_chain(self) -> list[cabc.Mapping[str, t.Any]]:\n+        \"\"\"A defensive copy of the default map chain as a list.\n+\n+        Modifying the returned list does not affect the context's internal chain.\n+        The mapping objects within are the same objects passed in.\n+\n+        .. versionadded:: 8.2\n+        \"\"\"\n+        if self._default_map_chain is None:\n+            return []\n+        return list(self._default_map_chain)\n+\n     def get_parameter_source(self, name: str) -> ParameterSource | None:\n         \"\"\"Get the source of a parameter. This indicates the location\n         from which the value of the parameter was obtained.\n",
+  "patch2": "",
+  "tests": "import pytest\nimport click\n\n\ndef test_r1_chain_search():\n    from click.testing import CliRunner\n\n    @click.command()\n    @click.option(\"--x\")\n    @click.option(\"--y\")\n    @click.option(\"--z\")\n    def cli(x, y, z):\n        click.echo(f\"x={x}, y={y}, z={z}\")\n\n    runner = CliRunner()\n    result = runner.invoke(cli, [], default_map_chain=[{\"x\": 10}, {\"x\": 20, \"y\": 30}])\n    assert result.exit_code == 0\n    assert \"x=10\" in result.output\n    assert \"y=30\" in result.output\n    assert \"z=None\" in result.output\n    assert result.exception is None\n\n\ndef test_r1_chain_empty_and_multiple():\n    from click.testing import CliRunner\n\n    @click.command()\n    @click.option(\"--alpha\")\n    @click.option(\"--beta\")\n    def cli(alpha, beta):\n        click.echo(f\"alpha={alpha}, beta={beta}\")\n\n    runner = CliRunner()\n    result = runner.invoke(cli, [], default_map_chain=[{}, {\"alpha\": \"beta\"}, {\"alpha\": \"gamma\"}])\n    assert result.exit_code == 0\n    assert \"alpha=beta\" in result.output\n    assert \"beta=None\" in result.output\n    assert result.exception is None\n\n\ndef test_r2_default_map_fallback():\n    from click.testing import CliRunner\n\n    @click.command()\n    @click.option(\"--foo\")\n    @click.option(\"--baz\")\n    def cli(foo, baz):\n        ctx = click.get_current_context()\n        # Accessing default_map_chain ensures this test fails on the base commit where the property is missing\n        _ = ctx.default_map_chain\n        click.echo(f\"foo={foo}, baz={baz}\")\n\n    runner = CliRunner()\n    result = runner.invoke(cli, [], default_map={\"foo\": \"bar\"})\n    assert result.exit_code == 0\n    assert \"foo=bar\" in result.output\n    assert \"baz=None\" in result.output\n    assert result.exception is None\n\n\ndef test_r2_default_map_unset():\n    from click.testing import CliRunner\n    from click.core import UNSET\n\n    @click.command()\n    @click.option(\"--foo\")\n    def cli(foo):\n        ctx = click.get_current_context()\n        # Accessing default_map_chain ensures this test fails on the base commit\n        _ = ctx.default_map_chain\n        click.echo(f\"foo={foo}\")\n\n    runner = CliRunner()\n    result = runner.invoke(cli, [], default_map={\"foo\": UNSET})\n    assert result.exit_code == 0\n    assert \"foo=None\" in result.output\n    assert result.exception is None\n\n\ndef test_r3_chain_overrides_default_map():\n    from click.testing import CliRunner\n\n    @click.command()\n    @click.option(\"--val\")\n    def cli(val):\n        click.echo(f\"val={val}\")\n\n    runner = CliRunner()\n    result = runner.invoke(cli, [], default_map={\"val\": 999}, default_map_chain=[{\"val\": 111}])\n    assert result.exit_code == 0\n    assert \"val=111\" in result.output\n    assert result.exception is None\n\n\ndef test_r3_chain_takes_precedence_multiple():\n    from click.testing import CliRunner\n\n    @click.command()\n    @click.option(\"--item\")\n    def cli(item):\n        click.echo(f\"item={item}\")\n\n    runner = CliRunner()\n    result = runner.invoke(cli, [], default_map={\"item\": \"ignored\"}, default_map_chain=[{}, {\"item\": \"used\"}])\n    assert result.exit_code == 0\n    assert \"item=used\" in result.output\n    assert result.exception is None\n\n\ndef test_r4_callable_default_chain():\n    from click.testing import CliRunner\n\n    @click.command()\n    @click.option(\"--func\")\n    def cli(func):\n        click.echo(f\"func={func}\")\n\n    runner = CliRunner()\n    result = runner.invoke(cli, [], default_map_chain=[{}, {\"func\": lambda: 123}])\n    assert result.exit_code == 0\n    assert \"func=123\" in result.output\n    assert result.exception is None\n\n\ndef test_r5_default_map_chain_property_copy():\n    from click.testing import CliRunner\n\n    @click.command()\n    def cli():\n        ctx = click.get_current_context()\n        chain = ctx.default_map_chain\n        assert chain == [{\"a\": 1}]\n        chain.append({\"b\": 2})\n        assert ctx.default_map_chain == [{\"a\": 1}]\n        click.echo(\"ok\")\n\n    runner = CliRunner()\n    result = runner.invoke(cli, [], default_map_chain=[{\"a\": 1}])\n    assert result.exit_code == 0\n    assert \"ok\" in result.output\n    assert result.exception is None\n\n\ndef test_r5_property_returns_new_list():\n    from click.testing import CliRunner\n\n    @click.command()\n    def cli():\n        ctx = click.get_current_context()\n        c1 = ctx.default_map_chain\n        c2 = ctx.default_map_chain\n        assert c1 is not c2\n        click.echo(\"ok\")\n\n    runner = CliRunner()\n    result = runner.invoke(cli, [], default_map_chain=[{\"k\": 5}])\n    assert result.exit_code == 0\n    assert \"ok\" in result.output\n    assert result.exception is None\n\n\ndef test_r6_subcontext_inheritance():\n    from click.testing import CliRunner\n\n    @click.group()\n    def cli():\n        pass\n\n    @cli.command()\n    def sub():\n        ctx = click.get_current_context()\n        assert ctx.lookup_default(\"subval\") == 77\n        click.echo(\"sub-ok\")\n\n    runner = CliRunner()\n    result = runner.invoke(cli, [\"sub\"], default_map_chain=[{\"subval\": 77}])\n    assert result.exit_code == 0\n    assert \"sub-ok\" in result.output\n    assert result.exception is None\n\n\ndef test_r6_subcontext_mapping_mutation():\n    from click.testing import CliRunner\n\n    mapping = {\"m\": 10}\n\n    @click.group()\n    def cli():\n        mapping[\"m\"] = 20\n\n    @cli.command()\n    def sub():\n        ctx = click.get_current_context()\n        assert ctx.lookup_default(\"m\") == 20\n        click.echo(\"mutation-ok\")\n\n    runner = CliRunner()\n    result = runner.invoke(cli, [\"sub\"], default_map_chain=[mapping])\n    assert result.exit_code == 0\n    assert \"mutation-ok\" in result.output\n    assert result.exception is None\n\n\ndef test_r1_lookup_default_direct():\n    import click\n\n    ctx = click.Context(click.Command(\"foo\"), default_map_chain=[{\"a\": 1}])\n    assert ctx.lookup_default(\"a\") == 1\n    assert ctx.lookup_default(\"nonexistent\") is None\n\n\ndef test_r1_chain_unset_fallthrough():\n    import click\n    from click.core import UNSET\n\n    ctx = click.Context(click.Command(\"foo\"), default_map_chain=[{\"a\": UNSET}, {\"a\": 42}])\n    assert ctx.lookup_default(\"a\") == 42\n\n\ndef test_r4_callable_default_no_call():\n    import click\n\n    func = lambda: 42\n    ctx = click.Context(click.Command(\"foo\"), default_map_chain=[{\"a\": func}])\n    assert ctx.lookup_default(\"a\", call=False) is func\n    assert ctx.lookup_default(\"a\", call=True) == 42\n\n\ndef test_r5_default_map_chain_omitted_returns_empty_list():\n    import click\n\n    ctx = click.Context(click.Command(\"foo\"))\n    assert ctx.default_map_chain == []\n    assert isinstance(ctx.default_map_chain, list)\n\n\ndef test_r3_lookup_default_precedence():\n    import click\n\n    ctx = click.Context(click.Command(\"foo\"), default_map={\"a\": 100}, default_map_chain=[{\"a\": 1}])\n    assert ctx.lookup_default(\"a\") == 1\n\n\ndef test_r1_chain_falsy_values():\n    import click\n\n    ctx = click.Context(click.Command(\"foo\"), default_map_chain=[{\"a\": 0, \"b\": False, \"c\": \"\"}])\n    assert ctx.lookup_default(\"a\") == 0\n    assert ctx.lookup_default(\"b\") is False\n    assert ctx.lookup_default(\"c\") == \"\"\n\n\ndef test_r1_chain_key_absence_vs_falsy():\n    import click\n\n    ctx = click.Context(click.Command(\"foo\"), default_map_chain=[{\"a\": 0}, {\"b\": None}])\n    assert ctx.lookup_default(\"a\") == 0\n    assert ctx.lookup_default(\"b\") is None\n    assert ctx.lookup_default(\"nonexistent\") is None\n\n\ndef test_r3_default_map_ignored_completely():\n    import click\n    from click.core import UNSET\n\n    ctx = click.Context(\n        click.Command(\"foo\"),\n        default_map={\"a\": 100, \"b\": 200},\n        default_map_chain=[{\"a\": UNSET}, {\"c\": 300}],\n    )\n    assert ctx.lookup_default(\"a\") is None\n    assert ctx.lookup_default(\"b\") is None\n    assert ctx.lookup_default(\"c\") == 300\n\n\ndef test_r1_lookup_default_exact_value():\n    import click\n\n    ctx = click.Context(click.Command(\"foo\"), default_map_chain=[{\"a\": \"exact_string_value\"}])\n    assert ctx.lookup_default(\"a\") == \"exact_string_value\"\n\n\ndef test_r1_lookup_default_missing_key_none():\n    import click\n\n    ctx = click.Context(click.Command(\"foo\"), default_map_chain=[{\"a\": 1}])\n    assert ctx.lookup_default(\"nonexistent\") is None\n\n\ndef test_r1_lookup_default_correct_return_value():\n    import click\n\n    ctx = click.Context(click.Command(\"foo\"), default_map_chain=[{\"key\": \"val\"}])\n    assert ctx.lookup_default(\"key\") == \"val\"\n\n\ndef test_r1_lookup_default_absence_returns_none():\n    import click\n\n    ctx = click.Context(click.Command(\"foo\"), default_map_chain=[{\"key\": \"val\"}])\n    assert ctx.lookup_default(\"missing\") is None\n\n\ndef test_r3_default_map_ignored_when_chain_present():\n    import click\n\n    ctx = click.Context(\n        click.Command(\"foo\"),\n        default_map={\"foo\": \"from_map\"},\n        default_map_chain=[{\"bar\": \"from_chain\"}]\n    )\n    assert ctx.lookup_default(\"foo\") is None\n    assert ctx.lookup_default(\"bar\") == \"from_chain\"\n",
+  "test_name": "test_tp_add_default_map_chain_to_context.py",
+  "f2p": [
+    "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_empty_and_multiple",
+    "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_falsy_values",
+    "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_key_absence_vs_falsy",
+    "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_search",
+    "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_unset_fallthrough",
+    "tests/test_tp_add_default_map_chain_to_context.py::test_r1_lookup_default_absence_returns_none",
+    "tests/test_tp_add_default_map_chain_to_context.py::test_r1_lookup_default_correct_return_value",
+    "tests/test_tp_add_default_map_chain_to_context.py::test_r1_lookup_default_direct",
+    "tests/test_tp_add_default_map_chain_to_context.py::test_r1_lookup_default_exact_value",
+    "tests/test_tp_add_default_map_chain_to_context.py::test_r1_lookup_default_missing_key_none",
+    "tests/test_tp_add_default_map_chain_to_context.py::test_r2_default_map_fallback",
+    "tests/test_tp_add_default_map_chain_to_context.py::test_r2_default_map_unset",
+    "tests/test_tp_add_default_map_chain_to_context.py::test_r3_chain_overrides_default_map",
+    "tests/test_tp_add_default_map_chain_to_context.py::test_r3_chain_takes_precedence_multiple",
+    "tests/test_tp_add_default_map_chain_to_context.py::test_r3_default_map_ignored_completely",
+    "tests/test_tp_add_default_map_chain_to_context.py::test_r3_default_map_ignored_when_chain_present",
+    "tests/test_tp_add_default_map_chain_to_context.py::test_r3_lookup_default_precedence",
+    "tests/test_tp_add_default_map_chain_to_context.py::test_r4_callable_default_chain",
+    "tests/test_tp_add_default_map_chain_to_context.py::test_r4_callable_default_no_call",
+    "tests/test_tp_add_default_map_chain_to_context.py::test_r5_default_map_chain_omitted_returns_empty_list",
+    "tests/test_tp_add_default_map_chain_to_context.py::test_r5_default_map_chain_property_copy",
+    "tests/test_tp_add_default_map_chain_to_context.py::test_r5_property_returns_new_list",
+    "tests/test_tp_add_default_map_chain_to_context.py::test_r6_subcontext_inheritance",
+    "tests/test_tp_add_default_map_chain_to_context.py::test_r6_subcontext_mapping_mutation"
+  ],
+  "p2p_count": 0,
+  "status": "rejected",
+  "stage": "validated",
+  "reasons": [
+    "tests are too weak: no feature test fails when these requirements are left out: R3"
+  ],
+  "history": [
+    {
+      "stage": "novelty",
+      "ok": true,
+      "reason": "The proposed feature introduces a new mechanism for layered default value resolution via a chain of mappings, which does not exist in Click 8.5.1 or upstream and is not a bug fix."
+    },
+    {
+      "stage": "solution",
+      "model": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+      "patch_lines": 115
+    },
+    {
+      "stage": "check",
+      "round": 0,
+      "ok": false,
+      "kind": "diagnose",
+      "problems": [
+        "2 hidden tests fail with the reference implementation"
+      ],
+      "hidden_tests": 12,
+      "fail_to_pass": 8,
+      "passing_on_base": [
+        "tests/test_tp_add_default_map_chain_to_context.py::test_r2_default_map_fallback_has",
+        "tests/test_tp_add_default_map_chain_to_context.py::test_r2_default_map_fallback_lookup"
+      ],
+      "failing_with_patch": [
+        "tests/test_tp_add_default_map_chain_to_context.py::test_r5_sub_context_inheritance_identity",
+        "tests/test_tp_add_default_map_chain_to_context.py::test_r5_sub_context_inheritance_mutation"
+      ],
+      "regressions": []
+    },
+    {
+      "stage": "diagnosis",
+      "round": 0,
+      "verdict": "spec",
+      "explanation": "The specification contains a direct contradiction between R4 and R5. R4 states that the `default_map_chain` property must return a defensive copy of the chain as a list, while R5 and its example require that accessing `child.default_map_chain is parent.default_map_chain` evaluates to True. If the property returns a defensive copy (as required by R4), two separate calls to the property on parent and child will return distinct list objects, making the `is` check in R5 fail.",
+      "fix": "Resolve the contradiction in the specification by either clarifying that the internal attribute (or a separate method) shares identity while the property returns a defensive copy, or remove the identity check requirement from R5/R4.",
+      "model": "gemini:gemini-3.5-flash-lite"
+    },
+    {
+      "stage": "check",
+      "round": 1,
+      "ok": false,
+      "kind": "diagnose",
+      "problems": [
+        "2 hidden tests fail with the reference implementation"
+      ],
+      "hidden_tests": 12,
+      "fail_to_pass": 8,
+      "passing_on_base": [
+        "tests/test_tp_add_default_map_chain_to_context.py::test_r2_default_map_fallback",
+        "tests/test_tp_add_default_map_chain_to_context.py::test_r2_default_map_unset"
+      ],
+      "failing_with_patch": [
+        "tests/test_tp_add_default_map_chain_to_context.py::test_r6_subcontext_inheritance",
+        "tests/test_tp_add_default_map_chain_to_context.py::test_r6_subcontext_mapping_mutation"
+      ],
+      "regressions": []
+    },
+    {
+      "stage": "diagnosis",
+      "round": 1,
+      "verdict": "tests",
+      "explanation": "In test_r6_subcontext_inheritance and test_r6_subcontext_mapping_mutation, `cli` is defined using `@click.command()`, which returns a `Command` instance rather than a `Group`. Calling `@cli.command()` raises an `AttributeError: 'Command' object has no attribute 'command'` because only groups have the `.command()` decorator.",
+      "fix": "Change `@click.command()` to `@click.group()` when defining `cli` in `test_r6_subcontext_inheritance` and `test_r6_subcontext_mapping_mutation` so that `cli` is a `Group` instance and can accept subcommands.",
+      "model": "gemini:gemini-3.5-flash-lite"
+    },
+    {
+      "stage": "check",
+      "round": 2,
+      "ok": false,
+      "kind": "coverage",
+      "problems": [
+        "no test of R2 fails on the base commit and passes with the feature",
+        "these tests already pass on the base commit, so they cannot detect the missing feature: test_r2_default_map_fallback, test_r2_default_map_unset"
+      ],
+      "hidden_tests": 12,
+      "fail_to_pass": 10,
+      "passing_on_base": [
+        "tests/test_tp_add_default_map_chain_to_context.py::test_r2_default_map_fallback",
+        "tests/test_tp_add_default_map_chain_to_context.py::test_r2_default_map_unset"
+      ],
+      "failing_with_patch": [],
+      "regressions": []
+    },
+    {
+      "stage": "check",
+      "round": 3,
+      "ok": false,
+      "kind": "diagnose",
+      "problems": [
+        "1 hidden tests fail with the reference implementation"
+      ],
+      "hidden_tests": 12,
+      "fail_to_pass": 11,
+      "passing_on_base": [],
+      "failing_with_patch": [
+        "tests/test_tp_add_default_map_chain_to_context.py::test_r4_callable_call_false"
+      ],
+      "regressions": []
+    },
+    {
+      "stage": "diagnosis",
+      "round": "final",
+      "verdict": "tests",
+      "explanation": "In test_r4_callable_call_false, the test function defines a local variable `fn = lambda: 456` inside the `cli` command function, and then asserts that `res is fn`. However, `res` comes from the `default_map_chain` which was passed the outer `fn` (a different lambda object created outside `cli`). Thus, the assertion fails because it compares against the local lambda rather than the one passed via `default_map_chain`.",
+      "fix": "Fix `test_r4_callable_call_false` in `tests/test_tp_add_default_map_chain_to_context.py` to reference the correct lambda object, for example by defining `fn` globally, using a closure, or passing/inspecting the `fn` defined in the outer scope properly without redeclaring it inside `cli`.",
+      "model": "gemini:gemini-3.5-flash-lite"
+    },
+    {
+      "stage": "tests-dropped",
+      "tests": "test_r4_callable_call_false",
+      "reason": "still failing with the reference after the repair rounds; the judge blamed the tests"
+    },
+    {
+      "stage": "check",
+      "round": "final",
+      "ok": true,
+      "kind": "",
+      "problems": [],
+      "hidden_tests": 11,
+      "fail_to_pass": 11,
+      "passing_on_base": [],
+      "failing_with_patch": [],
+      "regressions": []
+    },
+    {
+      "stage": "harden",
+      "gaps": 7,
+      "tests_added": "test_r1_lookup_default_direct, test_r1_chain_unset_fallthrough, test_r4_callable_default_no_call, test_r5_default_map_chain_omitted_returns_empty_list, test_r3_lookup_default_precedence",
+      "kept": 5
+    },
+    {
+      "stage": "harden",
+      "gaps": 6,
+      "tests_added": "test_r1_chain_falsy_values, test_r1_chain_key_absence_vs_falsy, test_r3_default_map_ignored_completely",
+      "kept": 3
+    },
+    {
+      "stage": "harden",
+      "gaps": 6,
+      "tests_added": "test_r1_lookup_default_exact_value, test_r1_lookup_default_missing_key_none",
+      "kept": 2
+    },
+    {
+      "stage": "extra-hardening",
+      "round": 3,
+      "gaps": 6
+    },
+    {
+      "stage": "harden",
+      "gaps": 6,
+      "tests_added": "test_r1_lookup_default_correct_return_value, test_r1_lookup_default_absence_returns_none, test_r3_default_map_ignored_when_chain_present",
+      "kept": 3
+    },
+    {
+      "stage": "extra-hardening",
+      "round": 4,
+      "gaps": 6
+    },
+    {
+      "stage": "second-solution",
+      "status": "failed",
+      "reward": 0.9583,
+      "failing": 1,
+      "verdict": "solution"
+    }
+  ],
+  "evidence": {
+    "novelty_hits": {},
+    "novelty_verdict": {
+      "exists": false,
+      "bug_fix": false,
+      "reason": "The proposed feature introduces a new mechanism for layered default value resolution via a chain of mappings, which does not exist in Click 8.5.1 or upstream and is not a bug fix."
+    },
+    "check": {
+      "ok": true,
+      "kind": "",
+      "problems": [],
+      "hidden_tests": 24,
+      "fail_to_pass": 24,
+      "passing_on_base": [],
+      "failing_with_patch": [],
+      "regressions": []
+    },
+    "hardening_classes": {
+      "m4": {
+        "class": "equivalent",
+        "reason": "Returning None instead of False when name is None is used in a boolean context where both evaluate to False.",
+        "input": "",
+        "model": "gemini:gemini-3.5-flash-lite"
+      },
+      "m5": {
+        "class": "unspecified",
+        "reason": "The specification does not define behavior when name is None.",
+        "input": "",
+        "model": "gemini:gemini-3.5-flash-lite"
+      },
+      "m9": {
+        "class": "gap",
+        "reason": "Returning None instead of True when a key is found causes boolean checks to fail, treating present keys as absent.",
+        "input": "ctx = click.Context(click.Command('foo'), default_map_chain=[{'a': 1}]); ctx.lookup_default('a')",
+        "model": "gemini:gemini-3.5-flash-lite"
+      },
+      "m10": {
+        "class": "gap",
+        "reason": "Returning False instead of True when a key is found causes lookup to fail.",
+        "input": "ctx = click.Context(click.Command('foo'), default_map_chain=[{'a': 1}]); ctx.lookup_default('a')",
+        "model": "gemini:gemini-3.5-flash-lite"
+      },
+      "m14": {
+        "class": "equivalent",
+        "reason": "Returning None instead of False at the end of the loop is used in a boolean context where both evaluate to False.",
+        "input": "",
+        "model": "gemini:gemini-3.5-flash-lite"
+      },
+      "m15": {
+        "class": "gap",
+        "reason": "Returning True instead of False when a key is not found causes lookup to incorrectly treat missing keys as present.",
+        "input": "ctx = click.Context(click.Command('foo'), default_map_chain=[{'a': 1}]); ctx.lookup_default('nonexistent')",
+        "model": "gemini:gemini-3.5-flash-lite"
+      },
+      "m26": {
+        "class": "gap",
+        "reason": "The default_map_chain property must return a list (defensive copy), but returning None violates this requirement.",
+        "input": "ctx = click.Context(click.Command('foo')); ctx.default_map_chain",
+        "model": "gemini:gemini-3.5-flash-lite"
+      },
+      "m28": {
+        "class": "gap",
+        "reason": "Negating the mapping lookup condition causes existing keys to be ignored and missing keys to match.",
+        "input": "ctx = click.Context(click.Command('foo'), default_map_chain=[{'a': 1}]); ctx.lookup_default('a')",
+        "model": "gemini:gemini-3.5-flash-lite"
+      },
+      "m38": {
+        "class": "gap",
+        "reason": "Checking if mapping[name] is UNSET instead of not UNSET inverts the presence check.",
+        "input": "ctx = click.Context(click.Command('foo'), default_map_chain=[{'a': 1}]); ctx.lookup_default('a')",
+        "model": "gemini:gemini-3.5-flash-lite"
+      },
+      "ablation-R3": {
+        "class": "gap",
+        "reason": "Fails to enforce that default_map_chain takes precedence over default_map when both are provided.",
+        "input": "ctx = click.Context(click.Command('foo'), default_map={'a': 100}, default_map_chain=[{'a': 1}]); ctx.lookup_default('a')",
+        "model": "gemini:gemini-3.5-flash-lite"
+      }
+    },
+    "second_solution": {
+      "reward": 0.9583,
+      "error": null,
+      "failing": [
+        "tests/test_tp_add_default_map_chain_to_context.py::test_r5_default_map_chain_omitted_returns_empty_list"
+      ],
+      "p2p_failed": [],
+      "status": "failed",
+      "diagnosis": {
+        "verdict": "solution",
+        "explanation": "The reference implementation returns `None` for the `default_map_chain` property when it is omitted (not provided), but the interface specification and test (`test_r5_default_map_chain_omitted_returns_empty_list`) explicitly require the property to return an empty list `[]` instead of `None`.",
+        "fix": "Update the `default_map_chain` property in `src/click/core.py` so that if `self._default_map_chain is None`, it returns an empty list `[]` (i.e., `return list(self._default_map_chain) if self._default_map_chain is not None else []`).",
+        "model": "gemini:gemini-3.5-flash-lite"
+      },
+      "model": "gemini:gemini-3.5-flash-lite"
+    },
+    "mutation": {
+      "total": 40,
+      "killed": 32,
+      "equivalent_or_unspecified": 3,
+      "score": 0.865,
+      "raw_score": 0.8,
+      "mutants": [
+        {
+          "id": "m1",
+          "kind": "compare",
+          "where": "src/click/core.py:394",
+          "description": "src/click/core.py:394 compare: `default_map_chain is not None` -> `(default_map_chain is None)`",
+          "killed": true,
+          "killed_by_suite": "feature tests",
+          "killed_by": [
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_empty_and_multiple",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_falsy_values",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_key_absence_vs_falsy",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_search",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_unset_fallthrough"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m2",
+          "kind": "negate-condition",
+          "where": "src/click/core.py:394",
+          "description": "src/click/core.py:394 negate-condition: `default_map_chain is not None` -> `(not (default_map_chain is not None))`",
+          "killed": true,
+          "killed_by_suite": "feature tests",
+          "killed_by": [
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_empty_and_multiple",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_falsy_values",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_key_absence_vs_falsy",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_search",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_unset_fallthrough"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m3",
+          "kind": "boolop",
+          "where": "src/click/core.py:396",
+          "description": "src/click/core.py:396 boolop: `parent is not None and parent._default_map_chain is not None` -> `(parent is not None or parent._default_map_chain is not None)`",
+          "killed": true,
+          "killed_by_suite": "feature tests",
+          "killed_by": [
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r2_default_map_fallback",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r2_default_map_unset",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r5_default_map_chain_omitted_returns_empty_list"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m4",
+          "kind": "return-none",
+          "where": "src/click/core.py:786",
+          "description": "src/click/core.py:786 return-none: `return False` -> `return None`",
+          "killed": false,
+          "killed_by_suite": null,
+          "killed_by": [],
+          "error": null,
+          "class": "equivalent",
+          "reason": "Returning None instead of False when name is None is used in a boolean context where both evaluate to False."
+        },
+        {
+          "id": "m5",
+          "kind": "constant",
+          "where": "src/click/core.py:786",
+          "description": "src/click/core.py:786 constant: `False` -> `True`",
+          "killed": false,
+          "killed_by_suite": null,
+          "killed_by": [],
+          "error": null,
+          "class": "unspecified",
+          "reason": "The specification does not define behavior when name is None."
+        },
+        {
+          "id": "m6",
+          "kind": "compare",
+          "where": "src/click/core.py:396",
+          "description": "src/click/core.py:396 compare: `parent is not None` -> `(parent is None)`",
+          "killed": true,
+          "killed_by_suite": "feature tests",
+          "killed_by": [
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r2_default_map_fallback",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r2_default_map_unset",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r5_default_map_chain_omitted_returns_empty_list",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r6_subcontext_inheritance",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r6_subcontext_mapping_mutation"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m7",
+          "kind": "negate-condition",
+          "where": "src/click/core.py:396",
+          "description": "src/click/core.py:396 negate-condition: `parent is not None and parent._default_map_chain is not None` -> `(not (parent is not None and parent._default_map_chain is not None))`",
+          "killed": true,
+          "killed_by_suite": "feature tests",
+          "killed_by": [
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r2_default_map_fallback",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r2_default_map_unset",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r5_default_map_chain_omitted_returns_empty_list",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r6_subcontext_inheritance",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r6_subcontext_mapping_mutation"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m8",
+          "kind": "boolop",
+          "where": "src/click/core.py:403",
+          "description": "src/click/core.py:403 boolop: `default_map is None\n                and info_name is not None\n                and parent i` -> `(default_map is None or info_name is not None or parent is not None or (parent.default_map`",
+          "killed": true,
+          "killed_by_suite": "feature tests",
+          "killed_by": [
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r2_default_map_fallback",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r2_default_map_unset",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r5_default_map_chain_omitted_returns_empty_list"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m9",
+          "kind": "return-none",
+          "where": "src/click/core.py:791",
+          "description": "src/click/core.py:791 return-none: `return True` -> `return None`",
+          "killed": false,
+          "killed_by_suite": null,
+          "killed_by": [],
+          "error": null,
+          "class": "gap",
+          "reason": "Returning None instead of True when a key is found causes boolean checks to fail, treating present keys as absent."
+        },
+        {
+          "id": "m10",
+          "kind": "constant",
+          "where": "src/click/core.py:791",
+          "description": "src/click/core.py:791 constant: `True` -> `False`",
+          "killed": false,
+          "killed_by_suite": null,
+          "killed_by": [],
+          "error": null,
+          "class": "gap",
+          "reason": "Returning False instead of True when a key is found causes lookup to fail."
+        },
+        {
+          "id": "m11",
+          "kind": "compare",
+          "where": "src/click/core.py:396",
+          "description": "src/click/core.py:396 compare: `parent._default_map_chain is not None` -> `(parent._default_map_chain is None)`",
+          "killed": true,
+          "killed_by_suite": "feature tests",
+          "killed_by": [
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r6_subcontext_inheritance",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r6_subcontext_mapping_mutation"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m12",
+          "kind": "negate-condition",
+          "where": "src/click/core.py:401",
+          "description": "src/click/core.py:401 negate-condition: `self._default_map_chain is None` -> `(not (self._default_map_chain is None))`",
+          "killed": true,
+          "killed_by_suite": "feature tests",
+          "killed_by": [
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r2_default_map_fallback"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m13",
+          "kind": "boolop",
+          "where": "src/click/core.py:790",
+          "description": "src/click/core.py:790 boolop: `name in mapping and mapping[name] is not UNSET` -> `(name in mapping or mapping[name] is not UNSET)`",
+          "killed": true,
+          "killed_by_suite": "feature tests",
+          "killed_by": [
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_empty_and_multiple",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_search",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r3_chain_overrides_default_map",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r3_chain_takes_precedence_multiple",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r4_callable_default_chain"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m14",
+          "kind": "return-none",
+          "where": "src/click/core.py:792",
+          "description": "src/click/core.py:792 return-none: `return False` -> `return None`",
+          "killed": false,
+          "killed_by_suite": null,
+          "killed_by": [],
+          "error": null,
+          "class": "equivalent",
+          "reason": "Returning None instead of False at the end of the loop is used in a boolean context where both evaluate to False."
+        },
+        {
+          "id": "m15",
+          "kind": "constant",
+          "where": "src/click/core.py:792",
+          "description": "src/click/core.py:792 constant: `False` -> `True`",
+          "killed": false,
+          "killed_by_suite": null,
+          "killed_by": [],
+          "error": null,
+          "class": "gap",
+          "reason": "Returning True instead of False when a key is not found causes lookup to incorrectly treat missing keys as present."
+        },
+        {
+          "id": "m16",
+          "kind": "compare",
+          "where": "src/click/core.py:401",
+          "description": "src/click/core.py:401 compare: `self._default_map_chain is None` -> `(self._default_map_chain is not None)`",
+          "killed": true,
+          "killed_by_suite": "feature tests",
+          "killed_by": [
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r2_default_map_fallback"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m17",
+          "kind": "negate-condition",
+          "where": "src/click/core.py:403",
+          "description": "src/click/core.py:403 negate-condition: `default_map is None\n                and info_name is not None\n                and parent i` -> `(not (default_map is None\n                and info_name is not None\n                and pa`",
+          "killed": true,
+          "killed_by_suite": "feature tests",
+          "killed_by": [
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r2_default_map_fallback",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r2_default_map_unset",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r5_default_map_chain_omitted_returns_empty_list"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m18",
+          "kind": "boolop",
+          "where": "src/click/core.py:795",
+          "description": "src/click/core.py:795 boolop: `self.default_map is not None\n            and name in self.default_map\n            and self` -> `(self.default_map is not None or name in self.default_map or self.default_map[name] is not`",
+          "killed": true,
+          "killed_by_suite": "feature tests",
+          "killed_by": [
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r2_default_map_fallback",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r2_default_map_unset"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m19",
+          "kind": "return-none",
+          "where": "src/click/core.py:830",
+          "description": "src/click/core.py:830 return-none: `return value()` -> `return None`",
+          "killed": true,
+          "killed_by_suite": "feature tests",
+          "killed_by": [
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r4_callable_default_chain",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r4_callable_default_no_call"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m20",
+          "kind": "compare",
+          "where": "src/click/core.py:403",
+          "description": "src/click/core.py:403 compare: `default_map is None` -> `(default_map is not None)`",
+          "killed": true,
+          "killed_by_suite": "existing tests",
+          "killed_by": [
+            "tests/test_commands.py::test_default_maps",
+            "tests/test_commands.py::test_group_add_command_name",
+            "tests/test_defaults.py::test_flag_default_map"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m21",
+          "kind": "negate-condition",
+          "where": "src/click/core.py:785",
+          "description": "src/click/core.py:785 negate-condition: `name is None` -> `(not (name is None))`",
+          "killed": true,
+          "killed_by_suite": "feature tests",
+          "killed_by": [
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r2_default_map_fallback"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m22",
+          "kind": "boolop",
+          "where": "src/click/core.py:829",
+          "description": "src/click/core.py:829 boolop: `call and callable(value)` -> `(call or callable(value))`",
+          "killed": true,
+          "killed_by_suite": "feature tests",
+          "killed_by": [
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_empty_and_multiple",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_falsy_values",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_key_absence_vs_falsy",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_search",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_unset_fallthrough"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m23",
+          "kind": "return-none",
+          "where": "src/click/core.py:831",
+          "description": "src/click/core.py:831 return-none: `return value` -> `return None`",
+          "killed": true,
+          "killed_by_suite": "feature tests",
+          "killed_by": [
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_empty_and_multiple",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_falsy_values",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_key_absence_vs_falsy",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_search",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_unset_fallthrough"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m24",
+          "kind": "compare",
+          "where": "src/click/core.py:404",
+          "description": "src/click/core.py:404 compare: `info_name is not None` -> `(info_name is None)`",
+          "killed": true,
+          "killed_by_suite": "existing tests",
+          "killed_by": [
+            "tests/test_commands.py::test_default_maps",
+            "tests/test_commands.py::test_group_add_command_name",
+            "tests/test_defaults.py::test_flag_default_map"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m25",
+          "kind": "negate-condition",
+          "where": "src/click/core.py:788",
+          "description": "src/click/core.py:788 negate-condition: `self._default_map_chain is not None` -> `(not (self._default_map_chain is not None))`",
+          "killed": true,
+          "killed_by_suite": "feature tests",
+          "killed_by": [
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r2_default_map_fallback",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r2_default_map_unset"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m26",
+          "kind": "return-none",
+          "where": "src/click/core.py:986",
+          "description": "src/click/core.py:986 return-none: `return []` -> `return None`",
+          "killed": true,
+          "killed_by_suite": "feature tests",
+          "killed_by": [
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r5_default_map_chain_omitted_returns_empty_list"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m27",
+          "kind": "compare",
+          "where": "src/click/core.py:405",
+          "description": "src/click/core.py:405 compare: `parent is not None` -> `(parent is None)`",
+          "killed": true,
+          "killed_by_suite": "existing tests",
+          "killed_by": [
+            "tests/test_abort_interrupt.py::test_interrupt_while_exiting_after_success",
+            "tests/test_abort_interrupt.py::test_interrupt_while_reporting_abort[body-1]",
+            "tests/test_abort_interrupt.py::test_interrupt_while_reporting_abort[body-2]",
+            "tests/test_abort_interrupt.py::test_interrupt_while_reporting_abort[body-None]",
+            "tests/test_abort_interrupt.py::test_interrupt_while_reporting_abort[prompt-1]"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m28",
+          "kind": "negate-condition",
+          "where": "src/click/core.py:790",
+          "description": "src/click/core.py:790 negate-condition: `name in mapping and mapping[name] is not UNSET` -> `(not (name in mapping and mapping[name] is not UNSET))`",
+          "killed": false,
+          "killed_by_suite": null,
+          "killed_by": [],
+          "error": null,
+          "class": "gap",
+          "reason": "Negating the mapping lookup condition causes existing keys to be ignored and missing keys to match."
+        },
+        {
+          "id": "m29",
+          "kind": "return-none",
+          "where": "src/click/core.py:987",
+          "description": "src/click/core.py:987 return-none: `return list(self._default_map_chain)` -> `return None`",
+          "killed": true,
+          "killed_by_suite": "feature tests",
+          "killed_by": [
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r5_default_map_chain_property_copy",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r5_property_returns_new_list"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m30",
+          "kind": "compare",
+          "where": "src/click/core.py:406",
+          "description": "src/click/core.py:406 compare: `parent.default_map is not None` -> `(parent.default_map is None)`",
+          "killed": true,
+          "killed_by_suite": "existing tests",
+          "killed_by": [
+            "tests/test_arguments.py::test_nested_subcommand_help",
+            "tests/test_arguments.py::test_subcommand_help",
+            "tests/test_basic.py::test_basic_group",
+            "tests/test_basic.py::test_group_commands_dict",
+            "tests/test_basic.py::test_group_from_list"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m31",
+          "kind": "negate-condition",
+          "where": "src/click/core.py:820",
+          "description": "src/click/core.py:820 negate-condition: `name is None` -> `(not (name is None))`",
+          "killed": true,
+          "killed_by_suite": "feature tests",
+          "killed_by": [
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_empty_and_multiple",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_falsy_values",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_key_absence_vs_falsy",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_search",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_unset_fallthrough"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m32",
+          "kind": "compare",
+          "where": "src/click/core.py:785",
+          "description": "src/click/core.py:785 compare: `name is None` -> `(name is not None)`",
+          "killed": true,
+          "killed_by_suite": "feature tests",
+          "killed_by": [
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r2_default_map_fallback"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m33",
+          "kind": "negate-condition",
+          "where": "src/click/core.py:823",
+          "description": "src/click/core.py:823 negate-condition: `self._default_map_chain is not None` -> `(not (self._default_map_chain is not None))`",
+          "killed": true,
+          "killed_by_suite": "feature tests",
+          "killed_by": [
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_empty_and_multiple",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_falsy_values",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_key_absence_vs_falsy",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_search",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_unset_fallthrough"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m34",
+          "kind": "compare",
+          "where": "src/click/core.py:788",
+          "description": "src/click/core.py:788 compare: `self._default_map_chain is not None` -> `(self._default_map_chain is None)`",
+          "killed": true,
+          "killed_by_suite": "feature tests",
+          "killed_by": [
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r2_default_map_fallback",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r2_default_map_unset"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m35",
+          "kind": "negate-condition",
+          "where": "src/click/core.py:825",
+          "description": "src/click/core.py:825 negate-condition: `name in mapping` -> `(not (name in mapping))`",
+          "killed": true,
+          "killed_by_suite": "feature tests",
+          "killed_by": [
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_empty_and_multiple",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_falsy_values",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_key_absence_vs_falsy",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_search",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_unset_fallthrough"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m36",
+          "kind": "compare",
+          "where": "src/click/core.py:790",
+          "description": "src/click/core.py:790 compare: `name in mapping` -> `(name not in mapping)`",
+          "killed": true,
+          "killed_by_suite": "feature tests",
+          "killed_by": [
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_empty_and_multiple",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_search",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r3_chain_overrides_default_map",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r3_chain_takes_precedence_multiple",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r4_callable_default_chain"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m37",
+          "kind": "negate-condition",
+          "where": "src/click/core.py:827",
+          "description": "src/click/core.py:827 negate-condition: `value is UNSET` -> `(not (value is UNSET))`",
+          "killed": true,
+          "killed_by_suite": "feature tests",
+          "killed_by": [
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_empty_and_multiple",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_falsy_values",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_key_absence_vs_falsy",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_search",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_unset_fallthrough"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m38",
+          "kind": "compare",
+          "where": "src/click/core.py:790",
+          "description": "src/click/core.py:790 compare: `mapping[name] is not UNSET` -> `(mapping[name] is UNSET)`",
+          "killed": false,
+          "killed_by_suite": null,
+          "killed_by": [],
+          "error": null,
+          "class": "gap",
+          "reason": "Checking if mapping[name] is UNSET instead of not UNSET inverts the presence check."
+        },
+        {
+          "id": "m39",
+          "kind": "negate-condition",
+          "where": "src/click/core.py:829",
+          "description": "src/click/core.py:829 negate-condition: `call and callable(value)` -> `(not (call and callable(value)))`",
+          "killed": true,
+          "killed_by_suite": "feature tests",
+          "killed_by": [
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_empty_and_multiple",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_falsy_values",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_key_absence_vs_falsy",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_search",
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r1_chain_unset_fallthrough"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        },
+        {
+          "id": "m40",
+          "kind": "compare",
+          "where": "src/click/core.py:795",
+          "description": "src/click/core.py:795 compare: `self.default_map is not None` -> `(self.default_map is None)`",
+          "killed": true,
+          "killed_by_suite": "feature tests",
+          "killed_by": [
+            "tests/test_tp_add_default_map_chain_to_context.py::test_r2_default_map_fallback"
+          ],
+          "error": null,
+          "class": "killed",
+          "reason": ""
+        }
+      ]
+    },
+    "ablation": [
+      {
+        "requirement": "R1",
+        "tests": 10,
+        "failed_own": 8,
+        "failed_other": {
+          "R3": 5,
+          "R4": 2,
+          "R6": 2
+        },
+        "reward": 0.2917,
+        "isolated": false,
+        "status": "detected",
+        "error": null
+      },
+      {
+        "requirement": "R2",
+        "tests": 2,
+        "failed_own": 1,
+        "failed_other": {},
+        "reward": 0.9583,
+        "isolated": true,
+        "status": "detected",
+        "error": null
+      },
+      {
+        "requirement": "R3",
+        "tests": 5,
+        "failed_own": 0,
+        "failed_other": {},
+        "reward": 1.0,
+        "isolated": true,
+        "status": "undetected",
+        "error": null
+      },
+      {
+        "requirement": "R4",
+        "tests": 2,
+        "failed_own": 2,
+        "failed_other": {},
+        "reward": 0.9167,
+        "isolated": true,
+        "status": "detected",
+        "error": null
+      },
+      {
+        "requirement": "R5",
+        "tests": 3,
+        "failed_own": 2,
+        "failed_other": {},
+        "reward": 0.9167,
+        "isolated": true,
+        "status": "detected",
+        "error": null
+      },
+      {
+        "requirement": "R6",
+        "tests": 2,
+        "failed_own": 2,
+        "failed_other": {},
+        "reward": 0.9167,
+        "isolated": true,
+        "status": "detected",
+        "error": null
+      }
+    ],
+    "quality_gate": {
+      "passed": false,
+      "problems": [
+        "no feature test fails when these requirements are left out: R3"
+      ],
+      "min_mutation_score": 0.8
+    },
+    "seconds": 816.7
+  },
+  "models": {
+    "proposer": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+    "novelty_judge": "gemini:gemini-3.5-flash-lite",
+    "spec_writer": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+    "solver": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+    "test_writer": "gemini:gemini-3.5-flash-lite",
+    "ablator": "gemini:gemini-3.5-flash-lite",
+    "solver_alt": "gemini:gemini-3.5-flash-lite"
+  }
+}

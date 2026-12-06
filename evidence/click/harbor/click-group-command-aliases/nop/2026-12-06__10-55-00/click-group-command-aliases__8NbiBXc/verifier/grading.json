@@ -1,0 +1,61 @@
+{
+ "mode": "full",
+ "reward": 0.0,
+ "error": null,
+ "pytest_exit": 1,
+ "seconds": 6.48,
+ "fail_to_pass": {
+  "total": 13,
+  "passed": 0,
+  "failing": [
+   "tests/test_tp_group_command_aliases.py::test_r1_init_explicit",
+   "tests/test_tp_group_command_aliases.py::test_r1_init_none",
+   "tests/test_tp_group_command_aliases.py::test_r2_add_alias_conflict",
+   "tests/test_tp_group_command_aliases.py::test_r2_add_alias_new",
+   "tests/test_tp_group_command_aliases.py::test_r2_add_alias_same",
+   "tests/test_tp_group_command_aliases.py::test_r3_get_command_alias",
+   "tests/test_tp_group_command_aliases.py::test_r3_get_command_missing",
+   "tests/test_tp_group_command_aliases.py::test_r4_resolve_command_alias",
+   "tests/test_tp_group_command_aliases.py::test_r5_list_commands_empty",
+   "tests/test_tp_group_command_aliases.py::test_r5_list_commands_sorted_canonical_only",
+   "tests/test_tp_group_command_aliases.py::test_r6_format_commands_alias_column_width",
+   "tests/test_tp_group_command_aliases.py::test_r6_format_commands_hides_hidden",
+   "tests/test_tp_group_command_aliases.py::test_r6_format_commands_shows_alias_help"
+  ]
+ },
+ "pass_to_pass": {
+  "total": 2434,
+  "failed": 0,
+  "failing": []
+ },
+ "failures": {
+  "tests/test_tp_group_command_aliases.py::test_r1_init_explicit": "tests/test_tp_group_command_aliases.py:6: in test_r1_init_explicit\n    g = click.Group(aliases={\"l\": \"list\"})\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/click/core.py:1743: in __init__\n    super().__init__(name, **kwargs)\nE   TypeError: Command.__init__() got an unexpected keyword argument 'aliases'",
+  "tests/test_tp_group_command_aliases.py::test_r1_init_none": "tests/test_tp_group_command_aliases.py:13: in test_r1_init_none\n    g = click.Group(aliases=None)\n        ^^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/click/core.py:1743: in __init__\n    super().__init__(name, **kwargs)\nE   TypeError: Command.__init__() got an unexpected keyword argument 'aliases'",
+  "tests/test_tp_group_command_aliases.py::test_r2_add_alias_new": "tests/test_tp_group_command_aliases.py:20: in test_r2_add_alias_new\n    g.add_alias(\"st\", \"status\")\n    ^^^^^^^^^^^\nE   AttributeError: 'Group' object has no attribute 'add_alias'",
+  "tests/test_tp_group_command_aliases.py::test_r2_add_alias_conflict": "tests/test_tp_group_command_aliases.py:26: in test_r2_add_alias_conflict\n    g.add_alias(\"st\", \"status\")\n    ^^^^^^^^^^^\nE   AttributeError: 'Group' object has no attribute 'add_alias'",
+  "tests/test_tp_group_command_aliases.py::test_r2_add_alias_same": "tests/test_tp_group_command_aliases.py:34: in test_r2_add_alias_same\n    g.add_alias(\"st\", \"status\")\n    ^^^^^^^^^^^\nE   AttributeError: 'Group' object has no attribute 'add_alias'",
+  "tests/test_tp_group_command_aliases.py::test_r3_get_command_alias": "tests/test_tp_group_command_aliases.py:44: in test_r3_get_command_alias\n    g = click.Group(commands={\"mycmd\": mycmd}, aliases={\"mc\": \"mycmd\"})\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/click/core.py:1743: in __init__\n    super().__init__(name, **kwargs)\nE   TypeError: Command.__init__() got an unexpected keyword argument 'aliases'",
+  "tests/test_tp_group_command_aliases.py::test_r3_get_command_missing": "tests/test_tp_group_command_aliases.py:52: in test_r3_get_command_missing\n    g = click.Group(aliases={\"mc\": \"mycmd\"})\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/click/core.py:1743: in __init__\n    super().__init__(name, **kwargs)\nE   TypeError: Command.__init__() got an unexpected keyword argument 'aliases'",
+  "tests/test_tp_group_command_aliases.py::test_r4_resolve_command_alias": "tests/test_tp_group_command_aliases.py:62: in test_r4_resolve_command_alias\n    g = click.Group(commands={\"mycmd\": mycmd}, aliases={\"mc\": \"mycmd\"})\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/click/core.py:1743: in __init__\n    super().__init__(name, **kwargs)\nE   TypeError: Command.__init__() got an unexpected keyword argument 'aliases'",
+  "tests/test_tp_group_command_aliases.py::test_r5_list_commands_sorted_canonical_only": "tests/test_tp_group_command_aliases.py:94: in test_r5_list_commands_sorted_canonical_only\n    g = click.Group(commands={\"b\": b_cmd, \"a\": a_cmd}, aliases={\"alias_b\": \"b\"})\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/click/core.py:1743: in __init__\n    super().__init__(name, **kwargs)\nE   TypeError: Command.__init__() got an unexpected keyword argument 'aliases'",
+  "tests/test_tp_group_command_aliases.py::test_r5_list_commands_empty": "tests/test_tp_group_command_aliases.py:100: in test_r5_list_commands_empty\n    g = click.Group(aliases={\"foo\": \"bar\"})\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/click/core.py:1743: in __init__\n    super().__init__(name, **kwargs)\nE   TypeError: Command.__init__() got an unexpected keyword argument 'aliases'",
+  "tests/test_tp_group_command_aliases.py::test_r6_format_commands_shows_alias_help": "tests/test_tp_group_command_aliases.py:110: in test_r6_format_commands_shows_alias_help\n    g = click.Group(commands={\"do-stuff\": do_stuff}, aliases={\"ds\": \"do-stuff\"})\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/click/core.py:1743: in __init__\n    super().__init__(name, **kwargs)\nE   TypeError: Command.__init__() got an unexpected keyword argument 'aliases'",
+  "tests/test_tp_group_command_aliases.py::test_r6_format_commands_hides_hidden": "tests/test_tp_group_command_aliases.py:124: in test_r6_format_commands_hides_hidden\n    g = click.Group(commands={\"secret\": secret}, aliases={\"sec\": \"secret\"})\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/click/core.py:1743: in __init__\n    super().__init__(name, **kwargs)\nE   TypeError: Command.__init__() got an unexpected keyword argument 'aliases'",
+  "tests/test_tp_group_command_aliases.py::test_r6_format_commands_alias_column_width": "tests/test_tp_group_command_aliases.py:140: in test_r6_format_commands_alias_column_width\n    g = click.Group(commands={\"a\": cmd}, aliases={\"very-long-alias-name\": \"a\"})\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/click/core.py:1743: in __init__\n    super().__init__(name, **kwargs)\nE   TypeError: Command.__init__() got an unexpected keyword argument 'aliases'"
+ },
+ "outcomes": {
+  "tests/test_tp_group_command_aliases.py::test_r1_init_explicit": "failed",
+  "tests/test_tp_group_command_aliases.py::test_r1_init_none": "failed",
+  "tests/test_tp_group_command_aliases.py::test_r2_add_alias_conflict": "failed",
+  "tests/test_tp_group_command_aliases.py::test_r2_add_alias_new": "failed",
+  "tests/test_tp_group_command_aliases.py::test_r2_add_alias_same": "failed",
+  "tests/test_tp_group_command_aliases.py::test_r3_get_command_alias": "failed",
+  "tests/test_tp_group_command_aliases.py::test_r3_get_command_missing": "failed",
+  "tests/test_tp_group_command_aliases.py::test_r4_resolve_command_alias": "failed",
+  "tests/test_tp_group_command_aliases.py::test_r5_list_commands_empty": "failed",
+  "tests/test_tp_group_command_aliases.py::test_r5_list_commands_sorted_canonical_only": "failed",
+  "tests/test_tp_group_command_aliases.py::test_r6_format_commands_alias_column_width": "failed",
+  "tests/test_tp_group_command_aliases.py::test_r6_format_commands_hides_hidden": "failed",
+  "tests/test_tp_group_command_aliases.py::test_r6_format_commands_shows_alias_help": "failed"
+ }
+}

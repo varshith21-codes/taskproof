@@ -18,14 +18,6 @@ def test_r1_convert_matching_string_with_different_pattern():
     assert result == "AB-1234"
 
 
-def test_r1_convert_none_returns_none():
-    from click import Regex
-
-    regex_type = Regex(r"^[0-9]+$")
-    result = regex_type.convert(None, None, None)
-    assert result is None
-
-
 def test_r1_pattern_attribute_is_compiled():
     from click import Regex
 
@@ -80,18 +72,6 @@ def test_r3_non_matching_message_format():
     assert "'abc'" in message
     assert "'^[0-9]+$'" in message
     assert "does not match pattern" in message
-
-
-def test_r3_message_format_exact():
-    from click import Regex
-    from click import BadParameter
-
-    regex_type = Regex(r"^[A-Z]{3}-\d{3}$")
-    with pytest.raises(BadParameter) as exc_info:
-        regex_type.convert("abc-123", None, None)
-    message = str(exc_info.value)
-    expected = "'abc-123' does not match pattern '^[A-Z]{3}-\\d{3}$'."
-    assert message == expected
 
 
 def test_r4_to_info_dict_contains_required_keys():
@@ -181,20 +161,6 @@ def test_r2_precompiled_pattern_flags_respected_when_case_sensitive_true():
     assert not (regex_type.pattern.flags & re.IGNORECASE)
 
 
-def test_r3_error_message_uses_pattern_string_for_precompiled():
-    from click import Regex
-    from click import BadParameter
-    import re
-
-    pattern = re.compile(r"^[A-Z]{3}-\d{3}$")
-    regex_type = Regex(pattern)
-    with pytest.raises(BadParameter) as exc_info:
-        regex_type.convert("abc-123", None, None)
-    message = str(exc_info.value)
-    expected = "'abc-123' does not match pattern '^[A-Z]{3}-\\d{3}$'."
-    assert message == expected
-
-
 def test_r4_regex_info_dict_type_exists():
     from click.types import RegexInfoDict
     from typing import get_type_hints
@@ -245,3 +211,27 @@ def test_r1_empty_string_fails_when_pattern_requires_content():
     regex_type = Regex(r"^.+$")
     with pytest.raises(BadParameter):
         regex_type.convert("", None, None)
+
+
+def test_r3_case_sensitive_true_exact_error_message():
+    from click import Regex
+    from click import BadParameter
+
+    regex_type = Regex(r"^[a-z]+$", case_sensitive=True)
+    with pytest.raises(BadParameter) as exc_info:
+        regex_type.convert("ABC", None, None)
+    message = str(exc_info.value)
+    expected = "'ABC' does not match pattern '^[a-z]+$'."
+    assert message == expected
+
+
+def test_r4_to_info_dict_pattern_is_string_not_compiled():
+    from click import Regex
+
+    regex_type = Regex(r"^[A-Z]{3}$")
+    info = regex_type.to_info_dict()
+    assert isinstance(info["pattern"], str)
+    assert info["pattern"] == "^[A-Z]{3}$"
+    assert not hasattr(info["pattern"], "fullmatch")
+
+

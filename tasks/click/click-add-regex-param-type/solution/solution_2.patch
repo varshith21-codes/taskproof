@@ -1,0 +1,106 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..207e13b 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -63,6 +63,7 @@ from .types import INT as INT
+ from .types import IntRange as IntRange
+ from .types import ParamType as ParamType
+ from .types import Path as Path
++from .types import Regex as Regex
+ from .types import STRING as STRING
+ from .types import Tuple as Tuple
+ from .types import UNPROCESSED as UNPROCESSED
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..712ec34 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -4,6 +4,7 @@ import abc
+ import collections.abc as cabc
+ import enum
+ import os
++import re
+ import stat
+ import sys
+ import typing as t
+@@ -326,6 +327,81 @@ class StringParamType(ParamType[str]):
+         return "STRING"
+ 
+ 
++if t.TYPE_CHECKING:
++    class RegexInfoDict(ParamTypeInfoDict):
++        pattern: str
++        case_sensitive: bool
++else:
++    class RegexInfoDict(ParamTypeInfoDict):
++        pattern: str
++        case_sensitive: bool
++
++
++class Regex(ParamType[str]):
++    """The Regex type validates input strings against regular expression
++    patterns using full string matching.
++
++    :param pattern: The regular expression pattern string or precompiled
++        pattern.
++    :param case_sensitive: Set to false to make pattern matching case
++        insensitive. Defaults to true.
++
++    .. versionadded:: 8.5.0
++    """
++
++    name = "regex"
++
++    pattern: t.Pattern[str]
++    case_sensitive: bool
++
++    def __init__(
++        self,
++        pattern: str | re.Pattern[str],
++        case_sensitive: bool = True,
++    ) -> None:
++        self.case_sensitive = case_sensitive
++
++        if isinstance(pattern, re.Pattern):
++            flags = pattern.flags
++            if not case_sensitive:
++                flags |= re.IGNORECASE
++            else:
++                flags &= ~re.IGNORECASE
++            self.pattern = re.compile(pattern.pattern, flags)
++        else:
++            flags = re.IGNORECASE if not case_sensitive else 0
++            self.pattern = re.compile(pattern, flags)
++
++    def to_info_dict(self) -> RegexInfoDict:
++        return {
++            "pattern": self.pattern.pattern,
++            "case_sensitive": self.case_sensitive,
++            **super().to_info_dict(),
++        }
++
++    def convert(
++        self, value: t.Any, param: Parameter | None, ctx: Context | None
++    ) -> str:
++        if isinstance(value, bytes):
++            value = STRING.convert(value, param, ctx)
++        elif not isinstance(value, str):
++            value = str(value)
++
++        if self.pattern.fullmatch(value) is not None:
++            return value
++
++        self.fail(
++            _("{value!r} does not match pattern {pattern!r}.").format(
++                value=value, pattern=self.pattern.pattern
++            ),
++            param,
++            ctx,
++        )
++
++    def __repr__(self) -> str:
++        return f"Regex({self.pattern.pattern!r})"
++
++
+ if t.TYPE_CHECKING:
+     # on Python 3.10 this will raise a TypeError
+ 

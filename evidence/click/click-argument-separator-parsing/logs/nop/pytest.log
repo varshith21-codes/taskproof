@@ -1,0 +1,159 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+........................................................................ [ 29%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 61%]
+....................................sssssssssssssssssssss............... [ 64%]
+...ss................................................................... [ 67%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+.......s...........FFFFFF.FFFFF......................................... [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 90%]
+........................................................................ [ 93%]
+........................................................................ [ 96%]
+........................................................................ [ 99%]
+.......................                                                  [100%]
+=================================== FAILURES ===================================
+_________________________ test_r1_comma_separated_ints _________________________
+tests/test_tp_argument_separator_parsing.py:8: in test_r1_comma_separated_ints
+    @click.argument("nums", type=int, separator=",")
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/decorators.py:346: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:3733: in __init__
+    super().__init__(param_decls, required=required, help=help, **attrs)
+E   TypeError: Parameter.__init__() got an unexpected keyword argument 'separator'
+________________________ test_r1_dash_separated_floats _________________________
+tests/test_tp_argument_separator_parsing.py:20: in test_r1_dash_separated_floats
+    @click.argument("vals", type=float, separator="-")
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/decorators.py:346: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:3733: in __init__
+    super().__init__(param_decls, required=required, help=help, **attrs)
+E   TypeError: Parameter.__init__() got an unexpected keyword argument 'separator'
+___________________ test_r2_single_value_no_separator_match ____________________
+tests/test_tp_argument_separator_parsing.py:32: in test_r2_single_value_no_separator_match
+    @click.argument("items", type=int, separator=",")
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/decorators.py:346: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:3733: in __init__
+    super().__init__(param_decls, required=required, help=help, **attrs)
+E   TypeError: Parameter.__init__() got an unexpected keyword argument 'separator'
+______________________ test_r2_single_string_no_separator ______________________
+tests/test_tp_argument_separator_parsing.py:44: in test_r2_single_string_no_separator
+    @click.argument("words", type=str, separator=";")
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/decorators.py:346: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:3733: in __init__
+    super().__init__(param_decls, required=required, help=help, **attrs)
+E   TypeError: Parameter.__init__() got an unexpected keyword argument 'separator'
+______________________ test_r3_type_conversion_error_int _______________________
+tests/test_tp_argument_separator_parsing.py:56: in test_r3_type_conversion_error_int
+    @click.argument("items", type=int, separator=",")
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/decorators.py:346: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:3733: in __init__
+    super().__init__(param_decls, required=required, help=help, **attrs)
+E   TypeError: Parameter.__init__() got an unexpected keyword argument 'separator'
+_____________________ test_r3_type_conversion_error_choice _____________________
+tests/test_tp_argument_separator_parsing.py:69: in test_r3_type_conversion_error_choice
+    @click.argument("items", type=click.Choice(["a", "b"]), separator="|")
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/decorators.py:346: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:3733: in __init__
+    super().__init__(param_decls, required=required, help=help, **attrs)
+E   TypeError: Parameter.__init__() got an unexpected keyword argument 'separator'
+_______________________ test_r4_separator_none_behavior ________________________
+tests/test_tp_argument_separator_parsing.py:93: in test_r4_separator_none_behavior
+    @click.argument("items", type=int, separator=None)
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/decorators.py:346: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:3733: in __init__
+    super().__init__(param_decls, required=required, help=help, **attrs)
+E   TypeError: Parameter.__init__() got an unexpected keyword argument 'separator'
+_________________ test_r5_empty_string_with_separator_optional _________________
+tests/test_tp_argument_separator_parsing.py:105: in test_r5_empty_string_with_separator_optional
+    @click.argument("items", type=str, separator=",", required=False)
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/decorators.py:346: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:3733: in __init__
+    super().__init__(param_decls, required=required, help=help, **attrs)
+E   TypeError: Parameter.__init__() got an unexpected keyword argument 'separator'
+______________ test_r5_empty_string_with_separator_optional_pipe _______________
+tests/test_tp_argument_separator_parsing.py:117: in test_r5_empty_string_with_separator_optional_pipe
+    @click.argument("items", type=str, separator="|", required=False)
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/decorators.py:346: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:3733: in __init__
+    super().__init__(param_decls, required=required, help=help, **attrs)
+E   TypeError: Parameter.__init__() got an unexpected keyword argument 'separator'
+_______________________ test_r6_multicharacter_separator _______________________
+tests/test_tp_argument_separator_parsing.py:129: in test_r6_multicharacter_separator
+    @click.argument("items", type=str, separator="::")
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/decorators.py:346: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:3733: in __init__
+    super().__init__(param_decls, required=required, help=help, **attrs)
+E   TypeError: Parameter.__init__() got an unexpected keyword argument 'separator'
+___________________________ test_r6_space_separator ____________________________
+tests/test_tp_argument_separator_parsing.py:141: in test_r6_space_separator
+    @click.argument("items", type=int, separator=" ")
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/decorators.py:346: in decorator
+    _param_memo(f, cls(param_decls, **attrs))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:3733: in __init__
+    super().__init__(param_decls, required=required, help=help, **attrs)
+E   TypeError: Parameter.__init__() got an unexpected keyword argument 'separator'
+=========================== short test summary info ============================
+FAILED tests/test_tp_argument_separator_parsing.py::test_r1_comma_separated_ints
+FAILED tests/test_tp_argument_separator_parsing.py::test_r1_dash_separated_floats
+FAILED tests/test_tp_argument_separator_parsing.py::test_r2_single_value_no_separator_match
+FAILED tests/test_tp_argument_separator_parsing.py::test_r2_single_string_no_separator
+FAILED tests/test_tp_argument_separator_parsing.py::test_r3_type_conversion_error_int
+FAILED tests/test_tp_argument_separator_parsing.py::test_r3_type_conversion_error_choice
+FAILED tests/test_tp_argument_separator_parsing.py::test_r4_separator_none_behavior
+FAILED tests/test_tp_argument_separator_parsing.py::test_r5_empty_string_with_separator_optional
+FAILED tests/test_tp_argument_separator_parsing.py::test_r5_empty_string_with_separator_optional_pipe
+FAILED tests/test_tp_argument_separator_parsing.py::test_r6_multicharacter_separator
+FAILED tests/test_tp_argument_separator_parsing.py::test_r6_space_separator
+11 failed, 2435 passed, 24 skipped, 31000 deselected, 1 xfailed in 4.24s

@@ -1,0 +1,121 @@
+{
+  "slug": "commandcollection-prefix-disambiguation",
+  "area": "core.py:CommandCollection",
+  "axis": "lookup-dispatch",
+  "idea": "Add support for command name prefixes with automatic disambiguation when the same command name exists in multiple merged sources.",
+  "proposal": {
+    "title": "Add prefix matching with cross-source disambiguation to CommandCollection",
+    "slug": "commandcollection-prefix-disambiguation",
+    "summary": "CommandCollection gains an opt-in allow_prefixes parameter enabling partial command name matching across merged sources. When a prefix matches commands in multiple sources, a clear error identifies the conflicting sources.",
+    "public_api": [
+      "CommandCollection.__init__(self, name: str | None = None, sources: list[Group] | None = None, *, allow_prefixes: bool = False, **kwargs: t.Any) -> None"
+    ],
+    "touched_symbols": [
+      "CommandCollection.__init__",
+      "CommandCollection.get_command",
+      "CommandCollection.list_commands"
+    ],
+    "novelty_probes": [
+      "allow_prefixes",
+      "prefix matching",
+      "cross-source disambiguation",
+      "source qualification",
+      "ambiguous prefix"
+    ],
+    "requirements": [
+      "Default behavior (allow_prefixes=False) is identical to current CommandCollection: no prefix matching, exact command names required.",
+      "When allow_prefixes=True, entering a unique prefix of any command across all sources invokes that command, matching Group's existing prefix logic.",
+      "When a prefix matches commands in multiple sources, get_command raises NoSuchCommand with a message listing each source and the matching command names.",
+      "When a prefix is ambiguous within a single source (matches multiple commands in that source), the existing Group prefix ambiguity error is raised.",
+      "The source:command syntax (e.g., 'source1:build') works as an escape hatch to explicitly select a source when prefixes are ambiguous.",
+      "list_commands returns full command names from all sources regardless of allow_prefixes setting, preserving current behavior."
+    ]
+  },
+  "spec": {
+    "title": "Add prefix matching with cross-source disambiguation to CommandCollection",
+    "background": "CommandCollection is a Group subclass that flattens commands from multiple source Groups. Currently it only matches exact command names: get_command checks the collection itself, then each source in order, returning the first exact match. list_commands returns a sorted union of all command names from the collection and its sources. Group (the parent class) supports prefix matching for its own commands when invoked directly.",
+    "summary": "Add an opt-in allow_prefixes parameter to CommandCollection.__init__. When enabled, get_command performs prefix matching across all sources. A unique prefix across all sources invokes the matching command. If a prefix matches commands in multiple sources, NoSuchCommand is raised with a message identifying each source and its matching command(s). The source:command syntax explicitly selects a source. list_commands behavior is unchanged.",
+    "interface": [
+      "`click.CommandCollection` class defined in `src/click/core.py` and exported from `click`",
+      "`CommandCollection.__init__(self, name: str | None = None, sources: list[Group] | None = None, *, allow_prefixes: bool = False, **kwargs: t.Any) -> None`"
+    ],
+    "requirements": [
+      {
+        "id": "R1",
+        "text": "When allow_prefixes=False (default), CommandCollection behaves identically to the current implementation: get_command requires exact command names, no prefix matching occurs, and the source:command syntax is not recognized.",
+        "example": "cc = CommandCollection(sources=[g1, g2], allow_prefixes=False); cc.get_command(ctx, 'bu') returns None when 'build' exists"
+      },
+      {
+        "id": "R2",
+        "text": "When allow_prefixes=True, get_command matches a unique prefix across all sources. The prefix is matched against commands in the collection itself first, then each source in order. A prefix that matches exactly one command across all sources returns that command.",
+        "example": "cc = CommandCollection(sources=[g1, g2], allow_prefixes=True); g1 has 'build', g2 has 'test'; cc.get_command(ctx, 'bu') returns the 'build' command from g1"
+      },
+      {
+        "id": "R3",
+        "text": "When allow_prefixes=True and a prefix matches commands in two or more sources, get_command raises NoSuchCommand. The error message lists each source by its name attribute and the matching command name(s) in that source, formatted as: \"Ambiguous prefix '{prefix}': matches {command} in source '{source_name}'\" for each source, joined by \", \".",
+        "example": "cc = CommandCollection(sources=[g1, g2], allow_prefixes=True); g1.name='src1' has 'build', g2.name='src2' has 'build'; cc.get_command(ctx, 'bu') raises NoSuchCommand(\"Ambiguous prefix 'bu': matches build in source 'src1', matches build in source 'src2'\")"
+      },
+      {
+        "id": "R4",
+        "text": "When allow_prefixes=True and a prefix matches multiple commands within a single source (including the collection itself), the existing Group prefix ambiguity error is raised (NoSuchCommand with message \"Ambiguous command '{prefix}': could be {cmd1}, {cmd2}, ...\"). This takes precedence over cross-source ambiguity.",
+        "example": "cc = CommandCollection(sources=[g1], allow_prefixes=True); g1 has 'build' and 'bundle'; cc.get_command(ctx, 'bu') raises NoSuchCommand(\"Ambiguous command 'bu': could be build, bundle\")"
+      },
+      {
+        "id": "R5",
+        "text": "When allow_prefixes=True, the source:command syntax explicitly selects a source. The source name is the source Group's name attribute. The prefix after the colon is matched only within that source. If the source name is not found, NoSuchCommand is raised with message \"No such source '{source_name}'\". If the prefix is ambiguous within that source, the Group ambiguity error is raised. If the prefix matches no command in that source, None is returned.",
+        "example": "cc = CommandCollection(sources=[g1, g2], allow_prefixes=True); g1.name='src1' has 'build'; cc.get_command(ctx, 'src1:bu') returns the 'build' command from g1"
+      },
+      {
+        "id": "R6",
+        "text": "list_commands returns the sorted list of full command names from the collection and all sources, regardless of the allow_prefixes setting. The return value is identical to the current implementation.",
+        "example": "cc = CommandCollection(sources=[g1, g2], allow_prefixes=True); g1 has 'build', g2 has 'test'; cc.list_commands(ctx) returns ['build', 'test']"
+      }
+    ],
+    "messages": [
+      "Ambiguous prefix '{prefix}': matches {command} in source '{source_name}'",
+      "No such source '{source_name}'"
+    ],
+    "constraints": [
+      "Existing behavior when allow_prefixes=False must be byte-for-byte identical to current implementation.",
+      "Source Groups must have a name attribute for cross-source disambiguation messages and source:command syntax; behavior with unnamed sources is undefined but must not crash.",
+      "The source:command syntax is only recognized when allow_prefixes=True.",
+      "Prefix matching follows Group's existing prefix matching rules (shortest unique prefix).",
+      "Commands defined directly on the CommandCollection instance (via @cc.command()) are checked before sources and participate in prefix matching and ambiguity detection.",
+      "No changes to list_commands behavior or return value."
+    ],
+    "example": "import click\n\ng1 = click.Group('src1')\n@g1.command()\ndef build(): pass\n\n@g1.command()\ndef bundle(): pass\n\ng2 = click.Group('src2')\n@g2.command()\ndef build(): pass\n\n@g2.command()\ndef test(): pass\n\ncc = click.CommandCollection(sources=[g1, g2], allow_prefixes=True)\n\n# Unique prefix across sources\ncmd = cc.get_command(ctx, 'te')  # returns 'test' from src2\n\n# Cross-source ambiguity\ncc.get_command(ctx, 'bu')  # raises NoSuchCommand: \"Ambiguous prefix 'bu': matches build in source 'src1', matches build in source 'src2'\"\n\n# Within-source ambiguity\ncc.get_command(ctx, 'bu')  # if only src1 existed: raises \"Ambiguous command 'bu': could be build, bundle\"\n\n# Escape hatch\ncmd = cc.get_command(ctx, 'src1:bu')  # returns 'build' from src1\n\n# list_commands unchanged\ncc.list_commands(ctx)  # ['build', 'bundle', 'test']"
+  },
+  "instruction": "# Add prefix matching with cross-source disambiguation to CommandCollection\n\nCommandCollection is a Group subclass that flattens commands from multiple source Groups. Currently it only matches exact command names: get_command checks the collection itself, then each source in order, returning the first exact match. list_commands returns a sorted union of all command names from the collection and its sources. Group (the parent class) supports prefix matching for its own commands when invoked directly.\n\n## What to build\n\nAdd an opt-in allow_prefixes parameter to CommandCollection.__init__. When enabled, get_command performs prefix matching across all sources. A unique prefix across all sources invokes the matching command. If a prefix matches commands in multiple sources, NoSuchCommand is raised with a message identifying each source and its matching command(s). The source:command syntax explicitly selects a source. list_commands behavior is unchanged.\n\n## Interface\n\n- `click.CommandCollection` class defined in `src/click/core.py` and exported from `click`\n- `CommandCollection.__init__(self, name: str | None = None, sources: list[Group] | None = None, *, allow_prefixes: bool = False, **kwargs: t.Any) -> None`\n\n## Requirements\n\n- **R1.** When allow_prefixes=False (default), CommandCollection behaves identically to the current implementation: get_command requires exact command names, no prefix matching occurs, and the source:command syntax is not recognized.\n  - Example: cc = CommandCollection(sources=[g1, g2], allow_prefixes=False); cc.get_command(ctx, 'bu') returns None when 'build' exists\n- **R2.** When allow_prefixes=True, get_command matches a unique prefix across all sources. The prefix is matched against commands in the collection itself first, then each source in order. A prefix that matches exactly one command across all sources returns that command.\n  - Example: cc = CommandCollection(sources=[g1, g2], allow_prefixes=True); g1 has 'build', g2 has 'test'; cc.get_command(ctx, 'bu') returns the 'build' command from g1\n- **R3.** When allow_prefixes=True and a prefix matches commands in two or more sources, get_command raises NoSuchCommand. The error message lists each source by its name attribute and the matching command name(s) in that source, formatted as: \"Ambiguous prefix '{prefix}': matches {command} in source '{source_name}'\" for each source, joined by \", \".\n  - Example: cc = CommandCollection(sources=[g1, g2], allow_prefixes=True); g1.name='src1' has 'build', g2.name='src2' has 'build'; cc.get_command(ctx, 'bu') raises NoSuchCommand(\"Ambiguous prefix 'bu': matches build in source 'src1', matches build in source 'src2'\")\n- **R4.** When allow_prefixes=True and a prefix matches multiple commands within a single source (including the collection itself), the existing Group prefix ambiguity error is raised (NoSuchCommand with message \"Ambiguous command '{prefix}': could be {cmd1}, {cmd2}, ...\"). This takes precedence over cross-source ambiguity.\n  - Example: cc = CommandCollection(sources=[g1], allow_prefixes=True); g1 has 'build' and 'bundle'; cc.get_command(ctx, 'bu') raises NoSuchCommand(\"Ambiguous command 'bu': could be build, bundle\")\n- **R5.** When allow_prefixes=True, the source:command syntax explicitly selects a source. The source name is the source Group's name attribute. The prefix after the colon is matched only within that source. If the source name is not found, NoSuchCommand is raised with message \"No such source '{source_name}'\". If the prefix is ambiguous within that source, the Group ambiguity error is raised. If the prefix matches no command in that source, None is returned.\n  - Example: cc = CommandCollection(sources=[g1, g2], allow_prefixes=True); g1.name='src1' has 'build'; cc.get_command(ctx, 'src1:bu') returns the 'build' command from g1\n- **R6.** list_commands returns the sorted list of full command names from the collection and all sources, regardless of the allow_prefixes setting. The return value is identical to the current implementation.\n  - Example: cc = CommandCollection(sources=[g1, g2], allow_prefixes=True); g1 has 'build', g2 has 'test'; cc.list_commands(ctx) returns ['build', 'test']\n\n## Messages\n\nUse these user-visible messages exactly:\n\n- `Ambiguous prefix '{prefix}': matches {command} in source '{source_name}'`\n- `No such source '{source_name}'`\n\n## Constraints\n\n- Existing behavior when allow_prefixes=False must be byte-for-byte identical to current implementation.\n- Source Groups must have a name attribute for cross-source disambiguation messages and source:command syntax; behavior with unnamed sources is undefined but must not crash.\n- The source:command syntax is only recognized when allow_prefixes=True.\n- Prefix matching follows Group's existing prefix matching rules (shortest unique prefix).\n- Commands defined directly on the CommandCollection instance (via @cc.command()) are checked before sources and participate in prefix matching and ambiguity detection.\n- No changes to list_commands behavior or return value.\n- The repository is checked out at `/app`. Change library code only; the existing tests must keep passing.\n- Do not add dependencies.\n\n## Example\n\n```python\nimport click\n\ng1 = click.Group('src1')\n@g1.command()\ndef build(): pass\n\n@g1.command()\ndef bundle(): pass\n\ng2 = click.Group('src2')\n@g2.command()\ndef build(): pass\n\n@g2.command()\ndef test(): pass\n\ncc = click.CommandCollection(sources=[g1, g2], allow_prefixes=True)\n\n# Unique prefix across sources\ncmd = cc.get_command(ctx, 'te')  # returns 'test' from src2\n\n# Cross-source ambiguity\ncc.get_command(ctx, 'bu')  # raises NoSuchCommand: \"Ambiguous prefix 'bu': matches build in source 'src1', matches build in source 'src2'\"\n\n# Within-source ambiguity\ncc.get_command(ctx, 'bu')  # if only src1 existed: raises \"Ambiguous command 'bu': could be build, bundle\"\n\n# Escape hatch\ncmd = cc.get_command(ctx, 'src1:bu')  # returns 'build' from src1\n\n# list_commands unchanged\ncc.list_commands(ctx)  # ['build', 'bundle', 'test']\n```\n",
+  "patch": "",
+  "patch2": "",
+  "tests": "",
+  "test_name": "",
+  "f2p": [],
+  "p2p_count": 0,
+  "status": "rejected",
+  "stage": "spec",
+  "reasons": [
+    "LLMError: no model answered for role 'solver': gemini:gemini-3.8-flash: network error: The read operation timed out | openrouter:nvidia/nemotron-3-ultra-550b-a55b:free: output limit reached after 414 visible tokens | gemini:gemini-3.5-flash: HTTP 503: [{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try  | gemini:gemini-3.5-flash: HTTP 503: [{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is current"
+  ],
+  "history": [
+    {
+      "stage": "novelty",
+      "ok": true,
+      "reason": "CommandCollection currently only supports exact command name matching across sources and does not implement prefix matching or cross-source disambiguation with an allow_prefixes parameter."
+    }
+  ],
+  "evidence": {
+    "novelty_hits": {},
+    "novelty_verdict": {
+      "exists": false,
+      "bug_fix": false,
+      "reason": "CommandCollection currently only supports exact command name matching across sources and does not implement prefix matching or cross-source disambiguation with an allow_prefixes parameter."
+    },
+    "seconds": 1525.0
+  },
+  "models": {
+    "proposer": "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+    "novelty_judge": "gemini:gemini-3.5-flash-lite",
+    "spec_writer": "nvidia:nvidia/nemotron-3-ultra-550b-a55b"
+  }
+}

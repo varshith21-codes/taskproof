@@ -77,6 +77,8 @@ def run_pytest(cfg):
     env = dict(os.environ)
     env.pop("PYTEST_ADDOPTS", None)
     env["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
+    # A fixed hash seed makes set ordering, and so failure messages, the same on every run.
+    env["PYTHONHASHSEED"] = "0"
     env["TP_REPORT_PATH"] = str(report)
     extra = [p for p in os.environ.get("TP_EXTRA_PYTHONPATH", "").split(os.pathsep) if p]
     env["PYTHONPATH"] = os.pathsep.join(extra + [str(GRADER_DIR)])

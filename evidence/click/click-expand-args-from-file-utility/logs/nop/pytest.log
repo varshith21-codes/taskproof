@@ -1,0 +1,273 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 22%]
+........................................................................ [ 25%]
+........................................................................ [ 28%]
+........................................................................ [ 31%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 48%]
+........................................................................ [ 51%]
+........................................................................ [ 54%]
+........................................................................ [ 57%]
+........................................................................ [ 60%]
+....................................sssssssssssssssssssss............... [ 63%]
+...ss................................................................... [ 66%]
+........................................................................ [ 68%]
+........................................................................ [ 71%]
+.......s...........FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF...... [ 74%]
+........................................................................ [ 77%]
+........................................................................ [ 80%]
+........................................................................ [ 83%]
+........................................................................ [ 86%]
+........................................................................ [ 89%]
+........................................................................ [ 91%]
+........................................................................ [ 94%]
+........................................................................ [ 97%]
+..........................................................               [100%]
+=================================== FAILURES ===================================
+________________________ test_r1_basic_expansion_at_end ________________________
+tests/test_tp_expand_args_from_file_utility.py:8: in test_r1_basic_expansion_at_end
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+_______________________ test_r1_basic_expansion_at_start _______________________
+tests/test_tp_expand_args_from_file_utility.py:18: in test_r1_basic_expansion_at_start
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+______________________ test_r1_basic_expansion_in_middle _______________________
+tests/test_tp_expand_args_from_file_utility.py:27: in test_r1_basic_expansion_in_middle
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+_________________ test_r1_multiple_expansions_different_files __________________
+tests/test_tp_expand_args_from_file_utility.py:36: in test_r1_multiple_expansions_different_files
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+__________________ test_r1_non_prefixed_args_preserved_order ___________________
+tests/test_tp_expand_args_from_file_utility.py:47: in test_r1_non_prefixed_args_preserved_order
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+_____________________ test_r2_shell_quoting_double_quotes ______________________
+tests/test_tp_expand_args_from_file_utility.py:56: in test_r2_shell_quoting_double_quotes
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+_____________________ test_r2_shell_quoting_single_quotes ______________________
+tests/test_tp_expand_args_from_file_utility.py:65: in test_r2_shell_quoting_single_quotes
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+___________________ test_r2_shell_quoting_backslash_escapes ____________________
+tests/test_tp_expand_args_from_file_utility.py:74: in test_r2_shell_quoting_backslash_escapes
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+_________________________ test_r2_mixed_quoting_styles _________________________
+tests/test_tp_expand_args_from_file_utility.py:83: in test_r2_mixed_quoting_styles
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+_____________________ test_r2_empty_file_removes_argument ______________________
+tests/test_tp_expand_args_from_file_utility.py:92: in test_r2_empty_file_removes_argument
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+________________ test_r2_whitespace_only_file_removes_argument _________________
+tests/test_tp_expand_args_from_file_utility.py:101: in test_r2_whitespace_only_file_removes_argument
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+________________ test_r2_newlines_in_file_treated_as_whitespace ________________
+tests/test_tp_expand_args_from_file_utility.py:110: in test_r2_newlines_in_file_treated_as_whitespace
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+________________ test_r3_file_not_found_raises_click_exception _________________
+tests/test_tp_expand_args_from_file_utility.py:119: in test_r3_file_not_found_raises_click_exception
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+_________________ test_r3_file_not_found_error_message_format __________________
+tests/test_tp_expand_args_from_file_utility.py:129: in test_r3_file_not_found_error_message_format
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+__________________ test_r4_custom_prefix_expands_correct_file __________________
+tests/test_tp_expand_args_from_file_utility.py:141: in test_r4_custom_prefix_expands_correct_file
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+_________________ test_r4_custom_prefix_ignores_default_prefix _________________
+tests/test_tp_expand_args_from_file_utility.py:150: in test_r4_custom_prefix_ignores_default_prefix
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+_____________________ test_r4_custom_prefix_multiple_chars _____________________
+tests/test_tp_expand_args_from_file_utility.py:159: in test_r4_custom_prefix_multiple_chars
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+___________ test_r4_default_prefix_still_works_when_custom_not_used ____________
+tests/test_tp_expand_args_from_file_utility.py:168: in test_r4_default_prefix_still_works_when_custom_not_used
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+______________ test_r5_nested_reference_not_expanded_recursively _______________
+tests/test_tp_expand_args_from_file_utility.py:177: in test_r5_nested_reference_not_expanded_recursively
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+___________ test_r5_nested_reference_with_custom_prefix_not_expanded ___________
+tests/test_tp_expand_args_from_file_utility.py:188: in test_r5_nested_reference_with_custom_prefix_not_expanded
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+______________________ test_r5_deeply_nested_not_expanded ______________________
+tests/test_tp_expand_args_from_file_utility.py:199: in test_r5_deeply_nested_not_expanded
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+__________________ test_r1_expansion_with_equals_in_arguments __________________
+tests/test_tp_expand_args_from_file_utility.py:212: in test_r1_expansion_with_equals_in_arguments
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+________________ test_r1_expansion_with_path_containing_spaces _________________
+tests/test_tp_expand_args_from_file_utility.py:221: in test_r1_expansion_with_path_containing_spaces
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+__________________ test_r1_expansion_relative_path_resolution __________________
+tests/test_tp_expand_args_from_file_utility.py:230: in test_r1_expansion_relative_path_resolution
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+_______________________ test_r1_expansion_absolute_path ________________________
+tests/test_tp_expand_args_from_file_utility.py:246: in test_r1_expansion_absolute_path
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+_________________ test_r2_expansion_with_tab_and_newline_mixed _________________
+tests/test_tp_expand_args_from_file_utility.py:255: in test_r2_expansion_with_tab_and_newline_mixed
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+________________ test_r2_expansion_multiple_spaces_between_args ________________
+tests/test_tp_expand_args_from_file_utility.py:264: in test_r2_expansion_multiple_spaces_between_args
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+__________________ test_r2_expansion_preserves_dashes_in_args __________________
+tests/test_tp_expand_args_from_file_utility.py:273: in test_r2_expansion_preserves_dashes_in_args
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+________________ test_r2_expansion_with_special_chars_in_quotes ________________
+tests/test_tp_expand_args_from_file_utility.py:282: in test_r2_expansion_with_special_chars_in_quotes
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+____________ test_r2_expansion_backslash_preserved_in_single_quotes ____________
+tests/test_tp_expand_args_from_file_utility.py:291: in test_r2_expansion_backslash_preserved_in_single_quotes
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+___________ test_r2_expansion_backslash_interpreted_in_double_quotes ___________
+tests/test_tp_expand_args_from_file_utility.py:300: in test_r2_expansion_backslash_interpreted_in_double_quotes
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+___________________ test_r2_expansion_empty_string_in_quotes ___________________
+tests/test_tp_expand_args_from_file_utility.py:311: in test_r2_expansion_empty_string_in_quotes
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+_________________ test_r2_expansion_file_with_unicode_content __________________
+tests/test_tp_expand_args_from_file_utility.py:320: in test_r2_expansion_file_with_unicode_content
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+_________________ test_r2_expansion_file_with_trailing_newline _________________
+tests/test_tp_expand_args_from_file_utility.py:329: in test_r2_expansion_file_with_trailing_newline
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+_____________ test_r2_expansion_file_with_dollar_sign_not_expanded _____________
+tests/test_tp_expand_args_from_file_utility.py:338: in test_r2_expansion_file_with_dollar_sign_not_expanded
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+________________ test_r1_expansion_multiple_at_files_same_file _________________
+tests/test_tp_expand_args_from_file_utility.py:348: in test_r1_expansion_multiple_at_files_same_file
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+______________________ test_r1_expansion_empty_args_list _______________________
+tests/test_tp_expand_args_from_file_utility.py:357: in test_r1_expansion_empty_args_list
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+______________________ test_r1_expansion_no_prefixed_args ______________________
+tests/test_tp_expand_args_from_file_utility.py:364: in test_r1_expansion_no_prefixed_args
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+___________ test_r4_expansion_custom_prefix_empty_string_not_allowed ___________
+tests/test_tp_expand_args_from_file_utility.py:371: in test_r4_expansion_custom_prefix_empty_string_not_allowed
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+___________ test_r5_expansion_file_with_only_prefix_char_in_content ____________
+tests/test_tp_expand_args_from_file_utility.py:381: in test_r5_expansion_file_with_only_prefix_char_in_content
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+_____________ test_r3_expansion_file_not_found_with_custom_prefix ______________
+tests/test_tp_expand_args_from_file_utility.py:391: in test_r3_expansion_file_not_found_with_custom_prefix
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+_________________ test_r2_expansion_with_complex_quoting_mixed _________________
+tests/test_tp_expand_args_from_file_utility.py:401: in test_r2_expansion_with_complex_quoting_mixed
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+___________________ test_r1_expansion_at_different_positions ___________________
+tests/test_tp_expand_args_from_file_utility.py:416: in test_r1_expansion_at_different_positions
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+__________ test_r1_expansion_prefix_only_argument_treated_as_literal ___________
+tests/test_tp_expand_args_from_file_utility.py:429: in test_r1_expansion_prefix_only_argument_treated_as_literal
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+__________ test_r1_expansion_prefix_only_argument_with_custom_prefix ___________
+tests/test_tp_expand_args_from_file_utility.py:436: in test_r1_expansion_prefix_only_argument_with_custom_prefix
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+_______ test_r1_expansion_prefix_only_argument_mixed_with_real_expansion _______
+tests/test_tp_expand_args_from_file_utility.py:443: in test_r1_expansion_prefix_only_argument_mixed_with_real_expansion
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+__________ test_r1_expansion_prefix_only_argument_not_empty_filename ___________
+tests/test_tp_expand_args_from_file_utility.py:452: in test_r1_expansion_prefix_only_argument_not_empty_filename
+    from click.utils import expand_args_from_file
+E   ImportError: cannot import name 'expand_args_from_file' from 'click.utils' (/app/src/click/utils.py)
+=========================== short test summary info ============================
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r1_basic_expansion_at_end
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r1_basic_expansion_at_start
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r1_basic_expansion_in_middle
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r1_multiple_expansions_different_files
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r1_non_prefixed_args_preserved_order
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r2_shell_quoting_double_quotes
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r2_shell_quoting_single_quotes
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r2_shell_quoting_backslash_escapes
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r2_mixed_quoting_styles
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r2_empty_file_removes_argument
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r2_whitespace_only_file_removes_argument
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r2_newlines_in_file_treated_as_whitespace
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r3_file_not_found_raises_click_exception
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r3_file_not_found_error_message_format
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r4_custom_prefix_expands_correct_file
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r4_custom_prefix_ignores_default_prefix
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r4_custom_prefix_multiple_chars
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r4_default_prefix_still_works_when_custom_not_used
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r5_nested_reference_not_expanded_recursively
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r5_nested_reference_with_custom_prefix_not_expanded
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r5_deeply_nested_not_expanded
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r1_expansion_with_equals_in_arguments
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r1_expansion_with_path_containing_spaces
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r1_expansion_relative_path_resolution
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r1_expansion_absolute_path
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r2_expansion_with_tab_and_newline_mixed
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r2_expansion_multiple_spaces_between_args
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r2_expansion_preserves_dashes_in_args
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r2_expansion_with_special_chars_in_quotes
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r2_expansion_backslash_preserved_in_single_quotes
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r2_expansion_backslash_interpreted_in_double_quotes
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r2_expansion_empty_string_in_quotes
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r2_expansion_file_with_unicode_content
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r2_expansion_file_with_trailing_newline
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r2_expansion_file_with_dollar_sign_not_expanded
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r1_expansion_multiple_at_files_same_file
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r1_expansion_empty_args_list
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r1_expansion_no_prefixed_args
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r4_expansion_custom_prefix_empty_string_not_allowed
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r5_expansion_file_with_only_prefix_char_in_content
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r3_expansion_file_not_found_with_custom_prefix
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r2_expansion_with_complex_quoting_mixed
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r1_expansion_at_different_positions
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r1_expansion_prefix_only_argument_treated_as_literal
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r1_expansion_prefix_only_argument_with_custom_prefix
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r1_expansion_prefix_only_argument_mixed_with_real_expansion
+FAILED tests/test_tp_expand_args_from_file_utility.py::test_r1_expansion_prefix_only_argument_not_empty_filename
+47 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 4.16s

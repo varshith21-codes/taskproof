@@ -1,0 +1,31 @@
+{
+ "mode": "full",
+ "reward": 1.0,
+ "error": null,
+ "pytest_exit": 0,
+ "seconds": 6.34,
+ "fail_to_pass": {
+  "total": 11,
+  "passed": 11,
+  "failing": []
+ },
+ "pass_to_pass": {
+  "total": 2434,
+  "failed": 0,
+  "failing": []
+ },
+ "failures": {},
+ "outcomes": {
+  "tests/test_tp_argument_separator_parsing.py::test_r1_comma_separated_ints": "passed",
+  "tests/test_tp_argument_separator_parsing.py::test_r1_dash_separated_floats": "passed",
+  "tests/test_tp_argument_separator_parsing.py::test_r2_single_string_no_separator": "passed",
+  "tests/test_tp_argument_separator_parsing.py::test_r2_single_value_no_separator_match": "passed",
+  "tests/test_tp_argument_separator_parsing.py::test_r3_type_conversion_error_choice": "passed",
+  "tests/test_tp_argument_separator_parsing.py::test_r3_type_conversion_error_int": "passed",
+  "tests/test_tp_argument_separator_parsing.py::test_r4_separator_none_behavior": "passed",
+  "tests/test_tp_argument_separator_parsing.py::test_r5_empty_string_with_separator_optional": "passed",
+  "tests/test_tp_argument_separator_parsing.py::test_r5_empty_string_with_separator_optional_pipe": "passed",
+  "tests/test_tp_argument_separator_parsing.py::test_r6_multicharacter_separator": "passed",
+  "tests/test_tp_argument_separator_parsing.py::test_r6_space_separator": "passed"
+ }
+}
