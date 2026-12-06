@@ -1,0 +1,174 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..65ac889 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -22,6 +22,7 @@ from .decorators import custom_version_option as custom_version_option
+ from .decorators import group as group
+ from .decorators import help_option as help_option
+ from .decorators import make_pass_decorator as make_pass_decorator
++from .decorators import mutually_exclusive as mutually_exclusive
+ from .decorators import option as option
+ from .decorators import pass_context as pass_context
+ from .decorators import pass_obj as pass_obj
+diff --git a/src/click/decorators.py b/src/click/decorators.py
+index 0c7b6c4..d2678d4 100644
+--- a/src/click/decorators.py
++++ b/src/click/decorators.py
+@@ -11,6 +11,8 @@ from .core import Context
+ from .core import Group
+ from .core import Option
+ from .core import Parameter
++from .core import ParameterSource
++from .exceptions import UsageError
+ from .globals import get_current_context
+ from .utils import echo
+ 
+@@ -130,6 +132,130 @@ def pass_meta_key(
+     return decorator
+ 
+ 
++def _mutually_exclusive_parameter_source(
++    ctx: Context, param: Parameter
++) -> ParameterSource:
++    source = ctx.get_parameter_source(param.name)
++
++    if source is ParameterSource.DEFAULT:
++        # Normally consume_value records these sources. Resolve them again as a
++        # fallback so environment and default-map values cannot be mistaken for
++        # ordinary defaults. Use ``is not None`` because false-y values count.
++        if param.value_from_envvar(ctx) is not None:
++            return ParameterSource.ENVIRONMENT
++
++        if param.envvar is None and param.name is not None:
++            import os
++
++            # Environment values supplied for a group member still count as
++            # explicit input when the member has no separately declared
++            # envvar. Check membership so an explicitly empty value counts.
++            if param.name.upper() in os.environ:
++                return ParameterSource.ENVIRONMENT
++
++        if ctx.lookup_default(param.name) is not None:
++            return ParameterSource.DEFAULT_MAP
++
++    return source
++
++
++def _mutually_exclusive_parameter_spec(param: Parameter) -> str:
++    if param.opts:
++        return param.opts[0]
++
++    return param.human_readable_name
++
++
++def _check_mutually_exclusive(
++    ctx: Context, groups: list[tuple[Parameter, ...]]
++) -> None:
++    for group in groups:
++        supplied = [
++            param
++            for param in group
++            if _mutually_exclusive_parameter_source(ctx, param)
++            is not ParameterSource.DEFAULT
++        ]
++
++        if len(supplied) > 1:
++            specs = ", ".join(
++                _mutually_exclusive_parameter_spec(param) for param in supplied
++            )
++            raise UsageError(f"Mutually exclusive parameters: {specs}")
++
++
++def _install_mutually_exclusive(
++    cmd: Command, param_names: tuple[str, ...]
++) -> None:
++    params = {param.name: param for param in cmd.params}
++    missing = [name for name in param_names if name not in params]
++
++    if missing:
++        raise ValueError(
++            "Mutually exclusive group references unknown parameter(s):"
++            f" {', '.join(missing)}"
++        )
++
++    group = tuple(params[name] for name in param_names)
++    groups: list[tuple[Parameter, ...]] | None = getattr(
++        cmd, "_mutually_exclusive_groups", None
++    )
++
++    if groups is None:
++        groups = []
++        cmd._mutually_exclusive_groups = groups  # type: ignore[attr-defined]
++        callback = cmd.callback
++
++        def new_callback(*args: t.Any, **kwargs: t.Any) -> t.Any:
++            _check_mutually_exclusive(get_current_context(), groups)
++
++            if callback is not None:
++                return callback(*args, **kwargs)
++
++            return None
++
++        if callback is not None:
++            update_wrapper(new_callback, callback)
++
++        cmd.callback = new_callback
++
++    groups.append(group)
++
++
++def mutually_exclusive(*param_names: str) -> t.Callable[[FC], FC]:
++    """Declare parameters that cannot be supplied together.
++
++    Ordinary default values do not conflict. Names refer to each
++    parameter's :attr:`Parameter.name` and are validated when the command
++    is constructed, or immediately when decorating an existing command.
++    """
++    if len(param_names) < 2:
++        raise ValueError(
++            "A mutually exclusive group requires at least two parameter names."
++        )
++
++    if any(not isinstance(name, str) or not name for name in param_names):
++        raise ValueError(
++            "Mutually exclusive parameter names must be non-empty strings."
++        )
++
++    if len(set(param_names)) != len(param_names):
++        raise ValueError("Mutually exclusive parameter names must be unique.")
++
++    def decorator(f: FC) -> FC:
++        if isinstance(f, Command):
++            _install_mutually_exclusive(f, param_names)
++        else:
++            if not hasattr(f, "__click_mutually_exclusive__"):
++                f.__click_mutually_exclusive__ = []  # type: ignore
++
++            f.__click_mutually_exclusive__.append(param_names)  # type: ignore
++
++        return f
++
++    return decorator
++
++
+ CmdType = t.TypeVar("CmdType", bound=Command)
+ 
+ 
+@@ -247,6 +373,17 @@ def command(
+ 
+         cmd = cls(name=cmd_name, callback=f, params=params, **attrs)
+         cmd.__doc__ = f.__doc__
++
++        try:
++            mutually_exclusive_groups = f.__click_mutually_exclusive__  # type: ignore
++        except AttributeError:
++            pass
++        else:
++            del f.__click_mutually_exclusive__  # type: ignore
++
++            for param_names in mutually_exclusive_groups:
++                _install_mutually_exclusive(cmd, param_names)
++
+         return cmd
+ 
+     if func is not None:

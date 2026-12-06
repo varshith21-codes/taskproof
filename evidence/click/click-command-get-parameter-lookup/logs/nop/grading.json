@@ -1,0 +1,64 @@
+{
+ "mode": "full",
+ "reward": 0.0,
+ "error": null,
+ "pytest_exit": 1,
+ "seconds": 6.89,
+ "fail_to_pass": {
+  "total": 14,
+  "passed": 0,
+  "failing": [
+   "tests/test_tp_command_get_parameter_lookup.py::test_r1_argument_destination_name_lookup",
+   "tests/test_tp_command_get_parameter_lookup.py::test_r1_destination_name_lookup",
+   "tests/test_tp_command_get_parameter_lookup.py::test_r2_multiple_aliases_lookup",
+   "tests/test_tp_command_get_parameter_lookup.py::test_r2_option_spelling_lookup",
+   "tests/test_tp_command_get_parameter_lookup.py::test_r3_case_sensitive_matching",
+   "tests/test_tp_command_get_parameter_lookup.py::test_r3_exact_string_matching",
+   "tests/test_tp_command_get_parameter_lookup.py::test_r4_explicit_help_still_found",
+   "tests/test_tp_command_get_parameter_lookup.py::test_r4_no_automatic_help_exposure",
+   "tests/test_tp_command_get_parameter_lookup.py::test_r4_no_fallback_to_help_option_attribute",
+   "tests/test_tp_command_get_parameter_lookup.py::test_r5_bytes_and_container_raises_typeerror",
+   "tests/test_tp_command_get_parameter_lookup.py::test_r5_non_string_raises_typeerror",
+   "tests/test_tp_command_get_parameter_lookup.py::test_r6_lookup_does_not_modify_parameter_attributes",
+   "tests/test_tp_command_get_parameter_lookup.py::test_r6_readonly_no_side_effects_on_invoke",
+   "tests/test_tp_command_get_parameter_lookup.py::test_r6_readonly_no_side_effects_on_parsing"
+  ]
+ },
+ "pass_to_pass": {
+  "total": 2434,
+  "failed": 0,
+  "failing": []
+ },
+ "failures": {
+  "tests/test_tp_command_get_parameter_lookup.py::test_r1_destination_name_lookup": "tests/test_tp_command_get_parameter_lookup.py:15: in test_r1_destination_name_lookup\n    assert command.get_parameter(\"value\") is first\n           ^^^^^^^^^^^^^^^^^^^^^\nE   AttributeError: 'Command' object has no attribute 'get_parameter'. Did you mean: 'get_params'?",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r1_argument_destination_name_lookup": "tests/test_tp_command_get_parameter_lookup.py:25: in test_r1_argument_destination_name_lookup\n    assert command.get_parameter(\"input_file\") is arg\n           ^^^^^^^^^^^^^^^^^^^^^\nE   AttributeError: 'Command' object has no attribute 'get_parameter'. Did you mean: 'get_params'?",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r2_option_spelling_lookup": "tests/test_tp_command_get_parameter_lookup.py:34: in test_r2_option_spelling_lookup\n    assert command.get_parameter(\"--verbose\") is opt\n           ^^^^^^^^^^^^^^^^^^^^^\nE   AttributeError: 'Command' object has no attribute 'get_parameter'. Did you mean: 'get_params'?",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r2_multiple_aliases_lookup": "tests/test_tp_command_get_parameter_lookup.py:45: in test_r2_multiple_aliases_lookup\n    assert command.get_parameter(\"--output\") is opt\n           ^^^^^^^^^^^^^^^^^^^^^\nE   AttributeError: 'Command' object has no attribute 'get_parameter'. Did you mean: 'get_params'?",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r3_exact_string_matching": "tests/test_tp_command_get_parameter_lookup.py:56: in test_r3_exact_string_matching\n    assert command.get_parameter(\"--fo\") is None\n           ^^^^^^^^^^^^^^^^^^^^^\nE   AttributeError: 'Command' object has no attribute 'get_parameter'. Did you mean: 'get_params'?",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r3_case_sensitive_matching": "tests/test_tp_command_get_parameter_lookup.py:71: in test_r3_case_sensitive_matching\n    assert command.get_parameter(\"--case-sensitive\") is None\n           ^^^^^^^^^^^^^^^^^^^^^\nE   AttributeError: 'Command' object has no attribute 'get_parameter'. Did you mean: 'get_params'?",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r4_no_automatic_help_exposure": "tests/test_tp_command_get_parameter_lookup.py:80: in test_r4_no_automatic_help_exposure\n    assert command.get_parameter(\"--help\") is None\n           ^^^^^^^^^^^^^^^^^^^^^\nE   AttributeError: 'Command' object has no attribute 'get_parameter'. Did you mean: 'get_params'?",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r4_explicit_help_still_found": "tests/test_tp_command_get_parameter_lookup.py:89: in test_r4_explicit_help_still_found\n    assert command.get_parameter(\"--help\") is help_opt\n           ^^^^^^^^^^^^^^^^^^^^^\nE   AttributeError: 'Command' object has no attribute 'get_parameter'. Did you mean: 'get_params'?",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r5_non_string_raises_typeerror": "tests/test_tp_command_get_parameter_lookup.py:98: in test_r5_non_string_raises_typeerror\n    command.get_parameter(None)\n    ^^^^^^^^^^^^^^^^^^^^^\nE   AttributeError: 'Command' object has no attribute 'get_parameter'. Did you mean: 'get_params'?",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r5_bytes_and_container_raises_typeerror": "tests/test_tp_command_get_parameter_lookup.py:110: in test_r5_bytes_and_container_raises_typeerror\n    command.get_parameter(b\"--option\")\n    ^^^^^^^^^^^^^^^^^^^^^\nE   AttributeError: 'Command' object has no attribute 'get_parameter'. Did you mean: 'get_params'?",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r6_readonly_no_side_effects_on_invoke": "tests/test_tp_command_get_parameter_lookup.py:125: in test_r6_readonly_no_side_effects_on_invoke\n    cli.get_parameter(\"nonexistent\")\n    ^^^^^^^^^^^^^^^^^\nE   AttributeError: 'Command' object has no attribute 'get_parameter'. Did you mean: 'get_params'?",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r6_readonly_no_side_effects_on_parsing": "tests/test_tp_command_get_parameter_lookup.py:146: in test_r6_readonly_no_side_effects_on_parsing\n    param = cli.get_parameter(\"count\")\n            ^^^^^^^^^^^^^^^^^\nE   AttributeError: 'Command' object has no attribute 'get_parameter'. Did you mean: 'get_params'?",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r4_no_fallback_to_help_option_attribute": "tests/test_tp_command_get_parameter_lookup.py:162: in test_r4_no_fallback_to_help_option_attribute\n    assert c.get_parameter(\"--help\") is None\n           ^^^^^^^^^^^^^^^\nE   AttributeError: 'Command' object has no attribute 'get_parameter'. Did you mean: 'get_params'?",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r6_lookup_does_not_modify_parameter_attributes": "tests/test_tp_command_get_parameter_lookup.py:171: in test_r6_lookup_does_not_modify_parameter_attributes\n    c.get_parameter(\"verbose\")\n    ^^^^^^^^^^^^^^^\nE   AttributeError: 'Command' object has no attribute 'get_parameter'. Did you mean: 'get_params'?"
+ },
+ "outcomes": {
+  "tests/test_tp_command_get_parameter_lookup.py::test_r1_argument_destination_name_lookup": "failed",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r1_destination_name_lookup": "failed",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r2_multiple_aliases_lookup": "failed",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r2_option_spelling_lookup": "failed",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r3_case_sensitive_matching": "failed",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r3_exact_string_matching": "failed",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r4_explicit_help_still_found": "failed",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r4_no_automatic_help_exposure": "failed",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r4_no_fallback_to_help_option_attribute": "failed",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r5_bytes_and_container_raises_typeerror": "failed",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r5_non_string_raises_typeerror": "failed",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r6_lookup_does_not_modify_parameter_attributes": "failed",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r6_readonly_no_side_effects_on_invoke": "failed",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r6_readonly_no_side_effects_on_parsing": "failed"
+ }
+}

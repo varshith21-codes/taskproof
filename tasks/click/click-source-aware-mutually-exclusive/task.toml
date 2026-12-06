@@ -1,0 +1,45 @@
+schema_version = "1.4"
+
+[task]
+name = "taskproof/click-source-aware-mutually-exclusive"
+description = "Add source-aware mutually exclusive parameter groups"
+authors = [{ name = "taskproof" }]
+keywords = ["click", "python", "feature", "cross-parameter-rules"]
+
+[metadata]
+base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+repository = "https://github.com/pallets/click"
+repo = "pallets/click"
+release = "8.5.1"
+license = "BSD-3-Clause"
+category = "feature"
+language = "python"
+test_runner = "pytest"
+difficulty = "hard"
+difficulty_explanation = "102 added lines in 2 file(s), 6 requirements, 16 feature tests; score 7.5 = added/40 + files + requirements/2 (easy < 3.5 <= medium < 5.5 <= hard)"
+axis = "cross-parameter-rules"
+area = "decorators.py"
+requirements = 6
+fail_to_pass = 16
+pass_to_pass = 2434
+reference_solutions = 1
+generator = "taskproof 0.1.0"
+models = { ablator = "bedrock:deepseek.v3.2", novelty_judge = "bedrock:deepseek.v3.2", proposer = "bedrock:global.moonshotai.kimi-k3.1", solver = "bedrock:global.moonshotai.kimi-k3.1", solver_alt = "bedrock:deepseek.v3.2", spec_writer = "bedrock:global.moonshotai.kimi-k3.1", test_writer = "bedrock:qwen.qwen3-coder-480b-a35b-v1:0" }
+
+# The grader needs the agent's working tree, so it runs in the agent's container,
+# as Harbor's own feature-task example does. Before grading it resets the repository's
+# tests and pytest configuration to the base commit.
+[metadata.harbor.lint]
+ignore = ["shared-verifier"]
+
+[verifier]
+timeout_sec = 900.0
+
+[agent]
+timeout_sec = 3600.0
+
+[environment]
+build_timeout_sec = 1200.0
+cpus = 2
+memory_mb = 4096
+storage_mb = 10240

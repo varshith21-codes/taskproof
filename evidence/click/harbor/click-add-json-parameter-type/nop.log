@@ -1,0 +1,29 @@
+Tip: There are many benchmarks available in Harbor's registry.
+Run `harbor datasets list` to see all available datasets.
+
+  1/1 Mean: 0.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:00:21 0:00:00
+adhoc • nop
+┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┓
+┃ Trials ┃ Exceptions ┃  Mean ┃
+┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━┩
+│      1 │          0 │ 0.000 │
+└────────┴────────────┴───────┘
+
+┏━━━━━━━━┳━━━━━━━┓
+┃ Reward ┃ Count ┃
+┡━━━━━━━━╇━━━━━━━┩
+│ 0.0    │     1 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 21s
+Results written to 
+/home/runner/work/taskproof/taskproof/jobs/click-add-json-parameter-type/nop/202
+6-12-06__16-59-11/result.json
+Inspect results by running `harbor view 
+/home/runner/work/taskproof/taskproof/jobs/click-add-json-parameter-type/nop`
+Share results by running `harbor upload 
+/home/runner/work/taskproof/taskproof/jobs/click-add-json-parameter-type/nop/202
+6-12-06__16-59-11`
+
+

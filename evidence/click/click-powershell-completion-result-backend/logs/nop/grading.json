@@ -1,0 +1,67 @@
+{
+ "mode": "full",
+ "reward": 0.0,
+ "error": null,
+ "pytest_exit": 1,
+ "seconds": 7.09,
+ "fail_to_pass": {
+  "total": 15,
+  "passed": 0,
+  "failing": [
+   "tests/test_tp_powershell_completion_result_backend.py::test_r1_registration_and_dispatch",
+   "tests/test_tp_powershell_completion_result_backend.py::test_r1_shell_complete_source_and_complete",
+   "tests/test_tp_powershell_completion_result_backend.py::test_r2_get_completion_args_parsing",
+   "tests/test_tp_powershell_completion_result_backend.py::test_r2_get_completion_args_with_quoted_program_name",
+   "tests/test_tp_powershell_completion_result_backend.py::test_r2_source_script_content",
+   "tests/test_tp_powershell_completion_result_backend.py::test_r2_source_script_with_special_chars_in_prog_name",
+   "tests/test_tp_powershell_completion_result_backend.py::test_r3_format_completion_file_and_dir_types",
+   "tests/test_tp_powershell_completion_result_backend.py::test_r3_format_completion_missing_or_empty_help",
+   "tests/test_tp_powershell_completion_result_backend.py::test_r3_format_completion_plain_type",
+   "tests/test_tp_powershell_completion_result_backend.py::test_r4_format_completion_deterministic_output",
+   "tests/test_tp_powershell_completion_result_backend.py::test_r4_format_completion_special_characters",
+   "tests/test_tp_powershell_completion_result_backend.py::test_r5_complete_empty_candidates",
+   "tests/test_tp_powershell_completion_result_backend.py::test_r5_complete_multiple_candidates",
+   "tests/test_tp_powershell_completion_result_backend.py::test_r6_complete_propagates_value_error",
+   "tests/test_tp_powershell_completion_result_backend.py::test_r6_format_completion_unsupported_type"
+  ]
+ },
+ "pass_to_pass": {
+  "total": 2434,
+  "failed": 0,
+  "failing": []
+ },
+ "failures": {
+  "tests/test_tp_powershell_completion_result_backend.py::test_r1_registration_and_dispatch": "tests/test_tp_powershell_completion_result_backend.py:10: in test_r1_registration_and_dispatch\n    from click.shell_completion import get_completion_class, PowerShellResultComplete\nE   ImportError: cannot import name 'PowerShellResultComplete' from 'click.shell_completion' (/app/src/click/shell_completion.py)",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r1_shell_complete_source_and_complete": "tests/test_tp_powershell_completion_result_backend.py:35: in test_r1_shell_complete_source_and_complete\n    assert exit_code == 0\nE   assert 1 == 0",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r2_source_script_content": "tests/test_tp_powershell_completion_result_backend.py:43: in test_r2_source_script_content\n    from click.shell_completion import PowerShellResultComplete\nE   ImportError: cannot import name 'PowerShellResultComplete' from 'click.shell_completion' (/app/src/click/shell_completion.py)",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r2_source_script_with_special_chars_in_prog_name": "tests/test_tp_powershell_completion_result_backend.py:65: in test_r2_source_script_with_special_chars_in_prog_name\n    from click.shell_completion import PowerShellResultComplete\nE   ImportError: cannot import name 'PowerShellResultComplete' from 'click.shell_completion' (/app/src/click/shell_completion.py)",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r2_get_completion_args_parsing": "tests/test_tp_powershell_completion_result_backend.py:80: in test_r2_get_completion_args_parsing\n    from click.shell_completion import PowerShellResultComplete\nE   ImportError: cannot import name 'PowerShellResultComplete' from 'click.shell_completion' (/app/src/click/shell_completion.py)",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r2_get_completion_args_with_quoted_program_name": "tests/test_tp_powershell_completion_result_backend.py:119: in test_r2_get_completion_args_with_quoted_program_name\n    from click.shell_completion import PowerShellResultComplete\nE   ImportError: cannot import name 'PowerShellResultComplete' from 'click.shell_completion' (/app/src/click/shell_completion.py)",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r3_format_completion_plain_type": "tests/test_tp_powershell_completion_result_backend.py:150: in test_r3_format_completion_plain_type\n    from click.shell_completion import PowerShellResultComplete, CompletionItem\nE   ImportError: cannot import name 'PowerShellResultComplete' from 'click.shell_completion' (/app/src/click/shell_completion.py)",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r3_format_completion_file_and_dir_types": "tests/test_tp_powershell_completion_result_backend.py:167: in test_r3_format_completion_file_and_dir_types\n    from click.shell_completion import PowerShellResultComplete, CompletionItem\nE   ImportError: cannot import name 'PowerShellResultComplete' from 'click.shell_completion' (/app/src/click/shell_completion.py)",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r3_format_completion_missing_or_empty_help": "tests/test_tp_powershell_completion_result_backend.py:190: in test_r3_format_completion_missing_or_empty_help\n    from click.shell_completion import PowerShellResultComplete, CompletionItem\nE   ImportError: cannot import name 'PowerShellResultComplete' from 'click.shell_completion' (/app/src/click/shell_completion.py)",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r4_format_completion_special_characters": "tests/test_tp_powershell_completion_result_backend.py:212: in test_r4_format_completion_special_characters\n    from click.shell_completion import PowerShellResultComplete, CompletionItem\nE   ImportError: cannot import name 'PowerShellResultComplete' from 'click.shell_completion' (/app/src/click/shell_completion.py)",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r4_format_completion_deterministic_output": "tests/test_tp_powershell_completion_result_backend.py:240: in test_r4_format_completion_deterministic_output\n    from click.shell_completion import PowerShellResultComplete, CompletionItem\nE   ImportError: cannot import name 'PowerShellResultComplete' from 'click.shell_completion' (/app/src/click/shell_completion.py)",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r5_complete_empty_candidates": "tests/test_tp_powershell_completion_result_backend.py:258: in test_r5_complete_empty_candidates\n    from click.shell_completion import PowerShellResultComplete, CompletionItem\nE   ImportError: cannot import name 'PowerShellResultComplete' from 'click.shell_completion' (/app/src/click/shell_completion.py)",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r5_complete_multiple_candidates": "tests/test_tp_powershell_completion_result_backend.py:279: in test_r5_complete_multiple_candidates\n    from click.shell_completion import PowerShellResultComplete, CompletionItem\nE   ImportError: cannot import name 'PowerShellResultComplete' from 'click.shell_completion' (/app/src/click/shell_completion.py)",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r6_format_completion_unsupported_type": "tests/test_tp_powershell_completion_result_backend.py:312: in test_r6_format_completion_unsupported_type\n    from click.shell_completion import PowerShellResultComplete, CompletionItem\nE   ImportError: cannot import name 'PowerShellResultComplete' from 'click.shell_completion' (/app/src/click/shell_completion.py)",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r6_complete_propagates_value_error": "tests/test_tp_powershell_completion_result_backend.py:331: in test_r6_complete_propagates_value_error\n    from click.shell_completion import PowerShellResultComplete, CompletionItem\nE   ImportError: cannot import name 'PowerShellResultComplete' from 'click.shell_completion' (/app/src/click/shell_completion.py)"
+ },
+ "outcomes": {
+  "tests/test_tp_powershell_completion_result_backend.py::test_r1_registration_and_dispatch": "failed",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r1_shell_complete_source_and_complete": "failed",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r2_get_completion_args_parsing": "failed",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r2_get_completion_args_with_quoted_program_name": "failed",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r2_source_script_content": "failed",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r2_source_script_with_special_chars_in_prog_name": "failed",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r3_format_completion_file_and_dir_types": "failed",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r3_format_completion_missing_or_empty_help": "failed",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r3_format_completion_plain_type": "failed",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r4_format_completion_deterministic_output": "failed",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r4_format_completion_special_characters": "failed",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r5_complete_empty_candidates": "failed",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r5_complete_multiple_candidates": "failed",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r6_complete_propagates_value_error": "failed",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r6_format_completion_unsupported_type": "failed"
+ }
+}

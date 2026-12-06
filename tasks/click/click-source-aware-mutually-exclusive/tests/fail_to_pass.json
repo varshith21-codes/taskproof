@@ -1,0 +1,18 @@
+[
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r1_empty_string_name",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r1_non_string_name",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r1_repeated_names",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r1_zero_names",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r2_unmatched_name_in_callback_form",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r2_unmatched_name_in_command_form",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r3_all_defaults_allowed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r3_argument_with_default_and_option_supplied",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r3_one_explicit_with_defaults",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r4_envvar_fallback_does_not_cause_false_conflict",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r4_three_mixed_sources",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r4_two_from_commandline",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r5_more_than_two_conflicts",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r5_spec_order_not_declaration_order",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r6_default_values_do_not_conflict",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r6_falsey_values_conflict"
+]

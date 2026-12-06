@@ -1,0 +1,90 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..9c4e02d 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -2147,6 +2147,8 @@ class CommandCollection(Group):
+ 
+     :param name: The name of the group command.
+     :param sources: A list of :class:`Group` objects to look up commands from.
++    :param aliases: An optional mapping of alias names to canonical command
++        names.
+     :param kwargs: Other arguments passed to :class:`Group`.
+ 
+     .. versionchanged:: 8.2
+@@ -2160,17 +2162,57 @@ class CommandCollection(Group):
+         self,
+         name: str | None = None,
+         sources: list[Group] | None = None,
++        *,
++        aliases: cabc.Mapping[str, str] | None = None,
+         **kwargs: t.Any,
+     ) -> None:
+         super().__init__(name, **kwargs)
++        self._aliases: dict[str, str] = dict(aliases) if aliases is not None else {}
++
++        for alias, target in self._aliases.items():
++            if not isinstance(alias, str) or not isinstance(target, str):
++                raise ValueError("Command aliases and their targets must be strings.")
++
++            if not alias or not target:
++                raise ValueError("Command aliases and their targets must not be empty.")
++
++            if alias == target:
++                raise ValueError(f"Command alias {alias!r} cannot target itself.")
++
++            if target in self._aliases:
++                raise ValueError(
++                    f"Command alias target {target!r} cannot also be an alias."
++                )
++
+         #: The list of registered groups.
+         self.sources = sources or []
+ 
++        if self._aliases:
++            for source in self.sources:
++                self._check_source_aliases(source)
++
++    def _check_source_aliases(self, source: Group) -> None:
++        """Check that none of a source's command names are configured aliases."""
++        ctx = Context(source)
++
++        for cmd_name in source.list_commands(ctx):
++            if cmd_name in self._aliases:
++                raise ValueError(
++                    f"Source command name {cmd_name!r} conflicts with a configured"
++                    " alias."
++                )
++
+     def add_source(self, group: Group) -> None:
+         """Add a group as a source of commands."""
++        if self._aliases:
++            self._check_source_aliases(group)
++
+         self.sources.append(group)
+ 
+     def get_command(self, ctx: Context, cmd_name: str) -> Command | None:
++        if self._aliases:
++            cmd_name = self._aliases.get(cmd_name, cmd_name)
++
+         rv = super().get_command(ctx, cmd_name)
+ 
+         if rv is not None:
+@@ -2187,6 +2229,18 @@ class CommandCollection(Group):
+ 
+         return None
+ 
++    def resolve_command(
++        self, ctx: Context, args: list[str]
++    ) -> tuple[str, Command, list[str]]:
++        if self._aliases and args:
++            cmd_name = make_str(args[0])
++            canonical_name = self._aliases.get(cmd_name)
++
++            if canonical_name is not None:
++                args = [canonical_name, *args[1:]]
++
++        return super().resolve_command(ctx, args)
++
+     def list_commands(self, ctx: Context) -> list[str]:
+         rv: set[str] = set(super().list_commands(ctx))
+ 

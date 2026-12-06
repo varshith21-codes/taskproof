@@ -1,0 +1,16 @@
+[
+  "tests/test_tp_command_get_parameter_lookup.py::test_r1_argument_destination_name_lookup",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r1_destination_name_lookup",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r2_multiple_aliases_lookup",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r2_option_spelling_lookup",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r3_case_sensitive_matching",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r3_exact_string_matching",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r4_explicit_help_still_found",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r4_no_automatic_help_exposure",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r4_no_fallback_to_help_option_attribute",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r5_bytes_and_container_raises_typeerror",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r5_non_string_raises_typeerror",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r6_lookup_does_not_modify_parameter_attributes",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r6_readonly_no_side_effects_on_invoke",
+  "tests/test_tp_command_get_parameter_lookup.py::test_r6_readonly_no_side_effects_on_parsing"
+]

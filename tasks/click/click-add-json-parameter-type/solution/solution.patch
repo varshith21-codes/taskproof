@@ -1,0 +1,55 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..2baee34 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -61,6 +61,7 @@ from .types import FLOAT as FLOAT
+ from .types import FloatRange as FloatRange
+ from .types import INT as INT
+ from .types import IntRange as IntRange
++from .types import JSON as JSON
+ from .types import ParamType as ParamType
+ from .types import Path as Path
+ from .types import STRING as STRING
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..a1116b6 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -326,6 +326,28 @@ class StringParamType(ParamType[str]):
+         return "STRING"
+ 
+ 
++class JSONParamType(ParamType[t.Any]):
++    """Decode a JSON value using :func:`json.loads`."""
++
++    name = "json"
++
++    def get_metavar(self, param: Parameter, ctx: Context) -> str:
++        return "JSON"
++
++    def convert(
++        self, value: t.Any, param: Parameter | None, ctx: Context | None
++    ) -> t.Any:
++        import json
++
++        try:
++            return json.loads(value)
++        except json.JSONDecodeError as error:
++            self.fail(f"{value!r} is not valid JSON: {error}", param, ctx)
++
++    def __repr__(self) -> str:
++        return "JSON"
++
++
+ if t.TYPE_CHECKING:
+     # on Python 3.10 this will raise a TypeError
+ 
+@@ -1426,6 +1448,9 @@ FLOAT: t.Final[FloatParamType] = FloatParamType()
+ #: also be selected by using ``bool`` as a type.
+ BOOL: t.Final[BoolParamType] = BoolParamType()
+ 
++#: A JSON parameter, decoded using :func:`json.loads`.
++JSON: t.Final[JSONParamType] = JSONParamType()
++
+ #: A UUID parameter.
+ UUID: t.Final[UUIDParameterType] = UUIDParameterType()
+ 

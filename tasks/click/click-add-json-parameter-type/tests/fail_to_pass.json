@@ -1,0 +1,17 @@
+[
+  "tests/test_tp_add_json_parameter_type.py::test_r1_json_metavar_override",
+  "tests/test_tp_add_json_parameter_type.py::test_r1_json_singleton_and_help",
+  "tests/test_tp_add_json_parameter_type.py::test_r2_more_valid_json_edge_cases",
+  "tests/test_tp_add_json_parameter_type.py::test_r2_valid_json_values",
+  "tests/test_tp_add_json_parameter_type.py::test_r3_argument_callback_receives_decoded_value",
+  "tests/test_tp_add_json_parameter_type.py::test_r3_option_callback_receives_decoded_value",
+  "tests/test_tp_add_json_parameter_type.py::test_r4_environment_variable_decoding",
+  "tests/test_tp_add_json_parameter_type.py::test_r4_string_default_decoding",
+  "tests/test_tp_add_json_parameter_type.py::test_r5_json_decode_error_formatting",
+  "tests/test_tp_add_json_parameter_type.py::test_r5_json_decode_error_preserves_param_and_ctx",
+  "tests/test_tp_add_json_parameter_type.py::test_r5_json_decode_error_with_context",
+  "tests/test_tp_add_json_parameter_type.py::test_r5_json_decode_error_with_none_param_and_ctx",
+  "tests/test_tp_add_json_parameter_type.py::test_r6_cli_runner_invalid_json_exit_code_and_output",
+  "tests/test_tp_add_json_parameter_type.py::test_r6_cli_runner_invalid_json_with_param_ctx",
+  "tests/test_tp_add_json_parameter_type.py::test_r6_cli_runner_multiline_invalid_json_position"
+]

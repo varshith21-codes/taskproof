@@ -1,0 +1,126 @@
+{
+  "slug": "option-conflicts-with",
+  "area": "core.py:Option",
+  "axis": "cross-parameter-rules",
+  "idea": "Add `conflicts_with` to `Option` so explicitly supplied options named in that sequence cannot coexist, raising a `UsageError` that names both options after parsing while defaults alone never trigger the rule.",
+  "proposal": {
+    "title": "Add conflicts_with for explicit option conflicts",
+    "slug": "option-conflicts-with",
+    "summary": "Users can declare that an option conflicts with sibling options by passing their parameter names in `conflicts_with`. If both sides are explicitly supplied on one command line, Click raises a `UsageError` naming both options, while values coming only from defaults or other non-command-line sources remain allowed.",
+    "public_api": [
+      "Option.__init__(..., conflicts_with: cabc.Sequence[str] | None = None)",
+      "Option.conflicts_with: tuple[str, ...]",
+      "Option.to_info_dict()['conflicts_with']: tuple[str, ...]"
+    ],
+    "touched_symbols": [
+      "Option.__init__",
+      "Option.to_info_dict",
+      "Option.consume_value"
+    ],
+    "novelty_probes": [
+      "conflicts_with",
+      "_validate_conflicts",
+      "cannot be used together",
+      "conflicting option"
+    ],
+    "requirements": [
+      "The new keyword is available through both `Option(...)` and `@click.option(...)`, accepts sibling option parameter names rather than command-line declarations, normalizes `None` to `()` and other valid sequences to a tuple on `Option.conflicts_with`, and includes that tuple in `to_info_dict()`.",
+      "After command-line parsing, if an option and a sibling named in its `conflicts_with` sequence were both supplied, Click raises `UsageError` before invoking the callback, and the error message contains `get_error_hint(ctx)` for both options.",
+      "Conflict detection is independent of command-line order and of whether short or long declarations were used, and when several named siblings conflict, the reported sibling is the first one in `conflicts_with` order.",
+      "The check uses command-line presence rather than value truthiness, so explicitly disabling a flag or passing a value equal to its default still conflicts, while supplying only one side or declaring an empty conflict sequence preserves existing behavior.",
+      "Only `ParameterSource.COMMANDLINE` counts as explicit for both sides, so defaults, `default_map`, environment variables, and prompts never trigger a conflict when either option lacks an actual command-line occurrence.",
+      "Invalid declarations fail deterministically: a bare string or non-string member raises `TypeError` at construction, a self-reference raises `ValueError` at construction, and an unknown name or a name belonging to an `Argument` raises `ValueError` during normal command parsing, with each error identifying the declaring option and bad reference."
+    ]
+  },
+  "spec": {
+    "title": "Add conflicts_with for explicit option conflicts",
+    "background": "Click currently resolves each option from the command line or from fallbacks such as `default_map`, environment variables, defaults, and prompts, and records the winning source. Sibling options have no declarative check that rejects two explicitly supplied options before the command callback runs. `Option.to_info_dict()` and the existing help, usage, and prompt output are compatibility surfaces whose current content must otherwise remain unchanged.",
+    "summary": "Add `conflicts_with` to `Option` and the `@click.option` path, exposing normalized sibling parameter names through the option and its metadata. During ordinary parsing, reject conflicts only when both sides were supplied on the command line, and distinguish construction-time declaration errors from references that can only be validated once the command's parameters are known.",
+    "interface": [
+      "`click.Option.__init__(..., conflicts_with: collections.abc.Sequence[str] | None = None)` in `src/click/core.py`; `Option` remains exported as `click.Option`, and every pre-existing parameter and default remains unchanged.",
+      "`@click.option(..., conflicts_with=...)` accepts the same value through the existing decorator interface.",
+      "`click.Option.conflicts_with: tuple[str, ...]` is the normalized sequence of sibling parameter names and defaults to `()`.",
+      "`click.Option.to_info_dict() -> dict[str, typing.Any]` retains its existing entries and, for a non-empty conflict declaration, contains `'conflicts_with'` mapped to the normalized tuple."
+    ],
+    "requirements": [
+      {
+        "id": "R1",
+        "text": "Both construction interfaces accept sibling parameter names such as `'output'`, not command-line declarations such as `'--output'`. `None` normalizes to `()`; every other valid sequence is converted to a tuple without reordering and exposed through `option.conflicts_with`. When that tuple is non-empty, `to_info_dict()` preserves all existing content and adds only `'conflicts_with'` with that same tuple. When the keyword is omitted, is `None`, or is an explicitly empty sequence, the info dictionary retains its previous key set and content.",
+        "example": "`opt = click.Option(['--out'], conflicts_with=['err', 'quiet'])` results in `opt.conflicts_with == ('err', 'quiet')` and `opt.to_info_dict()['conflicts_with'] == ('err', 'quiet')`."
+      },
+      {
+        "id": "R2",
+        "text": "For a valid declaration, if the declaring option and a named sibling option both have `ParameterSource.COMMANDLINE`, ordinary parsing raises `UsageError` before the command callback is invoked. The message uses the first template below, replacing both hint placeholders verbatim with the respective option's `get_error_hint(ctx)`. Detection is unchanged by reversing command-line order or by using short instead of long declarations. If several named siblings were supplied, the sibling in the message is the first supplied sibling in `conflicts_with` order, not command-line order. Normal standalone command-line handling exits with status 2 and prints the corresponding line prefixed by `Error: `.",
+        "example": "For `--format` declaring `conflicts_with=['quiet', 'verbose']`, supplying all three options reports `Error: Options '--format' and '--quiet' cannot be used together.` and does not run the callback."
+      },
+      {
+        "id": "R3",
+        "text": "Conflict detection depends on command-line presence, not value truthiness or difference from the default. Explicitly disabling a flag, passing `False`, `0`, or an empty string, and passing a value equal to the option's default all still count as supplying that option. With valid declarations and no fallback-source complication, supplying only one side or neither side preserves the existing successful behavior. A normalized empty conflict sequence performs no conflict check and preserves existing behavior.",
+        "example": "If `--no-cache` produces `False` and `--mode` conflicts with sibling parameter `cache`, invoking both `--no-cache` and `--mode fast` still produces the conflict error."
+      },
+      {
+        "id": "R4",
+        "text": "Only `ParameterSource.COMMANDLINE` is explicit for each side. A value obtained solely from a default, `default_map`, an environment variable, or a prompt never supplies the missing command-line side. Consequently, two fallback-only values do not conflict, and a command-line occurrence on one side combined with a fallback value on the other does not conflict. Configuring a fallback does not excuse a side that also has an actual command-line occurrence; command-line precedence and conflict detection still apply.",
+        "example": "If `default_map={'output': 'a.txt'}` and sibling option `--format` declares a conflict with `output`, invoking only `--format json` succeeds because `output` was not present on the command line."
+      },
+      {
+        "id": "R5",
+        "text": "Malformed declarations fail when the option is constructed, including construction through the decorator. Passing a bare `str`, including an empty string, raises `TypeError` using the second message template below, with the entire string as the offending reference. Any non-string member raises `TypeError` using the third template and identifying that member. A string member equal to the declaring option's own parameter name raises `ValueError` using the fourth template. These diagnostics identify the declaring option by its parameter name and render the offending reference with `repr`; no command parsing is needed for these three cases.",
+        "example": "`click.Option(['--out'], conflicts_with=['other', 3])` raises `TypeError` immediately with `Option 'out': 'conflicts_with' reference 3 is not a string.`"
+      },
+      {
+        "id": "R6",
+        "text": "References are resolved against sibling parameter names when their command is parsed normally. An otherwise valid option containing an unknown reference constructs successfully, but ordinary parsing raises `ValueError` before the callback using the fifth template, even when neither side was supplied. A reference matching a sibling `click.Argument` likewise raises `ValueError` using the sixth template. A declaration string such as `'--other'` is not treated as an alias for parameter name `'other'` and therefore follows the unknown-reference case when no sibling has that literal name.",
+        "example": "An option named `format` with `conflicts_with=['missing']` can be constructed, but parsing its command raises `ValueError` with `Option 'format': conflicting option 'missing' does not exist.`"
+      }
+    ],
+    "messages": [
+      "Options {declaring_hint} and {sibling_hint} cannot be used together.",
+      "Option {declaring_name!r}: 'conflicts_with' must be a sequence of strings, not the bare string {reference!r}.",
+      "Option {declaring_name!r}: 'conflicts_with' reference {reference!r} is not a string.",
+      "Option {declaring_name!r}: conflicting option {reference!r} is the declaring option itself.",
+      "Option {declaring_name!r}: conflicting option {reference!r} does not exist.",
+      "Option {declaring_name!r}: conflicting option {reference!r} is an argument, not an option."
+    ],
+    "constraints": [
+      "When `conflicts_with` is omitted or `None`, preserve all existing callback values, source precedence, exceptions, and byte-for-byte help, usage, prompt, and `to_info_dict()` output. In particular, do not unconditionally add a metadata key or alter existing expected dictionaries.",
+      "Do not add conflict annotations to help or usage output, and do not change existing option declarations, flag inference, prompting, or parsing behavior when the feature is unused.",
+      "Preserve Click's light-import behavior: add no new module-level standard-library imports. If an otherwise disallowed standard-library module were needed, its import must be local to the function using it; modules such as `json`, `shlex`, `shutil`, `pathlib`, `dataclasses`, `difflib`, and `textwrap` must not be imported at module scope."
+    ],
+    "example": "import click\nfrom click.testing import CliRunner\n\n@click.command()\n@click.option('--json', 'use_json', is_flag=True)\n@click.option(\n    '--yaml',\n    'use_yaml',\n    is_flag=True,\n    conflicts_with=('use_json',),\n)\ndef cli(use_json, use_yaml):\n    click.echo('ok')\n\nrunner = CliRunner()\nconflict = runner.invoke(cli, ['--json', '--yaml'])\nassert conflict.exit_code == 2\nassert \"Error: Options '--yaml' and '--json' cannot be used together.\" in conflict.output\nassert runner.invoke(cli, ['--yaml']).output == 'ok\\n'"
+  },
+  "instruction": "# Add conflicts_with for explicit option conflicts\n\nClick currently resolves each option from the command line or from fallbacks such as `default_map`, environment variables, defaults, and prompts, and records the winning source. Sibling options have no declarative check that rejects two explicitly supplied options before the command callback runs. `Option.to_info_dict()` and the existing help, usage, and prompt output are compatibility surfaces whose current content must otherwise remain unchanged.\n\n## What to build\n\nAdd `conflicts_with` to `Option` and the `@click.option` path, exposing normalized sibling parameter names through the option and its metadata. During ordinary parsing, reject conflicts only when both sides were supplied on the command line, and distinguish construction-time declaration errors from references that can only be validated once the command's parameters are known.\n\n## Interface\n\n- `click.Option.__init__(..., conflicts_with: collections.abc.Sequence[str] | None = None)` in `src/click/core.py`; `Option` remains exported as `click.Option`, and every pre-existing parameter and default remains unchanged.\n- `@click.option(..., conflicts_with=...)` accepts the same value through the existing decorator interface.\n- `click.Option.conflicts_with: tuple[str, ...]` is the normalized sequence of sibling parameter names and defaults to `()`.\n- `click.Option.to_info_dict() -> dict[str, typing.Any]` retains its existing entries and, for a non-empty conflict declaration, contains `'conflicts_with'` mapped to the normalized tuple.\n\n## Requirements\n\n- **R1.** Both construction interfaces accept sibling parameter names such as `'output'`, not command-line declarations such as `'--output'`. `None` normalizes to `()`; every other valid sequence is converted to a tuple without reordering and exposed through `option.conflicts_with`. When that tuple is non-empty, `to_info_dict()` preserves all existing content and adds only `'conflicts_with'` with that same tuple. When the keyword is omitted, is `None`, or is an explicitly empty sequence, the info dictionary retains its previous key set and content.\n  - Example: `opt = click.Option(['--out'], conflicts_with=['err', 'quiet'])` results in `opt.conflicts_with == ('err', 'quiet')` and `opt.to_info_dict()['conflicts_with'] == ('err', 'quiet')`.\n- **R2.** For a valid declaration, if the declaring option and a named sibling option both have `ParameterSource.COMMANDLINE`, ordinary parsing raises `UsageError` before the command callback is invoked. The message uses the first template below, replacing both hint placeholders verbatim with the respective option's `get_error_hint(ctx)`. Detection is unchanged by reversing command-line order or by using short instead of long declarations. If several named siblings were supplied, the sibling in the message is the first supplied sibling in `conflicts_with` order, not command-line order. Normal standalone command-line handling exits with status 2 and prints the corresponding line prefixed by `Error: `.\n  - Example: For `--format` declaring `conflicts_with=['quiet', 'verbose']`, supplying all three options reports `Error: Options '--format' and '--quiet' cannot be used together.` and does not run the callback.\n- **R3.** Conflict detection depends on command-line presence, not value truthiness or difference from the default. Explicitly disabling a flag, passing `False`, `0`, or an empty string, and passing a value equal to the option's default all still count as supplying that option. With valid declarations and no fallback-source complication, supplying only one side or neither side preserves the existing successful behavior. A normalized empty conflict sequence performs no conflict check and preserves existing behavior.\n  - Example: If `--no-cache` produces `False` and `--mode` conflicts with sibling parameter `cache`, invoking both `--no-cache` and `--mode fast` still produces the conflict error.\n- **R4.** Only `ParameterSource.COMMANDLINE` is explicit for each side. A value obtained solely from a default, `default_map`, an environment variable, or a prompt never supplies the missing command-line side. Consequently, two fallback-only values do not conflict, and a command-line occurrence on one side combined with a fallback value on the other does not conflict. Configuring a fallback does not excuse a side that also has an actual command-line occurrence; command-line precedence and conflict detection still apply.\n  - Example: If `default_map={'output': 'a.txt'}` and sibling option `--format` declares a conflict with `output`, invoking only `--format json` succeeds because `output` was not present on the command line.\n- **R5.** Malformed declarations fail when the option is constructed, including construction through the decorator. Passing a bare `str`, including an empty string, raises `TypeError` using the second message template below, with the entire string as the offending reference. Any non-string member raises `TypeError` using the third template and identifying that member. A string member equal to the declaring option's own parameter name raises `ValueError` using the fourth template. These diagnostics identify the declaring option by its parameter name and render the offending reference with `repr`; no command parsing is needed for these three cases.\n  - Example: `click.Option(['--out'], conflicts_with=['other', 3])` raises `TypeError` immediately with `Option 'out': 'conflicts_with' reference 3 is not a string.`\n- **R6.** References are resolved against sibling parameter names when their command is parsed normally. An otherwise valid option containing an unknown reference constructs successfully, but ordinary parsing raises `ValueError` before the callback using the fifth template, even when neither side was supplied. A reference matching a sibling `click.Argument` likewise raises `ValueError` using the sixth template. A declaration string such as `'--other'` is not treated as an alias for parameter name `'other'` and therefore follows the unknown-reference case when no sibling has that literal name.\n  - Example: An option named `format` with `conflicts_with=['missing']` can be constructed, but parsing its command raises `ValueError` with `Option 'format': conflicting option 'missing' does not exist.`\n\n## Messages\n\nUse these user-visible messages exactly:\n\n- `Options {declaring_hint} and {sibling_hint} cannot be used together.`\n- `Option {declaring_name!r}: 'conflicts_with' must be a sequence of strings, not the bare string {reference!r}.`\n- `Option {declaring_name!r}: 'conflicts_with' reference {reference!r} is not a string.`\n- `Option {declaring_name!r}: conflicting option {reference!r} is the declaring option itself.`\n- `Option {declaring_name!r}: conflicting option {reference!r} does not exist.`\n- `Option {declaring_name!r}: conflicting option {reference!r} is an argument, not an option.`\n\n## Constraints\n\n- When `conflicts_with` is omitted or `None`, preserve all existing callback values, source precedence, exceptions, and byte-for-byte help, usage, prompt, and `to_info_dict()` output. In particular, do not unconditionally add a metadata key or alter existing expected dictionaries.\n- Do not add conflict annotations to help or usage output, and do not change existing option declarations, flag inference, prompting, or parsing behavior when the feature is unused.\n- Preserve Click's light-import behavior: add no new module-level standard-library imports. If an otherwise disallowed standard-library module were needed, its import must be local to the function using it; modules such as `json`, `shlex`, `shutil`, `pathlib`, `dataclasses`, `difflib`, and `textwrap` must not be imported at module scope.\n- The repository is checked out at `/app`. Change library code only; the existing tests must keep passing.\n- Do not add dependencies.\n\n## Example\n\n```python\nimport click\nfrom click.testing import CliRunner\n\n@click.command()\n@click.option('--json', 'use_json', is_flag=True)\n@click.option(\n    '--yaml',\n    'use_yaml',\n    is_flag=True,\n    conflicts_with=('use_json',),\n)\ndef cli(use_json, use_yaml):\n    click.echo('ok')\n\nrunner = CliRunner()\nconflict = runner.invoke(cli, ['--json', '--yaml'])\nassert conflict.exit_code == 2\nassert \"Error: Options '--yaml' and '--json' cannot be used together.\" in conflict.output\nassert runner.invoke(cli, ['--yaml']).output == 'ok\\n'\n```\n",
+  "patch": "",
+  "patch2": "",
+  "tests": "",
+  "test_name": "",
+  "f2p": [],
+  "p2p_count": 0,
+  "status": "rejected",
+  "stage": "spec",
+  "reasons": [
+    "GenerationError: solver: no applicable patch after repairs: block 1 (src/click/core.py): SEARCH text was not found exactly. Closest line in the file: 'for param in iter_params_for_processing(param_order, self.get_params(ctx)):'."
+  ],
+  "history": [
+    {
+      "stage": "novelty",
+      "ok": true,
+      "reason": "The proposed feature introduces a new `conflicts_with` parameter and associated validation logic, which does not exist in the provided source code or upstream as indicated by the absence of probe string hits. This is a new capability, not a correction of existing documented or intended behavior."
+    }
+  ],
+  "evidence": {
+    "novelty_hits": {},
+    "novelty_verdict": {
+      "exists": false,
+      "bug_fix": false,
+      "reason": "The proposed feature introduces a new `conflicts_with` parameter and associated validation logic, which does not exist in the provided source code or upstream as indicated by the absence of probe string hits. This is a new capability, not a correction of existing documented or intended behavior."
+    },
+    "seconds": 0.7
+  },
+  "models": {
+    "proposer": "bedrock:global.moonshotai.kimi-k3.1",
+    "novelty_judge": "bedrock:deepseek.v3.2",
+    "spec_writer": "bedrock:global.moonshotai.kimi-k3.1",
+    "solver": "bedrock:global.moonshotai.kimi-k3.1"
+  }
+}

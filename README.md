@@ -8,28 +8,26 @@ Target repository: [pallets/click](https://github.com/pallets/click) release 8.5
 
 <!-- results:start -->
 
-Latest published run: 2026-12-06 10:50:53 UTC, 5 accepted and 10 rejected candidates, model mode `auto`, `docker` executor, 157 minutes. Full details: [evidence/click/summary.md](evidence/click/summary.md).
+Latest published run: 2026-12-06 16:59:01 UTC, 5 accepted and 8 rejected candidates, model mode `auto`, `docker` executor, 30 minutes. Full details: [evidence/click/summary.md](evidence/click/summary.md).
 
-| Task | Behaviour axis | Requirements | Feature tests | Mutants killed (score) | Left-out requirements detected | Second solution | Harbor nop | Harbor oracle |
-|---|---|---|---|---|---|---|---|---|
-| `click-add-regex-param-type` | value-parsing | 4 | 25 | 10/12 (0.83) | 4/4 | passed | 0.0 | 1.0 |
-| `click-group-command-aliases` | lookup-dispatch | 6 | 13 | 19/20 (0.95) | 6/6 | passed | 0.0 | 1.0 |
-| `click-decorators-constraint-multi-param-valida` | cross-parameter-rules | 5 | 31 | 13/13 (1.0) | 5/5 | not-generated | 0.0 | 1.0 |
-| `click-expand-args-from-file-utility` | input-expansion | 5 | 47 | 11/11 (1.0) | 5/5 | failed | 0.0 | 1.0 |
-| `click-argument-separator-parsing` | value-parsing | 6 | 11 | 14/14 (1.0) | 6/6 | passed | 0.0 | 1.0 |
+| Task | Behaviour axis | Requirements | Feature tests | Mutants killed (score) | Left-out requirements detected | Examples-only implementation | Second solution | Harbor nop | Harbor oracle |
+|---|---|---|---|---|---|---|---|---|---|
+| `click-add-json-parameter-type` | value-parsing | 6 | 15 | 3/4 (1.0) | 4/6 | reward 0.60 | failed | 0.0 | 1.0 |
+| `click-powershell-completion-result-backend` | output-formatting | 6 | 15 | 19/19 (1.0) | 5/6 | reward 0.40 | passed | 0.0 | 1.0 |
+| `click-command-get-parameter-lookup` | introspection | 6 | 14 | 12/12 (1.0) | 6/6 | reward 1.0 | passed | 0.0 | 1.0 |
+| `click-command-collection-aliases` | lookup-dispatch | 6 | 19 | 31/33 (1.0) | 5/6 | reward 0.42 | passed | 0.0 | 1.0 |
+| `click-source-aware-mutually-exclusive` | cross-parameter-rules | 6 | 16 | 35/40 (0.97) | 4/6 | reward 0.81 | failed | 0.0 | 1.0 |
 
 Rejected candidates:
 
-- `mutually-exclusive-option`: validation still failing after 3 repair rounds: the change breaks 72 existing tests: tests/test_basic.py::test_evaluation_order, tests/test_basic.py::test_flag_value_dual_options[ \u1555( \u141b )\u1557 -args14- \u1555( ...
-- `add-max-retries-to-prompt`: tests are too weak: mutation score 0.53 is below 0.80; test gaps remain for m1, m6, m7, m8, m12, m14, m15; no feature test fails when these requirements are left out: R3, R4, R5, R6
-- `add-args-file-prefix-optionparser`: validation still failing after 3 repair rounds: 7 hidden tests fail with the reference implementation
-- `add-default-map-chain-to-context`: tests are too weak: no feature test fails when these requirements are left out: R3
-- `parameter-to-info-dict-introspection`: already exists: The Parameter.to_info_dict() method and its subclass overrides (such as Option.to_info_dict()) already exist in click to provide structured metadata introspection.
-- `add-suggestions-attribute-to-exceptions`: the reference change adds only 4 lines of code (at least 12 are required), too small for a feature-development task
-- `helpformatter-write-grid`: tests are too weak: mutation score 0.74 is below 0.80; test gaps remain for m2, m4, m7, m8, m9, m11, m12, m15
-- `cli-runner-get-commands-introspection`: validation still failing after 3 repair rounds: 3 hidden tests fail with the reference implementation
-- `command-config-sources`: GenerationError: the specification is not a JSON object
-- `commandcollection-prefix-disambiguation`: LLMError: no model answered for role 'solver': gemini:gemini-3.8-flash: network error: The read operation timed out | openrouter:nvidia/nemotron-3-ultra-550b-a55b:free: output limit reached after 414 visible tokens | gem...
+- `option-conflicts-with`: GenerationError: solver: no applicable patch after repairs: block 1 (src/click/core.py): SEARCH text was not found exactly. Closest line in the file: 'for param in iter_params_for_processing(param_order, self.get_params(...
+- `prompt-confirm-max-attempts`: validation still failing after 4 repair rounds: 3 hidden tests fail with the reference implementation
+- `group-subcommand-aliases`: validation still failing after 4 repair rounds: 1 hidden tests fail with the reference implementation
+- `command-argument-file-expansion`: validation still failing after 4 repair rounds: 2 hidden tests fail with the reference implementation
+- `context-default-map-factories`: tests are too weak: no feature test fails when these requirements are left out: R3, R4
+- `option-help-sections`: validation still failing after 4 repair rounds: 2 hidden tests fail with the reference implementation
+- `bad-parameter-conversion-details`: GenerationError: solution repair failed: block 1 (src/click/core.py): SEARCH text was not found exactly. Closest line in the file: 'except BadParameter as e:'.
+- `argument-envvar-fallbacks`: the reference change adds only 9 lines of code (at least 12 are required), too small for a feature-development task
 
 <!-- results:end -->
 

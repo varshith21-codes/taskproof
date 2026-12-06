@@ -1,0 +1,113 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+........................................................................ [ 29%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 61%]
+....................................sssssssssssssssssssss............... [ 64%]
+...ss................................................................... [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+.......s...........FFFFFFFFFFFFFFF...................................... [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 90%]
+........................................................................ [ 93%]
+........................................................................ [ 96%]
+........................................................................ [ 98%]
+..........................                                               [100%]
+=================================== FAILURES ===================================
+______________________ test_r1_registration_and_dispatch _______________________
+tests/test_tp_powershell_completion_result_backend.py:10: in test_r1_registration_and_dispatch
+    from click.shell_completion import get_completion_class, PowerShellResultComplete
+E   ImportError: cannot import name 'PowerShellResultComplete' from 'click.shell_completion' (/app/src/click/shell_completion.py)
+__________________ test_r1_shell_complete_source_and_complete __________________
+tests/test_tp_powershell_completion_result_backend.py:35: in test_r1_shell_complete_source_and_complete
+    assert exit_code == 0
+E   assert 1 == 0
+________________________ test_r2_source_script_content _________________________
+tests/test_tp_powershell_completion_result_backend.py:43: in test_r2_source_script_content
+    from click.shell_completion import PowerShellResultComplete
+E   ImportError: cannot import name 'PowerShellResultComplete' from 'click.shell_completion' (/app/src/click/shell_completion.py)
+____________ test_r2_source_script_with_special_chars_in_prog_name _____________
+tests/test_tp_powershell_completion_result_backend.py:65: in test_r2_source_script_with_special_chars_in_prog_name
+    from click.shell_completion import PowerShellResultComplete
+E   ImportError: cannot import name 'PowerShellResultComplete' from 'click.shell_completion' (/app/src/click/shell_completion.py)
+_____________________ test_r2_get_completion_args_parsing ______________________
+tests/test_tp_powershell_completion_result_backend.py:80: in test_r2_get_completion_args_parsing
+    from click.shell_completion import PowerShellResultComplete
+E   ImportError: cannot import name 'PowerShellResultComplete' from 'click.shell_completion' (/app/src/click/shell_completion.py)
+_____________ test_r2_get_completion_args_with_quoted_program_name _____________
+tests/test_tp_powershell_completion_result_backend.py:119: in test_r2_get_completion_args_with_quoted_program_name
+    from click.shell_completion import PowerShellResultComplete
+E   ImportError: cannot import name 'PowerShellResultComplete' from 'click.shell_completion' (/app/src/click/shell_completion.py)
+_____________________ test_r3_format_completion_plain_type _____________________
+tests/test_tp_powershell_completion_result_backend.py:150: in test_r3_format_completion_plain_type
+    from click.shell_completion import PowerShellResultComplete, CompletionItem
+E   ImportError: cannot import name 'PowerShellResultComplete' from 'click.shell_completion' (/app/src/click/shell_completion.py)
+_________________ test_r3_format_completion_file_and_dir_types _________________
+tests/test_tp_powershell_completion_result_backend.py:167: in test_r3_format_completion_file_and_dir_types
+    from click.shell_completion import PowerShellResultComplete, CompletionItem
+E   ImportError: cannot import name 'PowerShellResultComplete' from 'click.shell_completion' (/app/src/click/shell_completion.py)
+_______________ test_r3_format_completion_missing_or_empty_help ________________
+tests/test_tp_powershell_completion_result_backend.py:190: in test_r3_format_completion_missing_or_empty_help
+    from click.shell_completion import PowerShellResultComplete, CompletionItem
+E   ImportError: cannot import name 'PowerShellResultComplete' from 'click.shell_completion' (/app/src/click/shell_completion.py)
+_________________ test_r4_format_completion_special_characters _________________
+tests/test_tp_powershell_completion_result_backend.py:212: in test_r4_format_completion_special_characters
+    from click.shell_completion import PowerShellResultComplete, CompletionItem
+E   ImportError: cannot import name 'PowerShellResultComplete' from 'click.shell_completion' (/app/src/click/shell_completion.py)
+________________ test_r4_format_completion_deterministic_output ________________
+tests/test_tp_powershell_completion_result_backend.py:240: in test_r4_format_completion_deterministic_output
+    from click.shell_completion import PowerShellResultComplete, CompletionItem
+E   ImportError: cannot import name 'PowerShellResultComplete' from 'click.shell_completion' (/app/src/click/shell_completion.py)
+______________________ test_r5_complete_empty_candidates _______________________
+tests/test_tp_powershell_completion_result_backend.py:258: in test_r5_complete_empty_candidates
+    from click.shell_completion import PowerShellResultComplete, CompletionItem
+E   ImportError: cannot import name 'PowerShellResultComplete' from 'click.shell_completion' (/app/src/click/shell_completion.py)
+_____________________ test_r5_complete_multiple_candidates _____________________
+tests/test_tp_powershell_completion_result_backend.py:279: in test_r5_complete_multiple_candidates
+    from click.shell_completion import PowerShellResultComplete, CompletionItem
+E   ImportError: cannot import name 'PowerShellResultComplete' from 'click.shell_completion' (/app/src/click/shell_completion.py)
+__________________ test_r6_format_completion_unsupported_type __________________
+tests/test_tp_powershell_completion_result_backend.py:312: in test_r6_format_completion_unsupported_type
+    from click.shell_completion import PowerShellResultComplete, CompletionItem
+E   ImportError: cannot import name 'PowerShellResultComplete' from 'click.shell_completion' (/app/src/click/shell_completion.py)
+___________________ test_r6_complete_propagates_value_error ____________________
+tests/test_tp_powershell_completion_result_backend.py:331: in test_r6_complete_propagates_value_error
+    from click.shell_completion import PowerShellResultComplete, CompletionItem
+E   ImportError: cannot import name 'PowerShellResultComplete' from 'click.shell_completion' (/app/src/click/shell_completion.py)
+=========================== short test summary info ============================
+FAILED tests/test_tp_powershell_completion_result_backend.py::test_r1_registration_and_dispatch
+FAILED tests/test_tp_powershell_completion_result_backend.py::test_r1_shell_complete_source_and_complete
+FAILED tests/test_tp_powershell_completion_result_backend.py::test_r2_source_script_content
+FAILED tests/test_tp_powershell_completion_result_backend.py::test_r2_source_script_with_special_chars_in_prog_name
+FAILED tests/test_tp_powershell_completion_result_backend.py::test_r2_get_completion_args_parsing
+FAILED tests/test_tp_powershell_completion_result_backend.py::test_r2_get_completion_args_with_quoted_program_name
+FAILED tests/test_tp_powershell_completion_result_backend.py::test_r3_format_completion_plain_type
+FAILED tests/test_tp_powershell_completion_result_backend.py::test_r3_format_completion_file_and_dir_types
+FAILED tests/test_tp_powershell_completion_result_backend.py::test_r3_format_completion_missing_or_empty_help
+FAILED tests/test_tp_powershell_completion_result_backend.py::test_r4_format_completion_special_characters
+FAILED tests/test_tp_powershell_completion_result_backend.py::test_r4_format_completion_deterministic_output
+FAILED tests/test_tp_powershell_completion_result_backend.py::test_r5_complete_empty_candidates
+FAILED tests/test_tp_powershell_completion_result_backend.py::test_r5_complete_multiple_candidates
+FAILED tests/test_tp_powershell_completion_result_backend.py::test_r6_format_completion_unsupported_type
+FAILED tests/test_tp_powershell_completion_result_backend.py::test_r6_complete_propagates_value_error
+15 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 5.15s

@@ -1,0 +1,21 @@
+[
+  "tests/test_tp_command_collection_aliases.py::test_r1_alias_mapping_behavioral_snapshot",
+  "tests/test_tp_command_collection_aliases.py::test_r1_none_empty_omitted_aliases",
+  "tests/test_tp_command_collection_aliases.py::test_r2_alias_resolution_order",
+  "tests/test_tp_command_collection_aliases.py::test_r2_alias_respects_collection_precedence_over_sources",
+  "tests/test_tp_command_collection_aliases.py::test_r2_alias_target_not_found",
+  "tests/test_tp_command_collection_aliases.py::test_r2_non_alias_names_retain_previous_lookup_behavior",
+  "tests/test_tp_command_collection_aliases.py::test_r3_alias_conflicts_with_source_command",
+  "tests/test_tp_command_collection_aliases.py::test_r3_invalid_mappings",
+  "tests/test_tp_command_collection_aliases.py::test_r3_multiple_valid_aliases_for_same_target",
+  "tests/test_tp_command_collection_aliases.py::test_r4_add_source_does_not_append_on_rejection",
+  "tests/test_tp_command_collection_aliases.py::test_r4_add_source_rejects_conflicting_source",
+  "tests/test_tp_command_collection_aliases.py::test_r4_add_source_success_when_no_conflict",
+  "tests/test_tp_command_collection_aliases.py::test_r5_help_excludes_aliases",
+  "tests/test_tp_command_collection_aliases.py::test_r5_list_commands_excludes_aliases",
+  "tests/test_tp_command_collection_aliases.py::test_r6_alias_invoked_help_uses_canonical_name",
+  "tests/test_tp_command_collection_aliases.py::test_r6_alias_usage_error_uses_canonical_name",
+  "tests/test_tp_command_collection_aliases.py::test_r6_context_invoked_subcommand_uses_canonical_name",
+  "tests/test_tp_command_collection_aliases.py::test_r6_resolve_command_returns_canonical_name",
+  "tests/test_tp_command_collection_aliases.py::test_r6_subcommand_context_info_name_uses_canonical_name"
+]

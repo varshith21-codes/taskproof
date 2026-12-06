@@ -1,5 +1,13 @@
 {
-  "click-add-regex-param-type": {
+  "click-add-json-parameter-type": {
+    "lint_exit": 0,
+    "nop": 0.0,
+    "nop_exit": 0,
+    "oracle": 1.0,
+    "oracle_exit": 0,
+    "ok": true
+  },
+  "click-command-collection-aliases": {
     "lint_exit": 0,
     "nop": 0.0,
     "nop_exit": 0,
@@ -9,7 +17,7 @@
     "oracle_solution_2_exit": 0,
     "ok": true
   },
-  "click-argument-separator-parsing": {
+  "click-command-get-parameter-lookup": {
     "lint_exit": 0,
     "nop": 0.0,
     "nop_exit": 0,
@@ -19,23 +27,7 @@
     "oracle_solution_2_exit": 0,
     "ok": true
   },
-  "click-decorators-constraint-multi-param-valida": {
-    "lint_exit": 0,
-    "nop": 0.0,
-    "nop_exit": 0,
-    "oracle": 1.0,
-    "oracle_exit": 0,
-    "ok": true
-  },
-  "click-expand-args-from-file-utility": {
-    "lint_exit": 0,
-    "nop": 0.0,
-    "nop_exit": 0,
-    "oracle": 1.0,
-    "oracle_exit": 0,
-    "ok": true
-  },
-  "click-group-command-aliases": {
+  "click-powershell-completion-result-backend": {
     "lint_exit": 0,
     "nop": 0.0,
     "nop_exit": 0,
@@ -43,6 +35,14 @@
     "oracle_exit": 0,
     "oracle_solution_2": 1.0,
     "oracle_solution_2_exit": 0,
+    "ok": true
+  },
+  "click-source-aware-mutually-exclusive": {
+    "lint_exit": 0,
+    "nop": 0.0,
+    "nop_exit": 0,
+    "oracle": 1.0,
+    "oracle_exit": 0,
     "ok": true
   }
 }

@@ -1,12 +1,12 @@
 {
-  "generated": "2026-12-06 10:50:53",
+  "generated": "2026-12-06 16:59:01",
   "target": "pallets/click",
   "release": "8.5.1",
   "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
   "upstream_commit": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
   "executor": "docker",
   "model_mode": "auto",
-  "seconds": 9421,
+  "seconds": 1838,
   "baseline": {
     "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
     "executor": "docker",
@@ -19,85 +19,27 @@
     "flaky": [],
     "preexisting_failures": [],
     "seconds": [
-      6.3,
-      6.27,
-      6.36
+      7.13,
+      7.01,
+      7.09
     ]
   },
   "acceptance": {
     "min_mutation_score": 0.8,
     "require_ablation_detection": true,
+    "loophole_check": true,
     "second_solution_credible_reward": 0.75,
-    "similarity_threshold": 0.5
+    "similarity_threshold": 0.5,
+    "min_patch_lines": 12
   },
   "accepted": [
     {
-      "task_id": "click-add-regex-param-type",
-      "title": "Add Regex parameter type for string pattern validation",
+      "task_id": "click-add-json-parameter-type",
+      "title": "Add a JSON parameter type with located parse errors",
       "axis": "value-parsing",
       "area": "types.py",
-      "requirements": 4,
-      "fail_to_pass": 25,
-      "nop": 0.0,
-      "oracle": [
-        1.0,
-        1.0,
-        1.0
-      ],
-      "second_solution": "passed",
-      "mutation_score": 0.833,
-      "mutants": "10/12",
-      "ablations_detected": "4/4",
-      "difficulty": "medium",
-      "seconds": 125.4
-    },
-    {
-      "task_id": "click-group-command-aliases",
-      "title": "Add command alias support to Group for dispatch resolution",
-      "axis": "lookup-dispatch",
-      "area": "core.py:Group",
       "requirements": 6,
-      "fail_to_pass": 13,
-      "nop": 0.0,
-      "oracle": [
-        1.0,
-        1.0,
-        1.0
-      ],
-      "second_solution": "passed",
-      "mutation_score": 0.95,
-      "mutants": "19/20",
-      "ablations_detected": "6/6",
-      "difficulty": "medium",
-      "seconds": 116.4
-    },
-    {
-      "task_id": "click-decorators-constraint-multi-param-valida",
-      "title": "Add @constraint decorator for multi-parameter validation",
-      "axis": "cross-parameter-rules",
-      "area": "decorators.py",
-      "requirements": 5,
-      "fail_to_pass": 31,
-      "nop": 0.0,
-      "oracle": [
-        1.0,
-        1.0,
-        1.0
-      ],
-      "second_solution": "not-generated",
-      "mutation_score": 1.0,
-      "mutants": "13/13",
-      "ablations_detected": "5/5",
-      "difficulty": "hard",
-      "seconds": 1278.2
-    },
-    {
-      "task_id": "click-expand-args-from-file-utility",
-      "title": "Add expand_args_from_file utility for argument file expansion",
-      "axis": "input-expansion",
-      "area": "utils.py",
-      "requirements": 5,
-      "fail_to_pass": 47,
+      "fail_to_pass": 15,
       "nop": 0.0,
       "oracle": [
         1.0,
@@ -106,18 +48,19 @@
       ],
       "second_solution": "failed",
       "mutation_score": 1.0,
-      "mutants": "11/11",
-      "ablations_detected": "5/5",
+      "mutants": "3/4",
+      "ablations_detected": "4/6",
+      "examples_only_reward": 0.6,
       "difficulty": "medium",
-      "seconds": 1121.6
+      "seconds": 194.1
     },
     {
-      "task_id": "click-argument-separator-parsing",
-      "title": "Add separator parameter to Argument for split-value parsing",
-      "axis": "value-parsing",
-      "area": "core.py:Argument",
+      "task_id": "click-powershell-completion-result-backend",
+      "title": "Add an opt-in PowerShell CompletionResult backend",
+      "axis": "output-formatting",
+      "area": "shell_completion.py",
       "requirements": 6,
-      "fail_to_pass": 11,
+      "fail_to_pass": 15,
       "nop": 0.0,
       "oracle": [
         1.0,
@@ -126,344 +69,270 @@
       ],
       "second_solution": "passed",
       "mutation_score": 1.0,
-      "mutants": "14/14",
+      "mutants": "19/19",
+      "ablations_detected": "5/6",
+      "examples_only_reward": 0.4,
+      "difficulty": "hard",
+      "seconds": 135.2
+    },
+    {
+      "task_id": "click-command-get-parameter-lookup",
+      "title": "Add Command.get_parameter for declared parameter lookup",
+      "axis": "introspection",
+      "area": "core.py:Command",
+      "requirements": 6,
+      "fail_to_pass": 14,
+      "nop": 0.0,
+      "oracle": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "second_solution": "passed",
+      "mutation_score": 1.0,
+      "mutants": "12/12",
       "ablations_detected": "6/6",
+      "examples_only_reward": 1.0,
       "difficulty": "medium",
-      "seconds": 1079.4
+      "seconds": 236.8
+    },
+    {
+      "task_id": "click-command-collection-aliases",
+      "title": "Add validated subcommand aliases to CommandCollection",
+      "axis": "lookup-dispatch",
+      "area": "core.py:CommandCollection",
+      "requirements": 6,
+      "fail_to_pass": 19,
+      "nop": 0.0,
+      "oracle": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "second_solution": "passed",
+      "mutation_score": 1.0,
+      "mutants": "31/33",
+      "ablations_detected": "5/6",
+      "examples_only_reward": 0.4211,
+      "difficulty": "medium",
+      "seconds": 236.4
+    },
+    {
+      "task_id": "click-source-aware-mutually-exclusive",
+      "title": "Add source-aware mutually exclusive parameter groups",
+      "axis": "cross-parameter-rules",
+      "area": "decorators.py",
+      "requirements": 6,
+      "fail_to_pass": 16,
+      "nop": 0.0,
+      "oracle": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "second_solution": "failed",
+      "mutation_score": 0.972,
+      "mutants": "35/40",
+      "ablations_detected": "4/6",
+      "examples_only_reward": 0.8125,
+      "difficulty": "hard",
+      "seconds": 431.0
     }
   ],
   "similarity": {
     "tasks": [
-      "click-add-regex-param-type",
-      "click-group-command-aliases",
-      "click-decorators-constraint-multi-param-valida",
-      "click-expand-args-from-file-utility",
-      "click-argument-separator-parsing"
+      "click-add-json-parameter-type",
+      "click-powershell-completion-result-backend",
+      "click-command-get-parameter-lookup",
+      "click-command-collection-aliases",
+      "click-source-aware-mutually-exclusive"
     ],
     "matrix": [
       [
         1.0,
-        0.014,
-        0.06,
-        0.051,
-        0.272
+        0.091,
+        0.101,
+        0.027,
+        0.117
       ],
       [
-        0.014,
+        0.091,
         1.0,
-        0.133,
-        0.029,
-        0.017
+        0.042,
+        0.028,
+        0.027
       ],
       [
-        0.06,
-        0.133,
+        0.101,
+        0.042,
         1.0,
-        0.067,
-        0.034
+        0.089,
+        0.118
       ],
       [
-        0.051,
-        0.029,
-        0.067,
+        0.027,
+        0.028,
+        0.089,
         1.0,
-        0.107
+        0.089
       ],
       [
-        0.272,
-        0.017,
-        0.034,
-        0.107,
+        0.117,
+        0.027,
+        0.118,
+        0.089,
         1.0
       ]
     ]
   },
   "rejected": [
     {
-      "slug": "mutually-exclusive-option",
-      "title": "Add mutually_exclusive option to Option class",
+      "slug": "option-conflicts-with",
+      "title": "Add conflicts_with for explicit option conflicts",
       "stage": "spec",
       "area": "core.py:Option",
       "axis": "cross-parameter-rules",
       "reasons": [
-        "validation still failing after 3 repair rounds: the change breaks 72 existing tests: tests/test_basic.py::test_evaluation_order, tests/test_basic.py::test_flag_value_dual_options[ \\u1555( \\u141b )\\u1557 -args14- \\u1555( \\u141b )\\u1557 ], tests/test_basic.py::test_flag_value_dual_options[12.3-args20-12.3], tests/test_basic.py::test_flag_value_dual_options[42-args19-42], tests/test_basic.py::test_flag_value_dual_options[False-args18-False], tests/test_basic.py::test_flag_value_dual_options[True-args17-upper], tests/test_basic.py::test_flag_value_dual_options[lOwEr-args13-lOwEr], tests/test_basic.py::test_flag_value_dual_options[lower-args11-lower]"
+        "GenerationError: solver: no applicable patch after repairs: block 1 (src/click/core.py): SEARCH text was not found exactly. Closest line in the file: 'for param in iter_params_for_processing(param_order, self.get_params(ctx)):'."
       ]
     },
     {
-      "slug": "add-max-retries-to-prompt",
-      "title": "Add max_retries parameter to prompt() for retry limits",
-      "stage": "validated",
+      "slug": "prompt-confirm-max-attempts",
+      "title": "Add attempt limits to prompt and confirm",
+      "stage": "spec",
       "area": "termui.py",
       "axis": "stateful-interaction",
       "reasons": [
-        "tests are too weak: mutation score 0.53 is below 0.80; test gaps remain for m1, m6, m7, m8, m12, m14, m15; no feature test fails when these requirements are left out: R3, R4, R5, R6"
+        "validation still failing after 4 repair rounds: 3 hidden tests fail with the reference implementation"
       ]
     },
     {
-      "slug": "add-args-file-prefix-optionparser",
-      "title": "Add args_file_prefix to OptionParser for argument file expansion",
+      "slug": "group-subcommand-aliases",
+      "title": "Add canonical subcommand aliases to Group",
+      "stage": "spec",
+      "area": "core.py:Group",
+      "axis": "lookup-dispatch",
+      "reasons": [
+        "validation still failing after 4 repair rounds: 1 hidden tests fail with the reference implementation"
+      ]
+    },
+    {
+      "slug": "command-argument-file-expansion",
+      "title": "Add opt-in argument-file expansion to Command",
       "stage": "spec",
       "area": "parser.py",
       "axis": "input-expansion",
       "reasons": [
-        "validation still failing after 3 repair rounds: 7 hidden tests fail with the reference implementation"
+        "validation still failing after 4 repair rounds: 2 hidden tests fail with the reference implementation"
       ]
     },
     {
-      "slug": "add-default-map-chain-to-context",
-      "title": "Add default_map_chain to Context for layered default values",
+      "slug": "context-default-map-factories",
+      "title": "Add context-aware default map factories",
       "stage": "validated",
       "area": "core.py:Context",
       "axis": "configuration-precedence",
       "reasons": [
-        "tests are too weak: no feature test fails when these requirements are left out: R3"
+        "tests are too weak: no feature test fails when these requirements are left out: R3, R4"
       ]
     },
     {
-      "slug": "parameter-to-info-dict-introspection",
-      "title": "Add comprehensive to_info_dict() method to Parameter for introspection",
-      "stage": "proposed",
-      "area": "core.py:Parameter",
-      "axis": "introspection",
+      "slug": "option-help-sections",
+      "title": "Add custom sections for grouped option help",
+      "stage": "spec",
+      "area": "formatting.py",
+      "axis": "output-formatting",
       "reasons": [
-        "already exists: The Parameter.to_info_dict() method and its subclass overrides (such as Option.to_info_dict()) already exist in click to provide structured metadata introspection."
+        "validation still failing after 4 repair rounds: 2 hidden tests fail with the reference implementation"
       ]
     },
     {
-      "slug": "add-suggestions-attribute-to-exceptions",
-      "title": "Add suggestions attribute to NoSuchCommand and NoSuchOption exceptions",
+      "slug": "bad-parameter-conversion-details",
+      "title": "Attach structured conversion details to BadParameter",
       "stage": "spec",
       "area": "exceptions.py",
       "axis": "error-reporting",
       "reasons": [
-        "the reference change adds only 4 lines of code (at least 12 are required), too small for a feature-development task"
+        "GenerationError: solution repair failed: block 1 (src/click/core.py): SEARCH text was not found exactly. Closest line in the file: 'except BadParameter as e:'."
       ]
     },
     {
-      "slug": "helpformatter-write-grid",
-      "title": "Add write_grid() method to HelpFormatter for multi-column tabular output",
-      "stage": "validated",
-      "area": "formatting.py",
-      "axis": "output-formatting",
-      "reasons": [
-        "tests are too weak: mutation score 0.74 is below 0.80; test gaps remain for m2, m4, m7, m8, m9, m11, m12, m15"
-      ]
-    },
-    {
-      "slug": "cli-runner-get-commands-introspection",
-      "title": "Add CliRunner.get_commands() for CLI structure introspection",
+      "slug": "argument-envvar-fallbacks",
+      "title": "Support environment fallbacks for positional arguments",
       "stage": "spec",
-      "area": "testing.py",
-      "axis": "introspection",
-      "reasons": [
-        "validation still failing after 3 repair rounds: 3 hidden tests fail with the reference implementation"
-      ]
-    },
-    {
-      "slug": "command-config-sources",
-      "title": "Add config_sources to Command for layered configuration file defaults",
-      "stage": "proposed",
-      "area": "core.py:Command",
+      "area": "core.py:Argument",
       "axis": "configuration-precedence",
       "reasons": [
-        "GenerationError: the specification is not a JSON object"
-      ]
-    },
-    {
-      "slug": "commandcollection-prefix-disambiguation",
-      "title": "Add prefix matching with cross-source disambiguation to CommandCollection",
-      "stage": "spec",
-      "area": "core.py:CommandCollection",
-      "axis": "lookup-dispatch",
-      "reasons": [
-        "LLMError: no model answered for role 'solver': gemini:gemini-3.8-flash: network error: The read operation timed out | openrouter:nvidia/nemotron-3-ultra-550b-a55b:free: output limit reached after 414 visible tokens | gemini:gemini-3.5-flash: HTTP 503: [{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try  | gemini:gemini-3.5-flash: HTTP 503: [{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is current"
+        "the reference change adds only 9 lines of code (at least 12 are required), too small for a feature-development task"
       ]
     }
   ],
   "model_usage": {
-    "ablator / gemini:gemini-3.1-flash-lite": {
-      "calls": 3,
-      "cached": 3,
-      "prompt_tokens": 0,
-      "completion_tokens": 0
-    },
-    "ablator / gemini:gemini-3.5-flash-lite": {
-      "calls": 37,
-      "cached": 15,
-      "prompt_tokens": 185042,
-      "completion_tokens": 5711
-    },
-    "ablator / openrouter:openrouter/free": {
-      "calls": 4,
-      "cached": 4,
-      "prompt_tokens": 0,
-      "completion_tokens": 0
-    },
-    "judge / gemini:gemini-3.1-flash-lite": {
-      "calls": 5,
-      "cached": 5,
-      "prompt_tokens": 0,
-      "completion_tokens": 0
-    },
-    "judge / gemini:gemini-3.5-flash": {
-      "calls": 1,
-      "cached": 1,
-      "prompt_tokens": 0,
-      "completion_tokens": 0
-    },
-    "judge / gemini:gemini-3.5-flash-lite": {
-      "calls": 36,
-      "cached": 17,
-      "prompt_tokens": 86292,
-      "completion_tokens": 3222
-    },
-    "judge / openrouter:openrouter/free": {
-      "calls": 1,
-      "cached": 1,
-      "prompt_tokens": 0,
-      "completion_tokens": 0
-    },
-    "planner / gemini:gemini-3.6-flash": {
-      "calls": 1,
-      "cached": 1,
-      "prompt_tokens": 0,
-      "completion_tokens": 0
-    },
-    "planner / nvidia:nvidia/nemotron-3-ultra-550b-a55b": {
-      "calls": 2,
-      "cached": 0,
-      "prompt_tokens": 4461,
-      "completion_tokens": 8543
-    },
-    "proposer / gemini:gemini-3.5-flash-lite": {
-      "calls": 1,
-      "cached": 0,
-      "prompt_tokens": 2003,
-      "completion_tokens": 328
-    },
-    "proposer / gemini:gemini-3.6-flash": {
-      "calls": 1,
-      "cached": 1,
-      "prompt_tokens": 0,
-      "completion_tokens": 0
-    },
-    "proposer / nvidia:nvidia/nemotron-3-ultra-550b-a55b": {
-      "calls": 11,
+    "ablator / bedrock:deepseek.v3.2": {
+      "calls": 42,
       "cached": 6,
-      "prompt_tokens": 11648,
-      "completion_tokens": 4877
+      "prompt_tokens": 355671,
+      "completion_tokens": 51648
     },
-    "proposer / openrouter:nvidia/nemotron-3-ultra-550b-a55b:free": {
-      "calls": 1,
-      "cached": 1,
-      "prompt_tokens": 0,
-      "completion_tokens": 0
+    "judge / bedrock:deepseek.v3.2": {
+      "calls": 47,
+      "cached": 45,
+      "prompt_tokens": 13723,
+      "completion_tokens": 443
     },
-    "proposer / openrouter:openrouter/free": {
-      "calls": 1,
-      "cached": 1,
-      "prompt_tokens": 0,
-      "completion_tokens": 0
-    },
-    "solver / gemini:gemini-3.5-flash": {
-      "calls": 4,
-      "cached": 0,
-      "prompt_tokens": 39474,
-      "completion_tokens": 3427
-    },
-    "solver / gemini:gemini-3.6-flash": {
-      "calls": 10,
-      "cached": 6,
-      "prompt_tokens": 47501,
-      "completion_tokens": 4291
-    },
-    "solver / nvidia:nvidia/nemotron-3-ultra-550b-a55b": {
-      "calls": 8,
-      "cached": 7,
-      "prompt_tokens": 8497,
-      "completion_tokens": 13289
-    },
-    "solver / openrouter:nvidia/nemotron-3-ultra-550b-a55b:free": {
+    "planner / bedrock:global.moonshotai.kimi-k3.1": {
       "calls": 2,
-      "cached": 1,
-      "prompt_tokens": 3701,
-      "completion_tokens": 9203
-    },
-    "solver_alt / gemini:gemini-3.5-flash-lite": {
-      "calls": 6,
       "cached": 2,
-      "prompt_tokens": 35850,
-      "completion_tokens": 4583
-    },
-    "solver_alt / nvidia:minimaxai/minimax-m3.1-flash": {
-      "calls": 1,
-      "cached": 1,
       "prompt_tokens": 0,
       "completion_tokens": 0
     },
-    "solver_alt / nvidia:nvidia/nemotron-3-ultra-550b-a55b": {
-      "calls": 4,
-      "cached": 1,
-      "prompt_tokens": 27130,
-      "completion_tokens": 5119
+    "proposer / bedrock:global.moonshotai.kimi-k3.1": {
+      "calls": 13,
+      "cached": 13,
+      "prompt_tokens": 0,
+      "completion_tokens": 0
     },
-    "solver_alt / nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b": {
-      "calls": 1,
-      "cached": 0,
-      "prompt_tokens": 7592,
-      "completion_tokens": 2289
+    "solver / bedrock:global.moonshotai.kimi-k3.1": {
+      "calls": 39,
+      "cached": 39,
+      "prompt_tokens": 0,
+      "completion_tokens": 0
     },
-    "spec_writer / gemini:gemini-3.5-flash": {
-      "calls": 1,
-      "cached": 0,
-      "prompt_tokens": 6788,
-      "completion_tokens": 992
-    },
-    "spec_writer / gemini:gemini-3.6-flash": {
-      "calls": 5,
-      "cached": 2,
-      "prompt_tokens": 14963,
-      "completion_tokens": 3002
-    },
-    "spec_writer / nvidia:nvidia/nemotron-3-ultra-550b-a55b": {
+    "solver_alt / bedrock:deepseek.v3.2": {
       "calls": 7,
       "cached": 6,
-      "prompt_tokens": 1755,
-      "completion_tokens": 2638
+      "prompt_tokens": 8587,
+      "completion_tokens": 2879
     },
-    "spec_writer / openrouter:nvidia/nemotron-3-ultra-550b-a55b:free": {
-      "calls": 2,
-      "cached": 1,
-      "prompt_tokens": 2170,
-      "completion_tokens": 1311
-    },
-    "test_writer / gemini:gemini-3.5-flash-lite": {
-      "calls": 27,
-      "cached": 18,
-      "prompt_tokens": 39815,
-      "completion_tokens": 4628
-    },
-    "test_writer / nvidia:minimaxai/minimax-m3.1-flash": {
-      "calls": 2,
-      "cached": 2,
+    "spec_writer / bedrock:global.moonshotai.kimi-k3.1": {
+      "calls": 13,
+      "cached": 13,
       "prompt_tokens": 0,
       "completion_tokens": 0
     },
-    "test_writer / nvidia:nvidia/nemotron-3-ultra-550b-a55b": {
-      "calls": 16,
-      "cached": 5,
-      "prompt_tokens": 47674,
-      "completion_tokens": 53699
+    "strength_judge / bedrock:global.moonshotai.kimi-k3.1": {
+      "calls": 6,
+      "cached": 0,
+      "prompt_tokens": 42,
+      "completion_tokens": 55028
     },
-    "test_writer / openrouter:nvidia/nemotron-3-ultra-550b-a55b:free": {
-      "calls": 3,
-      "cached": 3,
-      "prompt_tokens": 0,
-      "completion_tokens": 0
+    "test_writer / bedrock:qwen.qwen3-coder-480b-a35b-v1:0": {
+      "calls": 32,
+      "cached": 26,
+      "prompt_tokens": 22715,
+      "completion_tokens": 2893
     }
   },
   "harbor": {
-    "click-add-regex-param-type": {
+    "click-add-json-parameter-type": {
+      "lint_exit": 0,
+      "nop": 0.0,
+      "nop_exit": 0,
+      "oracle": 1.0,
+      "oracle_exit": 0,
+      "ok": true
+    },
+    "click-command-collection-aliases": {
       "lint_exit": 0,
       "nop": 0.0,
       "nop_exit": 0,
@@ -473,7 +342,7 @@
       "oracle_solution_2_exit": 0,
       "ok": true
     },
-    "click-argument-separator-parsing": {
+    "click-command-get-parameter-lookup": {
       "lint_exit": 0,
       "nop": 0.0,
       "nop_exit": 0,
@@ -483,23 +352,7 @@
       "oracle_solution_2_exit": 0,
       "ok": true
     },
-    "click-decorators-constraint-multi-param-valida": {
-      "lint_exit": 0,
-      "nop": 0.0,
-      "nop_exit": 0,
-      "oracle": 1.0,
-      "oracle_exit": 0,
-      "ok": true
-    },
-    "click-expand-args-from-file-utility": {
-      "lint_exit": 0,
-      "nop": 0.0,
-      "nop_exit": 0,
-      "oracle": 1.0,
-      "oracle_exit": 0,
-      "ok": true
-    },
-    "click-group-command-aliases": {
+    "click-powershell-completion-result-backend": {
       "lint_exit": 0,
       "nop": 0.0,
       "nop_exit": 0,
@@ -507,6 +360,14 @@
       "oracle_exit": 0,
       "oracle_solution_2": 1.0,
       "oracle_solution_2_exit": 0,
+      "ok": true
+    },
+    "click-source-aware-mutually-exclusive": {
+      "lint_exit": 0,
+      "nop": 0.0,
+      "nop_exit": 0,
+      "oracle": 1.0,
+      "oracle_exit": 0,
       "ok": true
     }
   }

@@ -1,0 +1,67 @@
+{
+ "mode": "full",
+ "reward": 0.0,
+ "error": null,
+ "pytest_exit": 1,
+ "seconds": 7.3,
+ "fail_to_pass": {
+  "total": 15,
+  "passed": 0,
+  "failing": [
+   "tests/test_tp_add_json_parameter_type.py::test_r1_json_metavar_override",
+   "tests/test_tp_add_json_parameter_type.py::test_r1_json_singleton_and_help",
+   "tests/test_tp_add_json_parameter_type.py::test_r2_more_valid_json_edge_cases",
+   "tests/test_tp_add_json_parameter_type.py::test_r2_valid_json_values",
+   "tests/test_tp_add_json_parameter_type.py::test_r3_argument_callback_receives_decoded_value",
+   "tests/test_tp_add_json_parameter_type.py::test_r3_option_callback_receives_decoded_value",
+   "tests/test_tp_add_json_parameter_type.py::test_r4_environment_variable_decoding",
+   "tests/test_tp_add_json_parameter_type.py::test_r4_string_default_decoding",
+   "tests/test_tp_add_json_parameter_type.py::test_r5_json_decode_error_formatting",
+   "tests/test_tp_add_json_parameter_type.py::test_r5_json_decode_error_preserves_param_and_ctx",
+   "tests/test_tp_add_json_parameter_type.py::test_r5_json_decode_error_with_context",
+   "tests/test_tp_add_json_parameter_type.py::test_r5_json_decode_error_with_none_param_and_ctx",
+   "tests/test_tp_add_json_parameter_type.py::test_r6_cli_runner_invalid_json_exit_code_and_output",
+   "tests/test_tp_add_json_parameter_type.py::test_r6_cli_runner_invalid_json_with_param_ctx",
+   "tests/test_tp_add_json_parameter_type.py::test_r6_cli_runner_multiline_invalid_json_position"
+  ]
+ },
+ "pass_to_pass": {
+  "total": 2434,
+  "failed": 0,
+  "failing": []
+ },
+ "failures": {
+  "tests/test_tp_add_json_parameter_type.py::test_r1_json_singleton_and_help": "tests/test_tp_add_json_parameter_type.py:8: in test_r1_json_singleton_and_help\n    assert click.JSON is click.types.JSON\n           ^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: JSON",
+  "tests/test_tp_add_json_parameter_type.py::test_r1_json_metavar_override": "tests/test_tp_add_json_parameter_type.py:28: in test_r1_json_metavar_override\n    @click.option(\"--data\", type=click.JSON, metavar=\"MY_JSON\")\n                                 ^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: JSON",
+  "tests/test_tp_add_json_parameter_type.py::test_r2_valid_json_values": "tests/test_tp_add_json_parameter_type.py:57: in test_r2_valid_json_values\n    result = click.JSON.convert(json_str, None, None)\n             ^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: JSON",
+  "tests/test_tp_add_json_parameter_type.py::test_r2_more_valid_json_edge_cases": "tests/test_tp_add_json_parameter_type.py:74: in test_r2_more_valid_json_edge_cases\n    result = click.JSON.convert(json_str, None, None)\n             ^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: JSON",
+  "tests/test_tp_add_json_parameter_type.py::test_r3_option_callback_receives_decoded_value": "tests/test_tp_add_json_parameter_type.py:83: in test_r3_option_callback_receives_decoded_value\n    @click.option(\"--data\", type=click.JSON)\n                                 ^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: JSON",
+  "tests/test_tp_add_json_parameter_type.py::test_r3_argument_callback_receives_decoded_value": "tests/test_tp_add_json_parameter_type.py:108: in test_r3_argument_callback_receives_decoded_value\n    @click.argument(\"data\", type=click.JSON)\n                                 ^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: JSON",
+  "tests/test_tp_add_json_parameter_type.py::test_r4_string_default_decoding": "tests/test_tp_add_json_parameter_type.py:133: in test_r4_string_default_decoding\n    @click.option(\"--data\", type=click.JSON, default='{\"enabled\": true}')\n                                 ^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: JSON",
+  "tests/test_tp_add_json_parameter_type.py::test_r4_environment_variable_decoding": "tests/test_tp_add_json_parameter_type.py:150: in test_r4_environment_variable_decoding\n    @click.option(\"--data\", type=click.JSON, envvar=\"DATA\")\n                                 ^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: JSON",
+  "tests/test_tp_add_json_parameter_type.py::test_r5_json_decode_error_formatting": "tests/test_tp_add_json_parameter_type.py:167: in test_r5_json_decode_error_formatting\n    click.JSON.convert(\"\", None, None)\n    ^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: JSON",
+  "tests/test_tp_add_json_parameter_type.py::test_r5_json_decode_error_with_context": "tests/test_tp_add_json_parameter_type.py:180: in test_r5_json_decode_error_with_context\n    @click.option('--data', type=click.JSON)\n                                 ^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: JSON",
+  "tests/test_tp_add_json_parameter_type.py::test_r6_cli_runner_invalid_json_exit_code_and_output": "tests/test_tp_add_json_parameter_type.py:196: in test_r6_cli_runner_invalid_json_exit_code_and_output\n    @click.option(\"--data\", type=click.JSON)\n                                 ^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: JSON",
+  "tests/test_tp_add_json_parameter_type.py::test_r6_cli_runner_multiline_invalid_json_position": "tests/test_tp_add_json_parameter_type.py:217: in test_r6_cli_runner_multiline_invalid_json_position\n    @click.argument(\"data\", type=click.JSON)\n                                 ^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: JSON",
+  "tests/test_tp_add_json_parameter_type.py::test_r5_json_decode_error_preserves_param_and_ctx": "tests/test_tp_add_json_parameter_type.py:239: in test_r5_json_decode_error_preserves_param_and_ctx\n    param = click.Option(['--data'], type=click.JSON)\n                                          ^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: JSON",
+  "tests/test_tp_add_json_parameter_type.py::test_r5_json_decode_error_with_none_param_and_ctx": "tests/test_tp_add_json_parameter_type.py:256: in test_r5_json_decode_error_with_none_param_and_ctx\n    click.JSON.convert('', None, None)\n    ^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: JSON",
+  "tests/test_tp_add_json_parameter_type.py::test_r6_cli_runner_invalid_json_with_param_ctx": "tests/test_tp_add_json_parameter_type.py:270: in test_r6_cli_runner_invalid_json_with_param_ctx\n    @click.option('--data', type=click.JSON)\n                                 ^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: JSON"
+ },
+ "outcomes": {
+  "tests/test_tp_add_json_parameter_type.py::test_r1_json_metavar_override": "failed",
+  "tests/test_tp_add_json_parameter_type.py::test_r1_json_singleton_and_help": "failed",
+  "tests/test_tp_add_json_parameter_type.py::test_r2_more_valid_json_edge_cases": "failed",
+  "tests/test_tp_add_json_parameter_type.py::test_r2_valid_json_values": "failed",
+  "tests/test_tp_add_json_parameter_type.py::test_r3_argument_callback_receives_decoded_value": "failed",
+  "tests/test_tp_add_json_parameter_type.py::test_r3_option_callback_receives_decoded_value": "failed",
+  "tests/test_tp_add_json_parameter_type.py::test_r4_environment_variable_decoding": "failed",
+  "tests/test_tp_add_json_parameter_type.py::test_r4_string_default_decoding": "failed",
+  "tests/test_tp_add_json_parameter_type.py::test_r5_json_decode_error_formatting": "failed",
+  "tests/test_tp_add_json_parameter_type.py::test_r5_json_decode_error_preserves_param_and_ctx": "failed",
+  "tests/test_tp_add_json_parameter_type.py::test_r5_json_decode_error_with_context": "failed",
+  "tests/test_tp_add_json_parameter_type.py::test_r5_json_decode_error_with_none_param_and_ctx": "failed",
+  "tests/test_tp_add_json_parameter_type.py::test_r6_cli_runner_invalid_json_exit_code_and_output": "failed",
+  "tests/test_tp_add_json_parameter_type.py::test_r6_cli_runner_invalid_json_with_param_ctx": "failed",
+  "tests/test_tp_add_json_parameter_type.py::test_r6_cli_runner_multiline_invalid_json_position": "failed"
+ }
+}

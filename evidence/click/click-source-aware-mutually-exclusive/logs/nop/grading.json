@@ -1,0 +1,70 @@
+{
+ "mode": "full",
+ "reward": 0.0,
+ "error": null,
+ "pytest_exit": 1,
+ "seconds": 6.99,
+ "fail_to_pass": {
+  "total": 16,
+  "passed": 0,
+  "failing": [
+   "tests/test_tp_source_aware_mutually_exclusive.py::test_r1_empty_string_name",
+   "tests/test_tp_source_aware_mutually_exclusive.py::test_r1_non_string_name",
+   "tests/test_tp_source_aware_mutually_exclusive.py::test_r1_repeated_names",
+   "tests/test_tp_source_aware_mutually_exclusive.py::test_r1_zero_names",
+   "tests/test_tp_source_aware_mutually_exclusive.py::test_r2_unmatched_name_in_callback_form",
+   "tests/test_tp_source_aware_mutually_exclusive.py::test_r2_unmatched_name_in_command_form",
+   "tests/test_tp_source_aware_mutually_exclusive.py::test_r3_all_defaults_allowed",
+   "tests/test_tp_source_aware_mutually_exclusive.py::test_r3_argument_with_default_and_option_supplied",
+   "tests/test_tp_source_aware_mutually_exclusive.py::test_r3_one_explicit_with_defaults",
+   "tests/test_tp_source_aware_mutually_exclusive.py::test_r4_envvar_fallback_does_not_cause_false_conflict",
+   "tests/test_tp_source_aware_mutually_exclusive.py::test_r4_three_mixed_sources",
+   "tests/test_tp_source_aware_mutually_exclusive.py::test_r4_two_from_commandline",
+   "tests/test_tp_source_aware_mutually_exclusive.py::test_r5_more_than_two_conflicts",
+   "tests/test_tp_source_aware_mutually_exclusive.py::test_r5_spec_order_not_declaration_order",
+   "tests/test_tp_source_aware_mutually_exclusive.py::test_r6_default_values_do_not_conflict",
+   "tests/test_tp_source_aware_mutually_exclusive.py::test_r6_falsey_values_conflict"
+  ]
+ },
+ "pass_to_pass": {
+  "total": 2434,
+  "failed": 0,
+  "failing": []
+ },
+ "failures": {
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r1_zero_names": "tests/test_tp_source_aware_mutually_exclusive.py:8: in test_r1_zero_names\n    click.mutually_exclusive()\n    ^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: mutually_exclusive",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r1_repeated_names": "tests/test_tp_source_aware_mutually_exclusive.py:15: in test_r1_repeated_names\n    click.mutually_exclusive(\"output\", \"output\")\n    ^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: mutually_exclusive",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r2_unmatched_name_in_callback_form": "tests/test_tp_source_aware_mutually_exclusive.py:25: in test_r2_unmatched_name_in_callback_form\n    @click.mutually_exclusive(\"input_file\", \"input_url\")\n     ^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: mutually_exclusive",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r2_unmatched_name_in_command_form": "tests/test_tp_source_aware_mutually_exclusive.py:39: in test_r2_unmatched_name_in_command_form\n    click.mutually_exclusive(\"input_file\", \"input_url\")(cli)\n    ^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: mutually_exclusive",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r3_all_defaults_allowed": "tests/test_tp_source_aware_mutually_exclusive.py:49: in test_r3_all_defaults_allowed\n    @click.mutually_exclusive(\"a\", \"b\")\n     ^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: mutually_exclusive",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r3_one_explicit_with_defaults": "tests/test_tp_source_aware_mutually_exclusive.py:66: in test_r3_one_explicit_with_defaults\n    @click.mutually_exclusive(\"a\", \"b\")\n     ^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: mutually_exclusive",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r4_two_from_commandline": "tests/test_tp_source_aware_mutually_exclusive.py:83: in test_r4_two_from_commandline\n    @click.mutually_exclusive(\"first\", \"second\")\n     ^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: mutually_exclusive",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r4_three_mixed_sources": "tests/test_tp_source_aware_mutually_exclusive.py:102: in test_r4_three_mixed_sources\n    @click.mutually_exclusive(\"first\", \"second\", \"third\")\n     ^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: mutually_exclusive",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r5_spec_order_not_declaration_order": "tests/test_tp_source_aware_mutually_exclusive.py:124: in test_r5_spec_order_not_declaration_order\n    @click.mutually_exclusive(\"third\", \"first\")  # Different from CLI order\n     ^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: mutually_exclusive",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r5_more_than_two_conflicts": "tests/test_tp_source_aware_mutually_exclusive.py:142: in test_r5_more_than_two_conflicts\n    @click.mutually_exclusive(\"first\", \"second\", \"third\")\n     ^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: mutually_exclusive",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r6_falsey_values_conflict": "tests/test_tp_source_aware_mutually_exclusive.py:159: in test_r6_falsey_values_conflict\n    @click.mutually_exclusive(\"first\", \"second\")\n     ^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: mutually_exclusive",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r6_default_values_do_not_conflict": "tests/test_tp_source_aware_mutually_exclusive.py:176: in test_r6_default_values_do_not_conflict\n    @click.mutually_exclusive(\"first\", \"second\")\n     ^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: mutually_exclusive",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r1_empty_string_name": "tests/test_tp_source_aware_mutually_exclusive.py:190: in test_r1_empty_string_name\n    click.mutually_exclusive(\"output\", \"\")\n    ^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: mutually_exclusive",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r1_non_string_name": "tests/test_tp_source_aware_mutually_exclusive.py:197: in test_r1_non_string_name\n    click.mutually_exclusive(\"output\", 123)\n    ^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: mutually_exclusive",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r4_envvar_fallback_does_not_cause_false_conflict": "tests/test_tp_source_aware_mutually_exclusive.py:208: in test_r4_envvar_fallback_does_not_cause_false_conflict\n    @click.mutually_exclusive(\"a\", \"b\")\n     ^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: mutually_exclusive",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r3_argument_with_default_and_option_supplied": "tests/test_tp_source_aware_mutually_exclusive.py:229: in test_r3_argument_with_default_and_option_supplied\n    @click.mutually_exclusive('input_file', 'output_file')\n     ^^^^^^^^^^^^^^^^^^^^^^^^\nsrc/click/__init__.py:144: in __getattr__\n    raise AttributeError(name)\nE   AttributeError: mutually_exclusive"
+ },
+ "outcomes": {
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r1_empty_string_name": "failed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r1_non_string_name": "failed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r1_repeated_names": "failed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r1_zero_names": "failed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r2_unmatched_name_in_callback_form": "failed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r2_unmatched_name_in_command_form": "failed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r3_all_defaults_allowed": "failed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r3_argument_with_default_and_option_supplied": "failed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r3_one_explicit_with_defaults": "failed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r4_envvar_fallback_does_not_cause_false_conflict": "failed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r4_three_mixed_sources": "failed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r4_two_from_commandline": "failed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r5_more_than_two_conflicts": "failed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r5_spec_order_not_declaration_order": "failed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r6_default_values_do_not_conflict": "failed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r6_falsey_values_conflict": "failed"
+ }
+}

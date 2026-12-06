@@ -1,0 +1,154 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..aebddfa 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -2147,6 +2147,7 @@ class CommandCollection(Group):
+ 
+     :param name: The name of the group command.
+     :param sources: A list of :class:`Group` objects to look up commands from.
++    :param aliases: An optional mapping from alias names to canonical command names.
+     :param kwargs: Other arguments passed to :class:`Group`.
+ 
+     .. versionchanged:: 8.2
+@@ -2160,41 +2161,134 @@ class CommandCollection(Group):
+         self,
+         name: str | None = None,
+         sources: list[Group] | None = None,
++        *,
++        aliases: cabc.Mapping[str, str] | None = None,
+         **kwargs: t.Any,
+     ) -> None:
+         super().__init__(name, **kwargs)
+         #: The list of registered groups.
+         self.sources = sources or []
++        #: Internal snapshot of aliases.
++        self._aliases: dict[str, str] = {}
++        if aliases is not None:
++            self._validate_aliases(aliases, self.sources)
++            # Take a snapshot: copy items to a new dict.
++            self._aliases = dict(aliases.items())
++
++    def _validate_aliases(
++        self,
++        aliases: cabc.Mapping[str, str],
++        sources: list[Group],
++    ) -> None:
++        """Raise ValueError for invalid alias mapping or conflicts with sources."""
++        # Helper to check string non‑emptiness.
++        def check_string(key: t.Any, val: t.Any, what: str) -> None:
++            if not isinstance(key, str):
++                raise ValueError(
++                    f"{what} key must be a string, got {type(key).__name__}"
++                )
++            if not isinstance(val, str):
++                raise ValueError(
++                    f"{what} value must be a string, got {type(val).__name__}"
++                )
++            if key == "":
++                raise ValueError(f"{what} key cannot be empty")
++            if val == "":
++                raise ValueError(f"{what} value cannot be empty")
++
++        seen_keys: set[str] = set()
++        seen_targets: set[str] = set()
++        for alias, target in aliases.items():
++            check_string(alias, target, "alias")
++            if alias == target:
++                raise ValueError(f"self‑alias not allowed: {alias!r} -> {target!r}")
++            if alias in seen_keys:
++                # duplicate alias key is okay (though unusual) but we still validate.
++                pass
++            seen_keys.add(alias)
++            seen_targets.add(target)
++
++        # Detect alias chains: any target that is also an alias key.
++        for alias, target in aliases.items():
++            if target in seen_keys:
++                raise ValueError(
++                    f"alias chain detected: {alias!r} -> {target!r} and"
++                    f" {target!r} is itself an alias"
++                )
++
++        # Conflict with initial sources.
++        for source in sources:
++            for cmd_name in source.list_commands(None):
++                if cmd_name in aliases:
++                    raise ValueError(
++                        f"alias {cmd_name!r} conflicts with command"
++                        f" {cmd_name!r} from source {source.name!r}"
++                    )
+ 
+     def add_source(self, group: Group) -> None:
+         """Add a group as a source of commands."""
++        if self._aliases:
++            # Check for collisions with the prospective source.
++            for cmd_name in group.list_commands(None):
++                if cmd_name in self._aliases:
++                    raise ValueError(
++                        f"alias {cmd_name!r} conflicts with command"
++                        f" {cmd_name!r} from source {group.name!r}"
++                    )
+         self.sources.append(group)
+ 
+     def get_command(self, ctx: Context, cmd_name: str) -> Command | None:
++        # First, check if cmd_name is an alias.
++        canonical = self._aliases.get(cmd_name)
++        if canonical is not None:
++            # Look up the canonical name using the normal order.
++            rv = super().get_command(ctx, canonical)
++            if rv is not None:
++                return rv
++            for source in self.sources:
++                rv = source.get_command(ctx, canonical)
++                if rv is not None:
++                    if self.chain:
++                        _check_nested_chain(self, canonical, rv)
++                    return rv
++            # If canonical not found, return None (alias resolves to nothing).
++            return None
++        # Not an alias: proceed with original lookup.
+         rv = super().get_command(ctx, cmd_name)
+-
+         if rv is not None:
+             return rv
+-
+         for source in self.sources:
+             rv = source.get_command(ctx, cmd_name)
+-
+             if rv is not None:
+                 if self.chain:
+                     _check_nested_chain(self, cmd_name, rv)
+-
+                 return rv
+-
+         return None
+ 
+     def list_commands(self, ctx: Context) -> list[str]:
+         rv: set[str] = set(super().list_commands(ctx))
+-
+         for source in self.sources:
+             rv.update(source.list_commands(ctx))
+-
++        # Aliases are never listed.
+         return sorted(rv)
+ 
++    def resolve_command(
++        self, ctx: Context, args: list[str]
++    ) -> tuple[str, Command, list[str]]:
++        # Override to ensure canonical name is returned when an alias is used.
++        if not args:
++            return super().resolve_command(ctx, args)
++        cmd_name = args[0]
++        canonical = self._aliases.get(cmd_name)
++        if canonical is not None:
++            # Look up the command by canonical name.
++            cmd = self.get_command(ctx, canonical)
++            if cmd is not None:
++                return (canonical, cmd, args[1:])
++            # If not found, fall back to default behavior (which will raise).
++        # Not an alias or alias target not found: delegate to parent.
++        return super().resolve_command(ctx, args)
++
+ 
+ def _check_iter(value: cabc.Iterable[V]) -> cabc.Iterator[V]:
+     """Check if the value is iterable but not a string. Raises a type

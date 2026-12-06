@@ -1,0 +1,36 @@
+{
+ "mode": "feature",
+ "reward": 1.0,
+ "error": null,
+ "pytest_exit": 0,
+ "seconds": 0.29,
+ "fail_to_pass": {
+  "total": 16,
+  "passed": 16,
+  "failing": []
+ },
+ "pass_to_pass": {
+  "total": 0,
+  "failed": 0,
+  "failing": []
+ },
+ "failures": {},
+ "outcomes": {
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r1_empty_string_name": "passed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r1_non_string_name": "passed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r1_repeated_names": "passed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r1_zero_names": "passed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r2_unmatched_name_in_callback_form": "passed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r2_unmatched_name_in_command_form": "passed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r3_all_defaults_allowed": "passed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r3_argument_with_default_and_option_supplied": "passed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r3_one_explicit_with_defaults": "passed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r4_envvar_fallback_does_not_cause_false_conflict": "passed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r4_three_mixed_sources": "passed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r4_two_from_commandline": "passed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r5_more_than_two_conflicts": "passed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r5_spec_order_not_declaration_order": "passed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r6_default_values_do_not_conflict": "passed",
+  "tests/test_tp_source_aware_mutually_exclusive.py::test_r6_falsey_values_conflict": "passed"
+ }
+}

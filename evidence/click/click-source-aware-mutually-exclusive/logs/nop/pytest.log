@@ -1,0 +1,166 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+........................................................................ [ 29%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 61%]
+....................................sssssssssssssssssssss............... [ 64%]
+...ss................................................................... [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+.......s...........FFFFFFFFFFFFFFFF..................................... [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 90%]
+........................................................................ [ 93%]
+........................................................................ [ 96%]
+........................................................................ [ 98%]
+...........................                                              [100%]
+=================================== FAILURES ===================================
+______________________________ test_r1_zero_names ______________________________
+tests/test_tp_source_aware_mutually_exclusive.py:8: in test_r1_zero_names
+    click.mutually_exclusive()
+    ^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: mutually_exclusive
+____________________________ test_r1_repeated_names ____________________________
+tests/test_tp_source_aware_mutually_exclusive.py:15: in test_r1_repeated_names
+    click.mutually_exclusive("output", "output")
+    ^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: mutually_exclusive
+___________________ test_r2_unmatched_name_in_callback_form ____________________
+tests/test_tp_source_aware_mutually_exclusive.py:25: in test_r2_unmatched_name_in_callback_form
+    @click.mutually_exclusive("input_file", "input_url")
+     ^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: mutually_exclusive
+____________________ test_r2_unmatched_name_in_command_form ____________________
+tests/test_tp_source_aware_mutually_exclusive.py:39: in test_r2_unmatched_name_in_command_form
+    click.mutually_exclusive("input_file", "input_url")(cli)
+    ^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: mutually_exclusive
+_________________________ test_r3_all_defaults_allowed _________________________
+tests/test_tp_source_aware_mutually_exclusive.py:49: in test_r3_all_defaults_allowed
+    @click.mutually_exclusive("a", "b")
+     ^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: mutually_exclusive
+______________________ test_r3_one_explicit_with_defaults ______________________
+tests/test_tp_source_aware_mutually_exclusive.py:66: in test_r3_one_explicit_with_defaults
+    @click.mutually_exclusive("a", "b")
+     ^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: mutually_exclusive
+_________________________ test_r4_two_from_commandline _________________________
+tests/test_tp_source_aware_mutually_exclusive.py:83: in test_r4_two_from_commandline
+    @click.mutually_exclusive("first", "second")
+     ^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: mutually_exclusive
+_________________________ test_r4_three_mixed_sources __________________________
+tests/test_tp_source_aware_mutually_exclusive.py:102: in test_r4_three_mixed_sources
+    @click.mutually_exclusive("first", "second", "third")
+     ^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: mutually_exclusive
+___________________ test_r5_spec_order_not_declaration_order ___________________
+tests/test_tp_source_aware_mutually_exclusive.py:124: in test_r5_spec_order_not_declaration_order
+    @click.mutually_exclusive("third", "first")  # Different from CLI order
+     ^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: mutually_exclusive
+_______________________ test_r5_more_than_two_conflicts ________________________
+tests/test_tp_source_aware_mutually_exclusive.py:142: in test_r5_more_than_two_conflicts
+    @click.mutually_exclusive("first", "second", "third")
+     ^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: mutually_exclusive
+________________________ test_r6_falsey_values_conflict ________________________
+tests/test_tp_source_aware_mutually_exclusive.py:159: in test_r6_falsey_values_conflict
+    @click.mutually_exclusive("first", "second")
+     ^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: mutually_exclusive
+____________________ test_r6_default_values_do_not_conflict ____________________
+tests/test_tp_source_aware_mutually_exclusive.py:176: in test_r6_default_values_do_not_conflict
+    @click.mutually_exclusive("first", "second")
+     ^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: mutually_exclusive
+__________________________ test_r1_empty_string_name ___________________________
+tests/test_tp_source_aware_mutually_exclusive.py:190: in test_r1_empty_string_name
+    click.mutually_exclusive("output", "")
+    ^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: mutually_exclusive
+___________________________ test_r1_non_string_name ____________________________
+tests/test_tp_source_aware_mutually_exclusive.py:197: in test_r1_non_string_name
+    click.mutually_exclusive("output", 123)
+    ^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: mutually_exclusive
+____________ test_r4_envvar_fallback_does_not_cause_false_conflict _____________
+tests/test_tp_source_aware_mutually_exclusive.py:208: in test_r4_envvar_fallback_does_not_cause_false_conflict
+    @click.mutually_exclusive("a", "b")
+     ^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: mutually_exclusive
+______________ test_r3_argument_with_default_and_option_supplied _______________
+tests/test_tp_source_aware_mutually_exclusive.py:229: in test_r3_argument_with_default_and_option_supplied
+    @click.mutually_exclusive('input_file', 'output_file')
+     ^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: mutually_exclusive
+=========================== short test summary info ============================
+FAILED tests/test_tp_source_aware_mutually_exclusive.py::test_r1_zero_names
+FAILED tests/test_tp_source_aware_mutually_exclusive.py::test_r1_repeated_names
+FAILED tests/test_tp_source_aware_mutually_exclusive.py::test_r2_unmatched_name_in_callback_form
+FAILED tests/test_tp_source_aware_mutually_exclusive.py::test_r2_unmatched_name_in_command_form
+FAILED tests/test_tp_source_aware_mutually_exclusive.py::test_r3_all_defaults_allowed
+FAILED tests/test_tp_source_aware_mutually_exclusive.py::test_r3_one_explicit_with_defaults
+FAILED tests/test_tp_source_aware_mutually_exclusive.py::test_r4_two_from_commandline
+FAILED tests/test_tp_source_aware_mutually_exclusive.py::test_r4_three_mixed_sources
+FAILED tests/test_tp_source_aware_mutually_exclusive.py::test_r5_spec_order_not_declaration_order
+FAILED tests/test_tp_source_aware_mutually_exclusive.py::test_r5_more_than_two_conflicts
+FAILED tests/test_tp_source_aware_mutually_exclusive.py::test_r6_falsey_values_conflict
+FAILED tests/test_tp_source_aware_mutually_exclusive.py::test_r6_default_values_do_not_conflict
+FAILED tests/test_tp_source_aware_mutually_exclusive.py::test_r1_empty_string_name
+FAILED tests/test_tp_source_aware_mutually_exclusive.py::test_r1_non_string_name
+FAILED tests/test_tp_source_aware_mutually_exclusive.py::test_r4_envvar_fallback_does_not_cause_false_conflict
+FAILED tests/test_tp_source_aware_mutually_exclusive.py::test_r3_argument_with_default_and_option_supplied
+16 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 5.13s

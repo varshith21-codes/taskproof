@@ -1,0 +1,129 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..ad32abd 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -71,6 +71,8 @@ from .utils import echo as echo
+ from .utils import format_filename as format_filename
+ from .utils import get_app_dir as get_app_dir
+ from .utils import open_file as open_file
++from .shell_completion import PowerShellResultComplete as PowerShellResultComplete
++from .shell_completion import PowerShellResultComplete as PowerShellResultComplete
+ 
+ 
+ def __getattr__(name: str) -> object:
+diff --git a/src/click/shell_completion.py b/src/click/shell_completion.py
+index 9cf2314..872d6b8 100644
+--- a/src/click/shell_completion.py
++++ b/src/click/shell_completion.py
+@@ -547,11 +547,111 @@ class PowerShellComplete(ShellComplete):
+         return f"{item.type}\n{item.value}\n{help_}"
+ 
+ 
++class PowerShellResultComplete(PowerShellComplete):
++    """Shell completion for PowerShell that emits JSON records for CompletionResult.
++
++    .. versionadded:: 8.5.0
++    """
++
++    name: t.ClassVar[str] = "powershell-result"
++
++    def source(self) -> str:
++        # Escape apostrophes in the program name by doubling them, and single-quote.
++        prog_name = self.prog_name.replace("'", "''")
++        # Build the script that uses COMPLETION_ARGS and COMPLETION_INCOMPLETE.
++        script = f"""\
++Register-ArgumentCompleter -Native -CommandName '{prog_name}' -ScriptBlock {{
++    param($wordToComplete, $commandAst, $cursorPosition)
++
++    $prev_complete = $env:{self.complete_var}
++    $prev_args = $env:COMPLETION_ARGS
++    $prev_incomplete = $env:COMPLETION_INCOMPLETE
++
++    $env:{self.complete_var} = 'powershell-result_complete'
++    $env:COMPLETION_ARGS = $commandAst.ToString()
++    $env:COMPLETION_INCOMPLETE = $wordToComplete
++
++    try {{
++        $response = & '{prog_name}' 2>$null
++    }} finally {{
++        $env:{self.complete_var} = $prev_complete
++        $env:COMPLETION_ARGS = $prev_args
++        $env:COMPLETION_INCOMPLETE = $prev_incomplete
++    }}
++
++    if (-not $response) {{ return }}
++
++    $lines = $response -split "`n"
++    foreach ($line in $lines) {{
++        if (-not $line) {{ continue }}
++        $record = $line | ConvertFrom-Json
++        [System.Management.Automation.CompletionResult]::new(
++            $record.completion,
++            $record.list_item,
++            $record.result_type,
++            $record.tooltip)
++    }}
++}}
++"""
++        return script
++
++    def get_completion_args(self) -> tuple[list[str], str]:
++        # Parse COMPLETION_ARGS using shell-style splitting, exclude the program name
++        # and the trailing token represented by COMPLETION_INCOMPLETE.
++        if "COMPLETION_ARGS" not in os.environ:
++            return [], ""
++        cwords = split_arg_string(os.environ["COMPLETION_ARGS"])
++        # The first token is the program name (as invoked). Remove it.
++        if cwords:
++            cwords = cwords[1:]
++        incomplete = os.environ.get("COMPLETION_INCOMPLETE", "")
++        # If incomplete is non-empty, remove the last token from cwords because it is
++        # the incomplete word that the shell hasn't finished typing.
++        if incomplete and cwords:
++            cwords.pop()
++        return cwords, incomplete
++
++    def format_completion(self, item: CompletionItem[str]) -> str:
++        # Map item.type to PowerShell CompletionResult type strings.
++        type_map = {
++            "plain": "Text",
++            "file": "ProviderItem",
++            "dir": "ProviderContainer",
++        }
++        if item.type not in type_map:
++            raise ValueError(f"Unsupported completion type: {item.type}")
++        result_type = type_map[item.type]
++        # tooltip uses item.help if non-empty string, otherwise item.value.
++        tooltip = item.help if item.help else item.value
++        # Build a compact JSON object with keys in exact order.
++        # Use json.dumps with ensure_ascii=True, separators to remove whitespace.
++        import json
++        data = {
++            "completion": item.value,
++            "list_item": item.value,
++            "result_type": result_type,
++            "tooltip": tooltip,
++        }
++        # Ensure ASCII-only output, escape control characters.
++        # json.dumps with ensure_ascii=True will escape non-ASCII characters.
++        # Use separators=(',', ':') to remove whitespace.
++        return json.dumps(data, ensure_ascii=True, separators=(",", ":"))
++
++    def complete(self) -> str:
++        args, incomplete = self.get_completion_args()
++        completions = self.get_completions(args, incomplete)
++        if not completions:
++            return ""
++        out = [self.format_completion(item) for item in completions]
++        return "\n".join(out)
++
++
+ _available_shells: t.Final[dict[str, type[ShellComplete]]] = {
+     "bash": BashComplete,
+     "fish": FishComplete,
+     "powershell": PowerShellComplete,
+     "zsh": ZshComplete,
++    "powershell-result": PowerShellResultComplete,
+ }
+ 
+ _ShellCompleteT = t.TypeVar("_ShellCompleteT", bound="ShellComplete")

@@ -1,0 +1,35 @@
+{
+ "mode": "feature",
+ "reward": 1.0,
+ "error": null,
+ "pytest_exit": 0,
+ "seconds": 0.32,
+ "fail_to_pass": {
+  "total": 15,
+  "passed": 15,
+  "failing": []
+ },
+ "pass_to_pass": {
+  "total": 0,
+  "failed": 0,
+  "failing": []
+ },
+ "failures": {},
+ "outcomes": {
+  "tests/test_tp_powershell_completion_result_backend.py::test_r1_registration_and_dispatch": "passed",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r1_shell_complete_source_and_complete": "passed",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r2_get_completion_args_parsing": "passed",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r2_get_completion_args_with_quoted_program_name": "passed",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r2_source_script_content": "passed",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r2_source_script_with_special_chars_in_prog_name": "passed",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r3_format_completion_file_and_dir_types": "passed",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r3_format_completion_missing_or_empty_help": "passed",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r3_format_completion_plain_type": "passed",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r4_format_completion_deterministic_output": "passed",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r4_format_completion_special_characters": "passed",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r5_complete_empty_candidates": "passed",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r5_complete_multiple_candidates": "passed",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r6_complete_propagates_value_error": "passed",
+  "tests/test_tp_powershell_completion_result_backend.py::test_r6_format_completion_unsupported_type": "passed"
+ }
+}

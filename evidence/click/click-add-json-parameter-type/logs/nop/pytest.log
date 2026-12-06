@@ -1,0 +1,158 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+................................x....................................... [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+........................................................................ [ 29%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 61%]
+....................................sssssssssssssssssssss............... [ 64%]
+...ss................................................................... [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+.......s...........FFFFFFFFFFFFFFF...................................... [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 90%]
+........................................................................ [ 93%]
+........................................................................ [ 96%]
+........................................................................ [ 98%]
+..........................                                               [100%]
+=================================== FAILURES ===================================
+_______________________ test_r1_json_singleton_and_help ________________________
+tests/test_tp_add_json_parameter_type.py:8: in test_r1_json_singleton_and_help
+    assert click.JSON is click.types.JSON
+           ^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: JSON
+________________________ test_r1_json_metavar_override _________________________
+tests/test_tp_add_json_parameter_type.py:28: in test_r1_json_metavar_override
+    @click.option("--data", type=click.JSON, metavar="MY_JSON")
+                                 ^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: JSON
+__________________________ test_r2_valid_json_values ___________________________
+tests/test_tp_add_json_parameter_type.py:57: in test_r2_valid_json_values
+    result = click.JSON.convert(json_str, None, None)
+             ^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: JSON
+______________________ test_r2_more_valid_json_edge_cases ______________________
+tests/test_tp_add_json_parameter_type.py:74: in test_r2_more_valid_json_edge_cases
+    result = click.JSON.convert(json_str, None, None)
+             ^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: JSON
+________________ test_r3_option_callback_receives_decoded_value ________________
+tests/test_tp_add_json_parameter_type.py:83: in test_r3_option_callback_receives_decoded_value
+    @click.option("--data", type=click.JSON)
+                                 ^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: JSON
+_______________ test_r3_argument_callback_receives_decoded_value _______________
+tests/test_tp_add_json_parameter_type.py:108: in test_r3_argument_callback_receives_decoded_value
+    @click.argument("data", type=click.JSON)
+                                 ^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: JSON
+_______________________ test_r4_string_default_decoding ________________________
+tests/test_tp_add_json_parameter_type.py:133: in test_r4_string_default_decoding
+    @click.option("--data", type=click.JSON, default='{"enabled": true}')
+                                 ^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: JSON
+____________________ test_r4_environment_variable_decoding _____________________
+tests/test_tp_add_json_parameter_type.py:150: in test_r4_environment_variable_decoding
+    @click.option("--data", type=click.JSON, envvar="DATA")
+                                 ^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: JSON
+_____________________ test_r5_json_decode_error_formatting _____________________
+tests/test_tp_add_json_parameter_type.py:167: in test_r5_json_decode_error_formatting
+    click.JSON.convert("", None, None)
+    ^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: JSON
+____________________ test_r5_json_decode_error_with_context ____________________
+tests/test_tp_add_json_parameter_type.py:180: in test_r5_json_decode_error_with_context
+    @click.option('--data', type=click.JSON)
+                                 ^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: JSON
+_____________ test_r6_cli_runner_invalid_json_exit_code_and_output _____________
+tests/test_tp_add_json_parameter_type.py:196: in test_r6_cli_runner_invalid_json_exit_code_and_output
+    @click.option("--data", type=click.JSON)
+                                 ^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: JSON
+______________ test_r6_cli_runner_multiline_invalid_json_position ______________
+tests/test_tp_add_json_parameter_type.py:217: in test_r6_cli_runner_multiline_invalid_json_position
+    @click.argument("data", type=click.JSON)
+                                 ^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: JSON
+______________ test_r5_json_decode_error_preserves_param_and_ctx _______________
+tests/test_tp_add_json_parameter_type.py:239: in test_r5_json_decode_error_preserves_param_and_ctx
+    param = click.Option(['--data'], type=click.JSON)
+                                          ^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: JSON
+______________ test_r5_json_decode_error_with_none_param_and_ctx _______________
+tests/test_tp_add_json_parameter_type.py:256: in test_r5_json_decode_error_with_none_param_and_ctx
+    click.JSON.convert('', None, None)
+    ^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: JSON
+________________ test_r6_cli_runner_invalid_json_with_param_ctx ________________
+tests/test_tp_add_json_parameter_type.py:270: in test_r6_cli_runner_invalid_json_with_param_ctx
+    @click.option('--data', type=click.JSON)
+                                 ^^^^^^^^^^
+src/click/__init__.py:144: in __getattr__
+    raise AttributeError(name)
+E   AttributeError: JSON
+=========================== short test summary info ============================
+FAILED tests/test_tp_add_json_parameter_type.py::test_r1_json_singleton_and_help
+FAILED tests/test_tp_add_json_parameter_type.py::test_r1_json_metavar_override
+FAILED tests/test_tp_add_json_parameter_type.py::test_r2_valid_json_values - ...
+FAILED tests/test_tp_add_json_parameter_type.py::test_r2_more_valid_json_edge_cases
+FAILED tests/test_tp_add_json_parameter_type.py::test_r3_option_callback_receives_decoded_value
+FAILED tests/test_tp_add_json_parameter_type.py::test_r3_argument_callback_receives_decoded_value
+FAILED tests/test_tp_add_json_parameter_type.py::test_r4_string_default_decoding
+FAILED tests/test_tp_add_json_parameter_type.py::test_r4_environment_variable_decoding
+FAILED tests/test_tp_add_json_parameter_type.py::test_r5_json_decode_error_formatting
+FAILED tests/test_tp_add_json_parameter_type.py::test_r5_json_decode_error_with_context
+FAILED tests/test_tp_add_json_parameter_type.py::test_r6_cli_runner_invalid_json_exit_code_and_output
+FAILED tests/test_tp_add_json_parameter_type.py::test_r6_cli_runner_multiline_invalid_json_position
+FAILED tests/test_tp_add_json_parameter_type.py::test_r5_json_decode_error_preserves_param_and_ctx
+FAILED tests/test_tp_add_json_parameter_type.py::test_r5_json_decode_error_with_none_param_and_ctx
+FAILED tests/test_tp_add_json_parameter_type.py::test_r6_cli_runner_invalid_json_with_param_ctx
+15 failed, 2434 passed, 24 skipped, 31000 deselected, 1 xfailed in 5.36s
