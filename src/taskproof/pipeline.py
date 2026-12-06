@@ -162,7 +162,7 @@ class Factory:
                 self.events("time-limit", minutes=round((time.time() - started) / 60), accepted=len(accepted))
                 break
             if not queue:
-                if plan_round >= 3:
+                if plan_round >= int(self.run_cfg.get("max_plan_rounds", 3)):
                     break
                 plan_round += 1
                 try:

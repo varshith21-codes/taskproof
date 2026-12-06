@@ -74,6 +74,19 @@ class ReplayStopTests(unittest.TestCase):
         f.finish = lambda accepted, rejected, prints, seconds, want: {"accepted": accepted, "rejected": rejected}
         return f
 
+    def test_planning_rounds_are_limited(self):
+        f = self.factory([self.accepted(f"c{i}") for i in range(10)])
+        f.run_cfg["max_plan_rounds"] = 2
+        calls = []
+
+        def plan(*args):
+            calls.append(1)
+            return [{"area": f"a{len(calls)}", "axis": "x", "idea": ""}]
+        with mock.patch.object(pipeline.generate, "plan", side_effect=plan):
+            out = Factory.run(f, 5)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(len(out["accepted"]), 2)
+
     def run_with(self, outcomes):
         f = self.factory(outcomes)
         items = [{"area": f"a{i}", "axis": "x", "idea": ""} for i in range(4)]
