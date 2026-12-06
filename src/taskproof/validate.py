@@ -220,6 +220,21 @@ def run_ablation(f, cand, f2p: list[str], variant: str, rid: str) -> dict:
             "status": "detected" if detected else "undetected", "error": res.error}
 
 
+def run_loophole(f, cand, f2p: list[str], variant: str) -> dict:
+    """Grade a variant that handles only the instruction's examples. At least one feature
+    test must fail on it, or the tests can be passed by hard-coding the examples."""
+    d = write_tests_dir(f.stage_dir / f"{cand.slug}-loop", f.target, cand.test_name, cand.tests, f2p, timeout=300)
+    try:
+        res = f.executor.grade(d, mode="feature", patches=[variant], label=f"{cand.slug}-loophole")
+    except PatchError as exc:
+        return {"status": "no-variant", "error": str(exc)[:300]}
+    failed = [n for n in f2p if res.outcomes.get(n) != "passed"]
+    by_req = Counter(cand.requirement_of(n) for n in failed)
+    return {"status": "detected" if res.reward < 1.0 else "undetected", "reward": res.reward,
+            "failed": len(failed), "tests": len(f2p), "failed_by_requirement": dict(sorted(by_req.items())),
+            "error": res.error}
+
+
 EXAMPLE_TEST = '''"""Runs the code examples of a task instruction against the reference implementation."""
 import importlib
 import io

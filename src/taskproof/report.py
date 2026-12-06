@@ -48,6 +48,17 @@ def _ablation_text(a: dict) -> str:
     return text
 
 
+def _loophole_text(loop: dict) -> str:
+    """Outcome of the implementation that handles only the instruction's examples."""
+    status = loop.get("status")
+    if status == "no-variant":
+        return "no usable variant was generated"
+    if status == "detected":
+        return f"reward {_fmt(loop.get('reward'))}: {loop.get('failed', 0)} of {loop.get('tests', 0)} feature tests fail"
+    judged = f"; judged {loop['class']}: {loop.get('reason', '')[:160]}" if loop.get("class") else ""
+    return f"NOT detected (reward {_fmt(loop.get('reward'))}){judged}"
+
+
 def _literal(value: str) -> str:
     return "`" + value.replace("\n", "\\n").replace("`", "'").replace("|", "/") + "`"
 
@@ -107,6 +118,9 @@ def task_report(f, cand, rec: dict) -> str:
                    f"{'; ' + why if why else ''}) |")
     for rid, a in abl.items():
         out.append(f"| Reference with {rid} left out | < 1.0 | {_ablation_text(a)} |")
+    loop = rec.get("loophole")
+    if loop:
+        out.append(f"| Implementation that handles only the instruction's examples | < 1.0 | {_loophole_text(loop)} |")
     if mut:
         out.append(f"| {mut.get('total', 0)} mutants of the reference solution | < 1.0 | "
                    f"{mut.get('killed', 0)} killed; score {_fmt(mut.get('score'))} |")
@@ -128,7 +142,8 @@ def task_report(f, cand, rec: dict) -> str:
         out += ["", "## Quality gate", "",
                 f"Passed. Acceptance requires a mutation score of at least {_fmt(gate.get('min_mutation_score'))}, "
                 "a failing feature test for every requirement that is left out (unless a judge found the variant "
-                "equivalent), and no credible independent implementation that fails tests a judge attributed to the "
+                "equivalent), a failing feature test for an implementation that handles only the instruction's "
+                "examples, and no credible independent implementation that fails tests a judge attributed to the "
                 "tests or the instruction."]
     out += ["", "## Requirements and tests", "", "| ID | Requirement | Feature tests | Left-out check |", "|---|---|---|---|"]
     by_req = rec.get("tests_by_requirement", {})
@@ -156,8 +171,16 @@ def task_report(f, cand, rec: dict) -> str:
             f"- pass_to_pass: {rec['pass_to_pass']} existing tests that passed in every baseline run.",
             f"- Hidden tests excluded because they already pass on the base commit: {len(chk.get('passing_on_base', []))}."]
     hard = rec.get("hardcoding_check", {})
+    if loop or hard:
+        out += ["", "## Hard-coding check"]
+    if loop:
+        out += ["", "A model rewrote the reference so that it gives the documented result only for the inputs in the "
+                "instruction's examples and does not apply the rule to any other input. The feature tests must "
+                f"score it below 1.0. Result: {_loophole_text(loop)}."]
+        if loop.get("diff"):
+            out += ["", "Change from the reference:", "", "```diff", loop["diff"].rstrip(), "```"]
     if hard:
-        out += ["", "## Hard-coding check", "", "Inputs used by each requirement's tests that the instruction does not mention:", ""]
+        out += ["", "Inputs used by each requirement's tests that the instruction does not mention:", ""]
         out += [f"- {rid}: {', '.join(_literal(v) for v in vals) or 'none: these tests only use values from the instruction'}"
                 for rid, vals in hard.items()]
     out += ["", "## Generation history", ""]
@@ -194,6 +217,7 @@ def write_summary(f, accepted: list, rejected: list, prints: list, seconds: floa
                      "second_solution": c.evidence.get("second_solution", {}).get("status"),
                      "mutation_score": mut.get("score"), "mutants": f"{mut.get('killed', 0)}/{mut.get('total', 0)}",
                      "ablations_detected": f"{sum(a.get('status') == 'detected' for a in abl)}/{len(abl)}",
+                     "examples_only_reward": (c.evidence.get("loophole") or {}).get("reward"),
                      "difficulty": package.difficulty(c, len(c.f2p))[0], "seconds": c.evidence.get("seconds")})
     summary = {"generated": time.strftime("%Y-%m-%d %H:%M:%S"), "target": t.repo_slug, "release": t.release,
                "base_commit": t.base_commit, "upstream_commit": t.upstream_ref, "executor": f.executor.name,
@@ -201,11 +225,14 @@ def write_summary(f, accepted: list, rejected: list, prints: list, seconds: floa
                "seconds": round(seconds),
                "baseline": {k: v for k, v in f.baseline.items() if k not in ("stable_pass",)},
                "acceptance": {k: f.run_cfg.get(k) for k in ("min_mutation_score", "require_ablation_detection",
-                                                            "second_solution_credible_reward", "similarity_threshold")},
+                                                            "loophole_check", "second_solution_credible_reward",
+                                                            "similarity_threshold", "min_patch_lines")},
                "accepted": rows, "similarity": {"tasks": ids, "matrix": sim},
                "rejected": [{"slug": c.slug, "title": c.proposal.get("title"), "stage": c.stage,
                              "area": c.area, "axis": c.axis, "reasons": c.reasons} for c in rejected],
                "model_usage": _usage(f), "harbor": harbor}
+    if getattr(f, "replay_status", None):
+        summary["replay"] = f.replay_status
     write_json(f.evidence_dir / "summary.json", summary)
     write_json(f.run_dir / "summary.json", summary)
     write_text(f.evidence_dir / "summary.md", summary_markdown(summary))
@@ -237,23 +264,30 @@ def summary_markdown(s: dict) -> str:
     b = s["baseline"]
     out = [f"# taskproof run: {s['target']} {s['release']}", "",
            f"Generated {s['generated']} from base commit `{s['base_commit']}` with the `{s['executor']}` executor "
-           f"and model mode `{s['model_mode']}`, in {s['seconds'] // 60} min.", "",
+           f"and model mode `{s['model_mode']}`, in {s['seconds'] // 60} min.", ""]
+    if s.get("replay"):
+        out += [f"Replay: {s['replay']['result']} ({s['replay']['detail']}).", ""]
+    out += [
            f"Baseline: {b.get('repeats')} runs of the existing suite; outcome counts {b.get('counts')}; "
            f"{len(b.get('flaky', []))} flaky and {len(b.get('preexisting_failures', []))} pre-existing failures excluded.", "",
            f"## Accepted tasks ({len(s['accepted'])})", ""]
     acc = s.get("acceptance") or {}
     if acc.get("min_mutation_score") is not None:
+        loop = (" a failing feature test for an implementation that handles only the instruction's examples,"
+                if acc.get("loophole_check") else "")
         out += [f"Every accepted task passed nop 0.0 and oracle 1.0 three times from its packaged files, a mutation "
                 f"score of at least {_fmt(acc['min_mutation_score'])}, a failing feature test for each left-out "
-                f"requirement, and a similarity of at most {_fmt(acc.get('similarity_threshold'))} to the other tasks.", ""]
+                f"requirement,{loop} and a similarity of at most {_fmt(acc.get('similarity_threshold'))} to the "
+                "other tasks.", ""]
     out += [
-           "| Task | Axis | Area | Reqs | F2P | nop | oracle | 2nd solution | Mutants killed | Score | Left-out reqs detected | Difficulty |",
-           "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+           "| Task | Axis | Area | Reqs | F2P | nop | oracle | 2nd solution | Mutants killed | Score "
+           "| Left-out reqs detected | Examples-only impl. | Difficulty |",
+           "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in s["accepted"]:
         oracle = " ".join(_fmt(x) for x in r["oracle"])
         out.append(f"| `{r['task_id']}` | {r['axis']} | {r['area']} | {r['requirements']} | {r['fail_to_pass']} | "
                    f"{_fmt(r['nop'])} | {oracle} | {r['second_solution']} | {r['mutants']} | {_fmt(r['mutation_score'])} | "
-                   f"{r['ablations_detected']} | {r['difficulty']} |")
+                   f"{r['ablations_detected']} | {_fmt(r.get('examples_only_reward'))} | {r['difficulty']} |")
     ids, matrix = s["similarity"]["tasks"], s["similarity"]["matrix"]
     if ids:
         out += ["", "## Similarity between accepted tasks", "",

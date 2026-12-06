@@ -10,6 +10,7 @@ harden_rounds = 2          # rounds of new tests for gaps found by mutants and l
 extra_harden_rounds = 2    # further rounds, only while the tests would still fail the quality gate
 min_mutation_score = 0.8   # quality gate: killed / (mutants - equivalent or unspecified ones)
 require_ablation_detection = true  # quality gate: leaving out any requirement must fail a test
+loophole_check = true      # quality gate: an implementation that handles only the instruction's examples must fail a test
 # A second implementation that breaks no existing test and passes at least this share of the
 # feature tests counts as a credible reading of the instruction: the tests it fails are
 # rewritten or removed, and it must then pass every remaining test.

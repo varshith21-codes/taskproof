@@ -30,12 +30,15 @@ def section(s: dict) -> str:
              f"`{s.get('executor')}` executor, {int(s.get('seconds', 0)) // 60} minutes. "
              "Full details: [evidence/click/summary.md](evidence/click/summary.md).", "",
              "| Task | Behaviour axis | Requirements | Feature tests | Mutants killed (score) "
-             "| Left-out requirements detected | Second solution | Harbor nop | Harbor oracle |",
-             "|---|---|---|---|---|---|---|---|---|"]
+             "| Left-out requirements detected | Examples-only implementation | Second solution "
+             "| Harbor nop | Harbor oracle |",
+             "|---|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
         h = harbor.get(r["task_id"], {})
+        loop = r.get("examples_only_reward")
         lines.append(f"| `{r['task_id']}` | {r['axis']} | {r['requirements']} | {r['fail_to_pass']} | "
                      f"{r['mutants']} ({fmt(r.get('mutation_score'))}) | {r['ablations_detected']} | "
+                     f"{'n/a' if loop is None else 'reward ' + fmt(loop)} | "
                      f"{r.get('second_solution')} | {fmt(h.get('nop'))} | {fmt(h.get('oracle'))} |")
     if not harbor:
         lines += ["", "The official Harbor checks have not been run on this set yet."]

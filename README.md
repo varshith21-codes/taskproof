@@ -53,21 +53,23 @@ The grader first resets Click's own tests and pytest configuration to the base c
 |---|---|
 | Baseline | The existing suite runs 3 times on the base commit. Tests that change outcome are marked flaky and left out. |
 | Novelty | The proposal's probe strings are searched with `git grep` in the base commit and in upstream `main`, then a judge model reads the related source. Features that exist, even under another name, and bug fixes are rejected. |
+| Size | The reference change adds at least 12 lines of code, not counting blank lines and comments, so a task is more than a new name for existing behaviour. |
 | Test rules | Static checks on the hidden tests: every test names the requirement it checks, new names are imported inside the tests, only the public API is used, no sleeping, network or randomness. |
 | Fail on base | Every fail-to-pass test fails on the unchanged commit. |
 | Pass with the reference | Every hidden test passes with the reference patch and no existing test breaks. |
 | Requirement coverage | Each requirement keeps at least one fail-to-pass test. |
 | Left-out requirement | For each requirement, a model writes a version of the reference that leaves out only that requirement. Every such version must score below 1.0 through a failing test of that requirement, unless a judge finds it equivalent to the reference. |
-| Mutation testing | Mutants of the lines the reference adds (flipped comparisons, removed raises, changed constants and more) run against the grader. At least 80% of them must score below 1.0, not counting mutants a judge finds equivalent or outside the instruction. Survivors that are test gaps get new tests, for up to 2 rounds, and the task is measured again. |
+| Examples-only implementation | A model rewrites the reference so that it gives the documented result only for the inputs in the instruction's examples and does not apply the rule to any other input. It must score below 1.0, so an agent cannot pass by hard-coding the examples. |
+| Mutation testing | Mutants of the lines the reference adds (flipped comparisons, removed raises, changed constants and more) run against the grader. At least 80% of them must score below 1.0, not counting mutants a judge finds equivalent or outside the instruction. Survivors that are test gaps get new tests, for 2 rounds and up to 2 more while the task would still fail the quality gate, and the task is measured again. |
 | Second solution | A model from a different family implements the task from the instruction alone. When it breaks no existing test but fails feature tests, a judge decides whether it or the tests are wrong. Tests the judge blames are rewritten; if a credible implementation (reward 0.75 or more) still fails them, they are removed and the task is checked and measured again. A second solution that scores 1.0 ships as `solution_2.patch`. |
-| Quality gate | The three checks above are acceptance requirements, not just measurements: a task with weaker tests is rejected, and the reason is kept with the rejected candidates. |
+| Quality gate | The four checks above are acceptance requirements, not just measurements: a task with weaker tests is rejected, and the reason is kept with the rejected candidates. |
 | Variety | Similarity to already accepted tasks stays at or below 0.5 (0.5 × text cosine + 0.3 × overlap of changed functions + 0.2 × same behaviour axis). |
 | Leak check | The instruction must not contain lines of the solution or names of its private helpers. |
 | Example check | The instruction's code examples are run against the reference implementation. An example that fails is removed, so the agent is never shown code that contradicts the graded behaviour. |
 | Package replay | Using only the packaged files: unchanged code scores 0.0, the oracle scores 1.0 three times, and solution 2 scores 1.0. |
 | Harbor | `harbor run -a nop` gives 0.0 and `harbor run -a oracle` gives 1.0, the participant guide's commands. |
 
-Failures go to a repair loop with at most 3 rounds. A judge decides whether the solution, the tests or the specification is wrong, and that artifact is regenerated with the evidence. Candidates that still fail are rejected and kept in `evidence/click/rejected/`.
+Failures go to a repair loop with at most 3 rounds. A judge decides whether the solution, the tests or the specification is wrong, and that artifact is regenerated with the evidence. If a minority of hidden tests still fail after the last round and the judge blames the tests, they are removed and every check runs again. Candidates that still fail are rejected and kept in `evidence/click/rejected/`.
 
 ## Quick start
 
@@ -121,7 +123,16 @@ harbor run -p tasks/click/<task> -a oracle -k 1 -o jobs/oracle --no-delete -y
 
 ### Replay a recorded run
 
-Every model reply is stored in `cache/click/`, keyed by a hash of the role and the prompt. `taskproof run --models replay --executor docker` repeats a recorded run without API keys and produces the same tasks; it stops with `ReplayMiss` at the first prompt the recording does not contain. With `--models auto` (the default) a run reuses every recorded reply and calls a model only for new prompts, so a run that stopped (quota, time limit, network) continues where it left off. Replays are exact when they use the same executor kind as the recording; the factory workflow records with Docker.
+Every model reply is stored in `cache/click/`, keyed by a hash of the role and the prompt. A request that failed on every model is recorded as a failure, so a replay fails at the same request and takes the same path as the recorded run.
+
+```bash
+taskproof run --models replay --executor docker --run-name replay --no-publish
+python scripts/compare_tasks.py runs/click-replay/tasks tasks/click
+```
+
+The first command repeats the recorded run without API keys; every check runs again. It stops where the recording ends (the next plan or proposal was never requested), and it exits with an error if it reaches any other request the recording does not contain. The second command checks that the replayed task packages match the published ones file for file. On GitHub, **Actions → replay → Run workflow** runs both with no keys set.
+
+With `--models auto` (the default) a run reuses every recorded reply and calls a model only for new prompts or for requests that failed before, so a run that stopped (quota, time limit, network) continues where it left off. Replays are exact when they use the same executor kind as the recording; the factory workflow records with Docker.
 
 To check packaged tasks again without Harbor: `taskproof validate tasks/click`.
 

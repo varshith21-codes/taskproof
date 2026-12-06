@@ -413,6 +413,32 @@ def classify_survivors(f, cand, items: list[dict]) -> dict[str, dict]:
     return out
 
 
+def has_examples(spec: dict) -> bool:
+    return bool(str(spec.get("example") or "").strip()
+                or any(str(r.get("example") or "").strip() for r in spec.get("requirements", [])))
+
+
+def loophole(f, cand, ws) -> tuple[str, str] | None:
+    """A variant of the reference that handles only the instruction's examples (it hard-codes
+    their results) and leaves every other input alone. A feature test must fail on it.
+
+    Returns (full variant patch against the base commit, diff from the reference), or None."""
+    ws.reset()
+    ws.apply(cand.patch, label=f"{cand.slug}-ref")
+    files = files_builder(f, cand, ws, cand.patch)
+
+    def build(budget):
+        return render(prompt("loophole"), instruction=cand.instruction, files=files(budget))
+    reply = f.llm.complete("ablator", build, system=SYSTEM, tag=f"{cand.slug}:loophole")
+    cand.models["ablator"] = reply.model
+    originals: dict = {}
+    problems = apply_reply(f, ws, reply, originals)
+    patch = ws.diff()
+    if problems or syntax_problems(ws, patch) or patch == cand.patch:
+        return None
+    return patch, edit_diff(ws, originals)
+
+
 def ablate(f, cand, ws, req: dict) -> tuple[str, str] | None:
     """A variant of the reference solution that leaves out one requirement.
 

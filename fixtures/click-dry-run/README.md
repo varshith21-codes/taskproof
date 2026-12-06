@@ -3,7 +3,8 @@
 `taskproof run --fixture fixtures/click-dry-run --tasks 1` serves these files instead of
 calling a model, in order per role (`<role>.<n>.txt`). The dry run tests the pipeline's
 machinery end to end without API keys: planning, the novelty gate, the specification,
-the reference solution, hidden tests, the execution checks, ablation, mutation testing,
+the reference solution, hidden tests, the execution checks, ablation, the implementation
+that handles only the instruction's examples (`ablator.4.txt`), mutation testing,
 hardening, the second solution, packaging and the package checks.
 
 The replies were written by hand for this test. The task they produce (an `IntRange`

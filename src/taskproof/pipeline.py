@@ -51,8 +51,10 @@ def scored_mutation(mutants: list[dict], classes: dict) -> dict:
             "mutants": [{k: v for k, v in m.items() if k != "diff"} for m in rows]}
 
 
-def strength_problems(run_cfg: dict, mutation: dict, ablation: list[dict], classes: dict) -> list[str]:
-    """The test-strength part of the quality gate: mutation score and left-out requirements."""
+def strength_problems(run_cfg: dict, mutation: dict, ablation: list[dict], classes: dict,
+                      loophole: dict | None = None) -> list[str]:
+    """The test-strength part of the quality gate: mutation score, left-out requirements and
+    the implementation that handles only the instruction's examples."""
     problems = []
     minimum = float(run_cfg.get("min_mutation_score", 0.8))
     if mutation.get("score") is not None and mutation["score"] < minimum:
@@ -65,6 +67,9 @@ def strength_problems(run_cfg: dict, mutation: dict, ablation: list[dict], class
                   and classes.get(f"ablation-{a['requirement']}", {}).get("class") not in ("equivalent", "unspecified")]
         if missed:
             problems.append("no feature test fails when these requirements are left out: " + ", ".join(missed))
+    if run_cfg.get("loophole_check", True) and (loophole or {}).get("status") == "undetected" \
+            and classes.get("loophole", {}).get("class") not in ("equivalent", "unspecified"):
+        problems.append("an implementation that handles only the instruction's examples passes every feature test")
     return problems
 
 
@@ -98,6 +103,7 @@ class Factory:
         self._ws: dict[str, Workspace] = {}
         self._regression_kills: dict[str, dict] = {}
         self.slugs: set[str] = set()
+        self.replay_status: dict = {}     # set when a replay runs out of recorded replies
 
     def workspace(self, name: str) -> Workspace:
         if name not in self._ws:
@@ -161,18 +167,32 @@ class Factory:
                 plan_round += 1
                 try:
                     queue = generate.plan(self, int(self.run_cfg["plan_size"]), tried)
-                except ReplayMiss:
-                    raise
+                except ReplayMiss as exc:
+                    self._replay_stopped(exc)
+                    break
                 except Exception as exc:
                     self.events("plan-failed", error=f"{type(exc).__name__}: {str(exc)[:300]}")
                     break
                 self.events("plan", round=plan_round, items=len(queue))
             item = queue.pop(0)
             tried.append((item["area"], item["axis"]))
-            cand = self.process(item, processed, prints)
+            try:
+                cand = self.process(item, processed, prints)
+            except ReplayMiss as exc:
+                self._replay_stopped(exc)
+                break
             processed.append(cand)
             (accepted if cand.status == "accepted" else rejected).append(cand)
         return self.finish(accepted, rejected, prints, time.time() - started, want)
+
+    def _replay_stopped(self, exc: ReplayMiss) -> None:
+        """A replay ran out of recorded replies. At a new plan round or a new candidate's proposal,
+        the recorded run stopped there (it had enough tasks or reached its time limit). Anywhere
+        else the replay took a different path from the recorded run."""
+        ended = exc.role in ("planner", "proposer")
+        self.replay_status = {"result": "recording-ended" if ended else "diverged", "role": exc.role,
+                              "detail": str(exc)}
+        self.events("replay-end" if ended else "replay-diverged", role=exc.role, detail=str(exc)[:200])
 
     def _unique_slug(self, slug: str) -> str:
         base, n = slugify(slug, 40), 2
@@ -358,9 +378,23 @@ class Factory:
             if got:
                 variants[req["id"]] = got
                 write_text(cdir / f"ablation-{req['id']}.patch", got[0])
+        if self._loophole_enabled(cand):
+            try:
+                got = generate.loophole(self, cand, self.workspace("ablate"))
+            except RECOVERABLE as exc:
+                if isinstance(exc, ReplayMiss):
+                    raise
+                self.events("loophole-failed", slug=cand.slug, error=str(exc)[:200])
+                got = None
+            if got:
+                variants["loophole"] = got
+                write_text(cdir / "loophole.patch", got[0])
         return variants
 
-    def measure(self, cand: Candidate, variants: dict) -> tuple[list[dict], list[dict]]:
+    def _loophole_enabled(self, cand: Candidate) -> bool:
+        return bool(self.run_cfg.get("loophole_check", True)) and generate.has_examples(cand.spec)
+
+    def measure(self, cand: Candidate, variants: dict) -> tuple[list[dict], list[dict], dict | None]:
         kills = self._regression_kills.setdefault(cand.slug, {})
         mutants = validate.run_mutants(self, cand, cand.f2p, self.p2p, kills)
         ablations = []
@@ -372,16 +406,23 @@ class Factory:
             entry = validate.run_ablation(self, cand, cand.f2p, variants[rid][0], rid)
             entry["diff"] = variants[rid][1]
             ablations.append(entry)
+        loophole = None
+        if "loophole" in variants:
+            loophole = validate.run_loophole(self, cand, cand.f2p, variants["loophole"][0])
+            loophole["diff"] = variants["loophole"][1]
+        elif self._loophole_enabled(cand):
+            loophole = {"status": "no-variant"}
         self.events("measured", slug=cand.slug, mutants=len(mutants), killed=sum(m["killed"] for m in mutants),
-                    ablations_detected=sum(a.get("status") == "detected" for a in ablations))
-        return mutants, ablations
+                    ablations_detected=sum(a.get("status") == "detected" for a in ablations),
+                    examples_only=(loophole or {}).get("status", "skipped"))
+        return mutants, ablations, loophole
 
     def strengthen(self, cand: Candidate) -> None:
         """Measure the tests (mutants, left-out requirements), let a judge sort what they miss,
         add tests for real gaps (`harden_rounds` times, then up to `extra_harden_rounds` more while
         the tests would still fail the quality gate) and try a second solution."""
         variants = self._variants(cand)
-        mutants, ablations = self.measure(cand, variants)
+        mutants, ablations, loophole = self.measure(cand, variants)
         texts = {r["id"]: r["text"] for r in cand.spec["requirements"]}
         classes: dict = {}
         rounds = int(self.run_cfg.get("harden_rounds", 2))
@@ -389,7 +430,7 @@ class Factory:
         extra = int(self.run_cfg.get("extra_harden_rounds", 0))
         for round_no in range(rounds + extra):
             if round_no >= rounds and not strength_problems(self.run_cfg, scored_mutation(mutants, classes),
-                                                            ablations, classes):
+                                                            ablations, classes, loophole):
                 break
             survivors = [m for m in mutants if not m["killed"]]
             undetected = [a for a in ablations if a.get("status") == "undetected"]
@@ -397,6 +438,10 @@ class Factory:
             items += [{"id": f"ablation-{a['requirement']}", "diff": a["diff"],
                        "description": f"variant that leaves out {a['requirement']}: {texts[a['requirement']]}"}
                       for a in undetected]
+            if (loophole or {}).get("status") == "undetected":
+                items.append({"id": "loophole", "diff": loophole["diff"],
+                              "description": "variant that handles only the instruction's examples (it hard-codes "
+                                             "their results) and does not apply the rule to any other input"})
             # Ask the judge only about survivors it has not classified yet.
             new = [it for it in items if it["id"] not in classes]
             if new:
@@ -408,17 +453,18 @@ class Factory:
                 break
             if round_no >= rounds:
                 cand.note("extra-hardening", round=round_no + 1, gaps=len(gaps))
-            mutants, ablations = self.measure(cand, variants)
+            mutants, ablations, loophole = self.measure(cand, variants)
         cand.evidence["hardening_classes"] = classes
         self._second_solution(cand)
         if cand.evidence.get("tests_changed_after_measure"):
-            mutants, ablations = self.measure(cand, variants)
-        self._record_strength(cand, mutants, ablations, classes)
+            mutants, ablations, loophole = self.measure(cand, variants)
+        self._record_strength(cand, mutants, ablations, classes, loophole)
 
     def quality_gate(self, cand: Candidate) -> list[str]:
         """Reasons the measured test strength is not good enough (empty when it is)."""
         problems = strength_problems(self.run_cfg, cand.evidence.get("mutation", {}),
-                                     cand.evidence.get("ablation", []), cand.evidence.get("hardening_classes", {}))
+                                     cand.evidence.get("ablation", []), cand.evidence.get("hardening_classes", {}),
+                                     cand.evidence.get("loophole"))
         second = cand.evidence.get("second_solution", {})
         verdict = (second.get("diagnosis") or {}).get("verdict")
         if second.get("status") == "failed" and verdict in ("tests", "spec") \
@@ -548,9 +594,15 @@ class Factory:
         cand.note("second-solution", status=result["status"], reward=result.get("reward"),
                   failing=len(result.get("failing", [])), verdict=(result.get("diagnosis") or {}).get("verdict", ""))
 
-    def _record_strength(self, cand: Candidate, mutants: list, ablations: list, classes: dict) -> None:
+    def _record_strength(self, cand: Candidate, mutants: list, ablations: list, classes: dict,
+                         loophole: dict | None = None) -> None:
         cand.evidence["mutation"] = scored_mutation(mutants, classes)
         cand.evidence["ablation"] = [{k: v for k, v in a.items() if k != "diff"} for a in ablations]
+        if loophole is not None:
+            judged = classes.get("loophole", {})
+            cand.evidence["loophole"] = {**{k: v for k, v in loophole.items() if k != "diff"},
+                                         "diff": loophole.get("diff", "")[:4000],
+                                         "class": judged.get("class"), "reason": judged.get("reason", "")}
 
     # -- acceptance ----------------------------------------------------------------
     def touched(self, cand: Candidate) -> list[str]:
@@ -648,7 +700,7 @@ class Factory:
         summary = report.write_summary(self, accepted, rejected, prints, seconds)
         report.write_rejected(self, rejected)
         published = False
-        if self.publish and accepted:
+        if self.publish and accepted and self.replay_status.get("result") != "diverged":
             existing = self.published_tasks.exists() and any(self.published_tasks.glob("*/task.toml"))
             # A short run never replaces a complete published set.
             if len(accepted) >= want or not existing:

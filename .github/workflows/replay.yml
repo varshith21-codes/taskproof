@@ -1,0 +1,38 @@
+name: replay
+
+# Repeats the recorded factory run with no API keys: every model reply comes from cache/,
+# and every check (baseline, validation, mutants, left-out requirements, the examples-only
+# implementation, the second solution and the package checks) runs again in Docker. The
+# replayed task packages must then match tasks/click file for file.
+on:
+  workflow_dispatch:
+    inputs:
+      tasks:
+        description: "Accepted tasks the recorded run produced"
+        default: "5"
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - name: Replay the recorded run (no API keys are set in this job)
+        run: |
+          taskproof run --executor docker --models replay --tasks "${{ inputs.tasks }}" \
+            --run-name replay --no-publish
+      - name: Compare the replayed packages with tasks/click
+        if: success() || failure()
+        run: python scripts/compare_tasks.py runs/click-replay/tasks tasks/click
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: replay-run
+          path: runs/click-replay/

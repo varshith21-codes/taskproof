@@ -44,6 +44,11 @@ def cmd_run(args) -> int:
     print(f"run directory: {factory.run_dir}")
     if summary.get("published"):
         print(f"published: {factory.published_tasks} and {factory.published_evidence}")
+    replay = summary.get("replay")
+    if replay:
+        print(f"replay: {replay['result']} ({replay['detail']})")
+        if replay["result"] == "diverged":
+            return 1
     wanted = args.tasks or int(factory.run_cfg["tasks"])
     return 0 if len(summary["accepted"]) >= wanted else 1
 

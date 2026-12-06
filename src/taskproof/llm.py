@@ -55,7 +55,21 @@ def family(spec: str | None) -> str:
 
 
 class ReplayMiss(LLMError):
-    pass
+    """No recorded reply in replay mode. `role` lets the pipeline tell a recording that
+    ended (the next plan or proposal was never requested) from a replay that diverged."""
+
+    def __init__(self, message: str, role: str = ""):
+        super().__init__(message)
+        self.role = role
+
+
+def scrub(text: str) -> str:
+    """Remove API key values from text that is written to the cache, which is committed."""
+    for env in {k for _, k in PROVIDERS.values() if k} | {"AWS_BEARER_TOKEN_BEDROCK"}:
+        value = os.environ.get(env, "")
+        if len(value) >= 8:
+            text = text.replace(value, "[redacted]")
+    return text
 
 
 class _RateLimited(Exception):
@@ -180,6 +194,14 @@ class LLM:
         key = sha256(json.dumps([role, system, prompt, temperature, tag], ensure_ascii=False))
         path = self.cache_dir / key[:2] / f"{key}.json"
         entry = read_json(path) if self.scripted is None and self.mode in ("auto", "replay") and path.exists() else None
+        # Every model failed for this request in the recorded run. A replay fails the same way,
+        # so it follows the recorded run's path; auto mode asks again (most failures are transient).
+        if entry and entry.get("failed"):
+            if self.mode == "replay":
+                self.usage.append({"role": role, "model": None, "cached": True, "failed": True})
+                self.events("llm-cached-failure", role=role, error=str(entry.get("error", ""))[:160])
+                raise LLMError(entry.get("error") or "the recorded request failed")
+            entry = None
         # In auto mode a recorded reply that the output limit cut off is asked for again
         # (and the recording replaced); replay mode always repeats the recording exactly.
         if entry and self.mode == "auto" and (entry.get("usage") or {}).get("finish_reason") == "length":
@@ -190,12 +212,18 @@ class LLM:
             self.events("llm-cached", role=role, model=entry.get("model"))
             return Reply(entry["text"], entry.get("model", "?"), True, key, entry.get("usage", {}))
         if self.mode == "replay" and self.scripted is None:
-            raise ReplayMiss(f"no cached reply for role '{role}' (key {key[:12]})")
+            raise ReplayMiss(f"no cached reply for role '{role}' (key {key[:12]})", role=role)
         started = time.time()
         if self.scripted is not None:
             text, model, usage = self.scripted.next(role), "scripted", {}
         else:
-            text, model, usage, sent = self._call_chain(role, system, prompt, build, temperature, max_tokens, avoid)
+            try:
+                text, model, usage, sent = self._call_chain(role, system, prompt, build, temperature, max_tokens, avoid)
+            except LLMError as exc:
+                # Recorded so that a replay of this run fails at the same request.
+                write_json(path, {"role": role, "failed": True, "error": scrub(str(exc))[:2000], "tag": tag,
+                                  "temperature": temperature, "system": system, "prompt": prompt})
+                raise
             entry = {"role": role, "model": model, "tag": tag, "temperature": temperature,
                      "usage": usage, "system": system, "prompt": prompt, "text": text}
             if sent != prompt:

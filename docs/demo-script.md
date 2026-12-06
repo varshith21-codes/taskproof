@@ -24,7 +24,7 @@ Run the dry run, which needs no keys:
 taskproof run --fixture fixtures/click-dry-run --tasks 1 --executor local
 ```
 
-Narrate the console lines: baseline runs, plan, proposal, novelty verdict, specification, solution, tests, `check ok`, the three left-out-requirement variants, `measured: mutants=22, killed=20`, the judge marking two survivors as gaps, hardening, `killed=22`, the second solution, and the final nop 0.0 / oracle 1.0.
+Narrate the console lines: baseline runs, plan, proposal, novelty verdict, specification, solution, tests, `check ok`, the three left-out-requirement variants and the examples-only implementation, `measured: mutants=22, killed=20, ablations_detected=3, examples_only=detected`, the judge marking two survivors as gaps, hardening, `killed=22`, the second solution, and the final nop 0.0 / oracle 1.0. In the task's `report.md`, the "Hard-coding check" section shows the examples-only implementation's diff and its reward of 0.50.
 
 If time allows, show the start of a real run in the GitHub Actions log of the `factory` workflow.
 
