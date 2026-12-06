@@ -13,6 +13,9 @@ on:
       model:
         description: "Model for the agent (LiteLLM name)"
         default: "bedrock/converse/deepseek.v3.2"
+      task:
+        description: "One task directory name to run (empty: every task in tasks/click)"
+        default: ""
       commit:
         description: "Commit the results to evidence/click/blind-solve/"
         type: boolean
@@ -44,6 +47,7 @@ jobs:
           mkdir -p jobs/blind logs
           for task in tasks/click/*/; do
             name=$(basename "$task")
+            if [ -n "${{ inputs.task }}" ] && [ "$name" != "${{ inputs.task }}" ]; then continue; fi
             echo "::group::$name"
             harbor run -p "$task" -a "${{ inputs.agent }}" -m "${{ inputs.model }}" -k 1 \
               -o "jobs/blind/$name" -y \
