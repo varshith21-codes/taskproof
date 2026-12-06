@@ -125,11 +125,13 @@ Repository content and generated code are untrusted. The Docker executor grades 
 
 ## 9. Validation evidence
 
-For each accepted task, `evidence/click/<task>/` holds `report.md` (validation matrix, requirement-to-test table, left-out-requirement results, mutants and how survivors were judged, hard-coding check, generation history, models), `validation.json` (the same data) and the grader logs of the package checks. `evidence/click/summary.md` covers the run: baseline counts, per-task results, the similarity matrix, Harbor results, every rejected candidate with its reason, and model usage. `evidence/click/harbor/` keeps the Harbor lint output and verifier logs.
+For each accepted task, `evidence/click/<task>/` holds `report.md` (validation matrix, requirement-to-test table, left-out-requirement results, mutants and how survivors were judged, hard-coding check, generation history, models), `validation.json` (the same data) and the grader logs of the package checks. `evidence/click/summary.md` covers the run: baseline counts, per-task results, the similarity matrix, Harbor results, every rejected candidate with its reason, and model usage. `evidence/click/harbor/` keeps the Harbor lint output and verifier logs. The `replay` workflow repeats the published run from `cache/click/` with no API keys and checks with `scripts/compare_tasks.py` that the replayed task packages match `tasks/click/` file for file. The `blind-solve` workflow lets a real coding agent (`mini-swe-agent` through Harbor, with a Bedrock model) attempt every published task from its instruction alone; `evidence/click/blind-solve/` holds the rewards each task's grader gave it.
 
 ## 10. Manual fixes
 
 None. Every task in `tasks/` was produced by the pipeline; nothing was edited by hand. The dry-run fixture in `fixtures/click-dry-run/` was written by hand to test the pipeline without API keys. The task it produces exists only under `runs/` and is not part of the submitted dataset.
+
+Two maintenance steps touched the recorded model replies, never a task: before run 3, five proposer replies from run 2 were copied to the cache keys of the reordered prompts (see "Replayable runs"); and before the switch to Bedrock, the recordings of runs 1 to 4 were moved to `cache/archive/` so that no reply from those models reaches the published tasks.
 
 ## 11. Limitations
 
