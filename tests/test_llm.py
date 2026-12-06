@@ -109,6 +109,19 @@ class CooldownTests(unittest.TestCase):
             llm._call_chain("solver", None, "p", None, 0.2, 100)
             self.assertEqual(calls, ["groq:b"])
 
+    def test_throttled_bedrock_model_cools_down_instead_of_being_dropped(self):
+        llm = LLM({"roles": {"solver": ["bedrock:a.x", "bedrock:b.y"]}}, Path(tempfile.gettempdir()), mode="live")
+
+        def post(spec, *args):
+            if spec == "bedrock:a.x":
+                raise llm_module._RateLimited(None, "ThrottlingException: Too many requests, please wait")
+            return "ok", {}
+        with mock.patch.dict("os.environ", {"AWS_BEARER_TOKEN_BEDROCK": "k"}), \
+                mock.patch.object(llm, "_post", side_effect=post), mock.patch("taskproof.llm.time.sleep"):
+            self.assertEqual(llm._call_chain("solver", None, "p", None, 0.2, 100)[1], "bedrock:b.y")
+        self.assertNotIn("bedrock:a.x", llm.dead)
+        self.assertIn("bedrock:a.x", llm.cooldown)
+
     def test_zero_free_quota_drops_the_model(self):
         llm = LLM({"roles": {"solver": ["groq:a", "groq:b"]}}, Path(tempfile.gettempdir()), mode="live")
 
@@ -200,6 +213,26 @@ class BedrockTests(unittest.TestCase):
             llm._post("bedrock:openai.gpt-oss-120b-1:0", None, "hi", 0.0, 10, {})
         self.assertTrue(request.call_args.args[1].endswith("/model/openai.gpt-oss-120b-1%3A0/converse"))
 
+    def test_inline_reasoning_is_removed(self):
+        llm = LLM({"roles": {}}, Path(tempfile.gettempdir()), mode="live")
+        reply = {"output": {"message": {"content": [
+            {"reasoningContent": {"reasoningText": {"text": "hidden"}}},
+            {"text": "<think>draft: FILE: a.py\n<<<<<<< SEARCH\nx\n=======\ny\n>>>>>>> REPLACE</think>\nfinal answer"}]}},
+            "stopReason": "end_turn"}
+        with mock.patch.dict("os.environ", {"AWS_BEARER_TOKEN_BEDROCK": "k"}), \
+                mock.patch.object(llm, "_bedrock_request", return_value=reply):
+            text, _ = llm._post("bedrock:minimax.minimax-m2.5", None, "hi", 0.2, 1000, {})
+        self.assertEqual(text.strip(), "final answer")
+
+    def test_reasoning_that_fills_the_output_limit_moves_to_another_model(self):
+        llm = LLM({"roles": {}}, Path(tempfile.gettempdir()), mode="live")
+        reply = {"output": {"message": {"content": [{"text": "<think>long thoughts</think>ok"}]}},
+                 "stopReason": "max_tokens"}
+        with mock.patch.dict("os.environ", {"AWS_BEARER_TOKEN_BEDROCK": "k"}), \
+                mock.patch.object(llm, "_bedrock_request", return_value=reply):
+            with self.assertRaises(llm_module._TooLarge):
+                llm._post("bedrock:zai.glm-5", None, "hi", 0.2, 1000, {})
+
     def test_temperature_is_dropped_when_the_model_rejects_it(self):
         llm = LLM({"roles": {}}, Path(tempfile.gettempdir()), mode="live")
         bodies = []
@@ -232,9 +265,9 @@ class DiscoveryTests(unittest.TestCase):
                 mock.patch.object(llm, "catalog", side_effect=lambda p: catalogs[p]):
             result = llm.discover(fill=2)
             self.assertEqual(sorted(result["removed"]), ["gemini:gemini-9-flash", "groq:gone"])
-            expected = ["groq:here", "gemini:gemini-3.6-flash", "gemini:gemini-3.6-flash-lite"]
-            self.assertEqual(llm.roles["solver"], expected)
-            self.assertEqual(llm.roles["judge"], expected)
+            self.assertEqual(llm.roles["solver"], ["groq:here", "gemini:gemini-3.6-flash", "gemini:gemini-3.6-flash-lite"])
+            # A role configured without Gemini models does not get any.
+            self.assertEqual(llm.roles["judge"], ["groq:here"])
 
     def test_a_provider_that_cannot_be_listed_keeps_its_models(self):
         llm = LLM({"roles": {"solver": ["groq:a"]}}, Path(tempfile.gettempdir()), mode="auto")

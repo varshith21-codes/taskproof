@@ -317,17 +317,26 @@ class LLM:
                 wait = 30.0 if exc.wait is None else exc.wait
                 exhausted = re.search(r"per ?day|by ?day|daily|RPD|86400|exceeded your current quota|"
                                       r"insufficient_quota|limit: 0|free-models-per-day", str(exc), re.I)
-                if exhausted or wait > self.max_wait or attempt == 3:
+                if exhausted or (wait > self.max_wait and not spec.startswith("bedrock:")):
                     self.dead.add(spec)
                     errors.append(f"{spec}: out of quota or rate limited ({str(exc)[:160]})")
                     self.events("llm-dropped", model=spec, reason=f"quota: {str(exc)[:160]}")
                     return None, False
+                if wait > self.max_wait or attempt == 3:
+                    # A paid provider's per-minute limits recover: try the model last for a while
+                    # instead of dropping it for the rest of the run.
+                    self.cooldown[spec] = time.time() + min(self.cooldown_sec, 300)
+                    errors.append(f"{spec}: rate limited ({str(exc)[:160]})")
+                    self.events("llm-cooldown", model=spec, reason=f"rate limited: {str(exc)[:120]}")
+                    return None, True
                 self.events("llm-wait", model=spec, seconds=wait)
                 time.sleep(wait + 1)
             except _Transient as exc:
                 errors.append(f"{spec}: {str(exc)[:160]}")
                 if re.search(r"timed? ?out", str(exc), re.I) or attempt >= 1:
-                    self.cooldown[spec] = time.time() + self.cooldown_sec
+                    # Paid Bedrock models recover quickly; free endpoints stay overloaded longer.
+                    pause = min(self.cooldown_sec, 300) if spec.startswith("bedrock:") else self.cooldown_sec
+                    self.cooldown[spec] = time.time() + pause
                     self.events("llm-cooldown", model=spec, reason=str(exc)[:120])
                     return None, True
                 time.sleep(5)
@@ -520,8 +529,16 @@ class LLM:
         else:
             raise _Fatal("the model rejected every output-token limit")
         blocks = ((data.get("output") or {}).get("message") or {}).get("content") or []
+        # Reasoning arrives in separate reasoningContent blocks (not text), or inline as <think> sections.
         text = "".join(b.get("text", "") for b in blocks if isinstance(b, dict))
+        reasoned = any(isinstance(b, dict) and "reasoningContent" in b for b in blocks)
+        if re.search(r"<think", text, re.I):
+            text, reasoned = strip_reasoning(text), True
         stop = data.get("stopReason")
+        if stop == "max_tokens" and reasoned \
+                and estimate_tokens(text) < 0.1 * int(body["inferenceConfig"]["maxTokens"]):
+            # The model spent its output budget on reasoning; another model may do better.
+            raise _TooLarge(f"output limit reached after {estimate_tokens(text)} visible tokens")
         if not text.strip():
             raise _Transient(f"empty reply (stopReason={stop})")
         raw = data.get("usage") or {}
@@ -575,10 +592,12 @@ class LLM:
     def discover(self, fill: int = 2) -> dict:
         """Drop configured models that their provider does not list for this key.
 
-        Model names change often, so a role left without any Gemini model while a Gemini
-        key is set gets the newest Flash models from Gemini's own list."""
+        Gemini model names change often, so a role whose configured Gemini models are all
+        gone gets the newest Flash models from Gemini's own list. A role configured without
+        Gemini models is left as it is."""
         if self.scripted is not None or self.mode == "replay":
             return {}
+        configured = {role: list(chain) for role, chain in self.roles.items()}
         listed: dict[str, list[dict] | None] = {}
         for spec in sorted({s for chain in self.roles.values() for s in chain}):
             provider = spec.split(":", 1)[0]
@@ -606,7 +625,8 @@ class LLM:
         added: dict[str, list[str]] = {}
         if flash:
             for role, chain in self.roles.items():
-                if not any(s.startswith("gemini:") for s in chain):
+                wanted_gemini = any(s.startswith("gemini:") for s in configured[role])
+                if wanted_gemini and not any(s.startswith("gemini:") for s in chain):
                     picks = [f"gemini:{m}" for m in flash[:fill]]
                     self.roles[role] = chain + picks
                     added[role] = picks

@@ -102,7 +102,7 @@ This runs every stage on Click with scripted model replies (`fixtures/click-dry-
 Actions provides Docker and Harbor, so nothing has to be installed locally.
 
 1. Push this repository to GitHub.
-2. Add model keys as repository secrets (**Settings → Secrets and variables → Actions**). `GEMINI_API_KEY` (Google AI Studio), `NVIDIA_API_KEY` (build.nvidia.com), `OPENROUTER_API_KEY` and `GROQ_API_KEY` have free tiers. Use at least two providers: the tests and the second solution should come from a different model family than the reference solution, and each provider adds daily quota. `AWS_BEARER_TOKEN_BEDROCK` adds Amazon Bedrock.
+2. Add the model key as a repository secret (**Settings → Secrets and variables → Actions**). The configured models are on Amazon Bedrock: add a Bedrock API key as `AWS_BEARER_TOKEN_BEDROCK` and the region as the repository variable `AWS_REGION` (this project uses `ap-south-1`). `NVIDIA_API_KEY` (build.nvidia.com, free) adds the last-resort fallbacks. The free providers used during development (`GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`) still work when their models are added to the role lists in `taskproof.toml`.
 3. Optional: run **Actions → models → Run workflow** to see which models the keys reach.
 4. Run **Actions → factory → Run workflow**. It generates the tasks, validates them in Docker, runs the official Harbor checks and commits `tasks/`, `evidence/` and `cache/` back to the branch.
 
@@ -111,7 +111,7 @@ The `ci` workflow runs the unit tests, the dry run in Docker and the Harbor chec
 ### Generate locally
 
 ```bash
-export GEMINI_API_KEY=... NVIDIA_API_KEY=...   # also OPENROUTER_API_KEY, GROQ_API_KEY, AWS_BEARER_TOKEN_BEDROCK
+export AWS_BEARER_TOKEN_BEDROCK=... AWS_REGION=ap-south-1   # optional: NVIDIA_API_KEY for the fallbacks
 taskproof models                     # which models these keys can use
 taskproof run --tasks 5              # Docker executor when Docker is available
 taskproof run --tasks 5 --executor local   # git worktree and a virtualenv, no Docker
@@ -171,9 +171,9 @@ To check packaged tasks again without Harbor: `taskproof validate tasks/click`.
 
 Each role (planner, proposer, spec writer, solver, test writer, second solver, judge, ablator) has an ordered list of models in `taskproof.toml`. GitHub Models is not an option: GitHub retired it on 30 July 2026.
 
-Amazon Bedrock is supported through the Converse API with a Bedrock API key. Add the key as the repository secret `AWS_BEARER_TOKEN_BEDROCK`, and optionally set the region as the repository variable `AWS_REGION` (default `us-east-1`). Bedrock models then come first for every role. The configuration uses only models from Chinese developers, the ones this project's AWS account can call: Kimi K3.1 (Moonshot AI) for planning, specifications and the reference solution; Qwen3 Coder 480B for the hidden tests; DeepSeek V3.2 for the second solution and the judges; GLM-5, Qwen3 235B and MiniMax M2.5 as fallbacks. This project uses the region `ap-south-1`. Run `taskproof models --provider bedrock` with the key set to see which model IDs it can use.
+The configuration uses only models from Chinese developers, on Amazon Bedrock in `ap-south-1` (the project's AWS account has no access to Claude or other US models): Kimi K3.1 (Moonshot AI) for planning, specifications and the reference solution; Qwen3 Coder 480B for the hidden tests; DeepSeek V3.2 for the second solution, the variants and the judges; GLM-5, GLM-4.7 Flash, Qwen3 235B, MiniMax M2.5 and Kimi K2.5 as fallbacks on Bedrock. Kimi K3.1 Pro and MiniMax M3.1 Flash on NVIDIA's free endpoint come last, for the case that Bedrock fails. Bedrock is called through the Converse API with the Bedrock API key in `AWS_BEARER_TOKEN_BEDROCK`; the region comes from `AWS_REGION`. Run `taskproof models --provider bedrock` with the key set to see which model IDs it can use.
 
-Locally, set the same environment variables. The free providers (Gemini, NVIDIA, OpenRouter, Groq) work the same way, through their OpenAI-compatible endpoints with streamed replies. Models without a key are skipped, a model that is out of quota is dropped for the rest of the run, and prompts shrink their source context to fit small free-tier input limits. The test writer and the second solver prefer other model families than the solver. The models that produced each task are recorded in its `task.toml` and evidence.
+The free providers used during development (Gemini, NVIDIA's Nemotron, OpenRouter, Groq) are still supported through their OpenAI-compatible endpoints with streamed replies; add their models to the role lists to use them. Their recorded replies from the first four runs are kept in `cache/archive/` and are not read. Models without a key are skipped, a model that is out of quota is dropped for the rest of the run, and prompts shrink their source context to fit small input limits. The test writer and the second solver prefer models from another developer than the solver. The models that produced each task are recorded in its `task.toml` and evidence.
 
 ## Submission contents
 
